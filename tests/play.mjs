@@ -56,6 +56,51 @@ try {
     assert.equal(await p.innerText("#title"), name);
   }
   await p.waitForSelector("#name");
+  for (const [site, length] of Object.entries({
+    Busy: 5,
+    Kits: 3,
+    Cheap: 2,
+    Holiday: 5,
+    Second: 5,
+  })) {
+    for (const policy of [0, 2, 1]) {
+      const name = site + " rescue " + policy;
+      await create(name, site);
+      await p.selectOption("#Strategy", String(policy));
+      await delay(180);
+      for (let shift = 1; shift <= length; shift++) {
+        await click("#nextShift");
+        await p.waitForSelector('#period[data-count="' + shift + '"]');
+        if (shift === 1 && site === "Kits" && policy === 0) {
+          await click("#leave");
+          await p.waitForSelector("#library");
+          await p.locator("#list").getByText(name, { exact: true }).click();
+          await p.waitForSelector("#title");
+        }
+      }
+      const result = await p.innerText("#verdict");
+      console.log(site, policy, result.split("\n")[0]);
+      assert(result.startsWith(policy === 1 ? "Passed" : "Failed"), result);
+      if (policy === 1) await shot("rescue-" + site);
+      if (site === "Busy" && policy === 1) {
+        await click("#export");
+        await p.waitForSelector("output");
+      }
+      await click("#leave");
+      await p.waitForSelector("#library");
+      if (site === "Busy" && policy === 1) {
+        await p.getByText(name + " · Sandbox", { exact: true }).click();
+        await p.waitForSelector("#title");
+        await click("#nextShift");
+        await p.waitForFunction(() =>
+          document.querySelector("#clock").innerText.includes("Day 6"),
+        );
+        assert.equal(await p.innerText("#verdict"), result);
+        await click("#leave");
+        await p.waitForSelector("#library");
+      }
+    }
+  }
   const portfolioCases = [
     "pump",
     "heavy-pump",

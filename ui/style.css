@@ -357,3 +357,23 @@ tr:first-child {
   font-size: 12px;
   white-space: nowrap;
 }
+#rescue {
+  font-size: 14px;
+  line-height: 1.45;
+}
+#rescue p,
+#draw {
+  white-space: pre-line;
+}
+#rescue summary {
+  cursor: pointer;
+  margin-top: 14px;
+  color: var(--a);
+}
+#verdict {
+  font-weight: 600;
+}
+#Strategy {
+  margin: 0 0 8px;
+  max-width: 100%;
+}

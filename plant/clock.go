@@ -16,6 +16,10 @@ type Action struct {
 func (s *Session) snapshot() View {
 	v := s.view
 	v.Report = v.World.Report()
+	if v.World.Attempt != nil {
+		c := *v.World.Attempt
+		v.World.Attempt = &c
+	}
 	if v.World.Portfolio != nil {
 		p := *v.World.Portfolio
 		v.World.Portfolio = &p
@@ -41,7 +45,37 @@ func (s *Session) Apply(a Action) (View, error) {
 	if s.db == nil || a.ID != w.ID || a.Revision != w.Revision {
 		return View{}, errors.New("outdated action, refresh the plant")
 	}
+	if c := w.Attempt; c != nil {
+		if c.Scored && !c.Free {
+			return View{}, errors.New("recorded attempt · save a copy to continue")
+		}
+		if !slices.Contains([]string{"Strategy", "NextShift", "Advance", "Speed", "Break"}, a.Kind) {
+			return View{}, errors.New("fixed challenge fleet, grants and equipment")
+		}
+	}
 	switch a.Kind {
+	case "Strategy":
+		if w.Attempt == nil || a.Value < 0 || a.Value > 2 {
+			return View{}, errors.New("invalid rescue strategy")
+		}
+		w.Attempt.Strategy = a.Value
+	case "NextShift":
+		if w.Attempt == nil || s.view.Speed != 0 || s.view.SaveError != "" {
+			return View{}, errors.New("pause and save before advancing a shift")
+		}
+		w.Revision++
+		w.decide()
+		end := (w.Time/86400)*86400 + 28800
+		if end <= w.Time {
+			end += 86400
+		}
+		for w.Time < end {
+			w.step()
+		}
+		if err := s.save(); err != nil {
+			return View{}, err
+		}
+		return s.snapshot(), nil
 	case "FIFO", "Relief", "CartDelay":
 		if w.Mode != "Priority" || a.Value < 0 || a.Value > 2 {
 			return View{}, errors.New("invalid transport policy")
@@ -117,6 +151,9 @@ func (s *Session) Apply(a Action) (View, error) {
 		w.decide()
 		for w.Time < a.Value {
 			w.step()
+			if w.Attempt != nil && w.Attempt.Scored && !w.Attempt.Free {
+				break
+			}
 			if w.Time-s.lastSave >= 900 {
 				if err := s.save(); err != nil {
 					return View{}, err
@@ -171,6 +208,11 @@ func Tick(s *Session, now time.Time) {
 	for s.remainder >= time.Second {
 		s.remainder -= time.Second
 		s.view.World.step()
+		if c := s.view.World.Attempt; c != nil && c.Scored && !c.Free {
+			s.view.Speed = 0
+			s.save()
+			return
+		}
 		if s.view.World.Time-s.lastSave >= 900 {
 			if s.save() != nil {
 				return
@@ -209,7 +251,11 @@ func (w *World) step() {
 }
 func (w *World) decide() {
 	if w.Portfolio == nil && w.Market != nil && w.Time%60 == 0 {
-		w.trade()
+		if w.Attempt != nil {
+			w.rescueMinute(w.Time / 60)
+		} else {
+			w.trade()
+		}
 	}
 	if w.Site != nil {
 		w.manage()
@@ -248,6 +294,9 @@ func (w *World) schedule() {
 			duty = "Review schedule"
 		}
 		if w.Market != nil && w.Portfolio == nil {
+			if w.Attempt != nil && (w.OffShift || w.onBreak(i)) {
+				p.Duty = duty
+			}
 			continue
 		}
 		if w.Site != nil && duty != "Break" && duty != "Off shift" {

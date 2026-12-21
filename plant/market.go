@@ -300,7 +300,7 @@ func (w *World) work(t int) {
 	}
 	for i := range w.People {
 		p := &w.People[i]
-		if w.Portfolio != nil && i < 10 {
+		if (w.Mode == "Holiday" && i == 7) || w.Portfolio != nil && i < 10 {
 			continue
 		}
 		p.Duty = busy[p.Role]

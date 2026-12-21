@@ -117,6 +117,8 @@ const inspectorUI = inspector(
   () => view,
   () => scene,
 );
+import { rescueUI } from "./challenge.js";
+const rescue = rescueUI($, act, guard);
 function paint(v) {
   view = v;
   $("#save").textContent = v.SaveError ? "Retry save" : "Save";
@@ -298,11 +300,12 @@ function paint(v) {
     marketControls(w, act, guard);
   }
   portfolio.paint(w);
+  rescue(v);
   scene?.products(w);
   inspectorUI.paint(v);
   scene?.indicators(w.Line);
   scene?.signs(w);
-  $("#jump").hidden = !w.Line && !w.Site && !w.Market;
+  $("#jump").hidden = !!w.Attempt?.Scored || (!w.Line && !w.Site && !w.Market);
   for (const b of document.querySelectorAll("#jump button")) {
     b.hidden =
       (!w.Market && [17, 28, 50, 110, 220].includes(Number(b.textContent))) ||

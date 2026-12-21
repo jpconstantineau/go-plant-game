@@ -51,3 +51,8 @@ Change the selection from Build after initial commissioning. Additions draft inc
 Open **Shift report** to follow a warning, find the cell and return to the previous view. Reports compare elapsed eight-hour periods. Mean WIP is piece-seconds divided by elapsed seconds. In contract plants, lead time ends on arrival of the last unit and shop time runs from job release to readiness. A dash means no completed observation. Under Local voice, an optional loopback OpenAI-compatible endpoint can select a greeting. All evidence and advice is generated locally by the game.
 
 Choose grinder or testing research before funding it. The receiving analyst needs a test station, staff and 18 paid minutes. Approve the installation when qualified. The improved production method is used for later eligible portfolio jobs. A loaded conveyor can be drained from the build view before removal.
+## Rescue challenges
+
+Choose a rescue from **Starting site**. Set a standing policy and use **Finish shift** while paused for a full shift, or run to intermediate times. Each attempt generates its own product mix, supply and service windows. The baseline uses the same draws under inherited policies. Read the cumulative results under **Baseline and history**. No expansion grants are available in these scenarios.
+
+Each cohort is scored in full at its original delivery cutoff. **Continue as sandbox** creates an independent save in the plant list after the last shift. It keeps the recorded result and continues using the scenario's equipment and repeating event cycle. The original result stays locked.

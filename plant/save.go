@@ -25,6 +25,7 @@ type Person struct {
 	History               uint64 `json:",string"`
 }
 type World struct {
+	Attempt                                    *Attempt
 	Observation                                Observation
 	Portfolio                                  *Portfolio
 	Market                                     *Market
@@ -128,7 +129,7 @@ func (s *Session) Create(name, mode string) (View, error) {
 		portfolio = &Portfolio{Vehicle: 2, Staging: 12, Technicians: 1, Estimate: q, Funded: q.Families, Selected: q.Products, NextOrder: 0}
 		mode = "Portfolio"
 	}
-	if s.db != nil || name == "" || len([]rune(name)) > 40 || (portfolio == nil && !siteMode(mode) && mode != "Bay" && mode != "Hall" && !lineMode(mode) && !marketMode(mode)) {
+	if s.db != nil || name == "" || len([]rune(name)) > 40 || (portfolio == nil && !siteMode(mode) && mode != "Bay" && mode != "Hall" && !lineMode(mode) && !marketMode(mode) && !isRescue(mode)) {
 		return View{}, errors.New("close the current plant or check name and site")
 	}
 	id := uuid.NewString()
@@ -157,6 +158,9 @@ func (s *Session) Create(name, mode string) (View, error) {
 	if siteMode(mode) {
 		s.view.World.Site = newSite(s.view.World.Cash)
 		s.view.World.Site.equip(mode)
+	}
+	if isRescue(mode) {
+		s.view.World.startRescue()
 	}
 	if marketMode(mode) {
 		s.view.World.openMarket()
@@ -254,6 +258,12 @@ func (s *Session) Export() (string, error) {
 	fork := Session{db: db, view: s.view}
 	fork.view.World.ID = id
 	fork.view.World.Name += " · Copy"
+	if c := s.view.World.Attempt; c != nil && c.Scored {
+		a := *c
+		a.Free = true
+		fork.view.World.Attempt = &a
+		fork.view.World.Name = s.view.World.Name + " · Sandbox"
+	}
 	if err = fork.save(); err != nil {
 		return "", err
 	}

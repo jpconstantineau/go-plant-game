@@ -23,6 +23,13 @@
         <label for="site">Starting site</label
         ><select id="site">
           <option value="Portfolio">Choose products · Empty hall</option>
+          <optgroup label="Rescue challenges">
+            <option value="Busy">The busy plant</option>
+            <option value="Kits">The missing kit</option>
+            <option value="Cheap">The cheap shipment</option>
+            <option value="Holiday">The maintenance holiday</option>
+            <option value="Second">The second hall</option>
+          </optgroup>
           <option value="Shell">Empty hall</option>
           <option value="Defects">Quality trial · Defect</option>
           <option value="Resume">Worn grinder · Resume</option>
@@ -197,6 +204,18 @@
         <h2 id="person"></h2>
         <div id="duty"></div>
         <select aria-label="Follow worker" id="follow" hidden></select>
+        <section id="rescue" hidden>
+          <h3 id="period"></h3>
+          <p id="goal"></p>
+          <select id="Strategy" aria-label="Rescue policy"></select>
+          <button class="primary" id="nextShift">Finish shift</button>
+          <p id="verdict"></p>
+          <div id="draw"></div>
+          <details>
+            <summary>Baseline and history</summary>
+            <p id="history"></p>
+          </details>
+        </section>
         <div id="jump" hidden><h3>Run to minute</h3></div>
         <div id="staff" hidden>
           <h3>Staffing · $25 per hire</h3>

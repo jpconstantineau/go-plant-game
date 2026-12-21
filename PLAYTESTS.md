@@ -86,3 +86,18 @@ Replayed the Windows suite with reports, camera location and return, a $5 pilot 
 * Missed pickup at minute 80 showed 10 of 12 received. Wrong-grade material retained its wait on reload. Over 120 minutes the original line accumulated 408 piece-minutes for 12 jobs (34 minutes per completed unit). The grinder ran 72 minutes. The next window retained the previous 28,800 seconds.
 * Mixed orders took 70 minutes to final delivery, separate from both shop residence times. The $5 pilot stopped after 300 seconds and resumed from SQLite to 1,080 seconds for $18 total. Both improvements retained the previous jobs. The different setup and test durations still caught the same pickup at minute 247, with four units delivered by minute 257. A comparison test caught a test-cell upgrade also improving the grinder. The correction limits that change to the grinder project.
 * A powered conveyor was stopped with occupied slots. The recovery crew drained the line and all twelve units were delivered. Camera and status-label checks are automated interactions. The procedural models remain a visual prototype and need art review for industrial realism.
+## M8 · Five seeded rescue scenarios
+
+Each row was played in the Windows application with three different policies. Each new game draws a seed and stores the event series. Comparing a strategy with its baseline uses the same draw within one game. Independently started games will have different quantities and timing.
+
+| Scenario | Passed | Failed as expected |
+|---|---|---|
+| Busy plant | Cap at two jobs | Unrestricted release, faster saw |
+| Missing kit | Reserve the crossing | Bulk priority, request extra fleet |
+| Cheap shipment | Pay small-lot freight | Bulk discount, decline a quarter of units |
+| Maintenance holiday | Service and pay | Defer repairs, leave invoices unpaid |
+| Second hall | Build and connect | Stay in one hall, build without connection |
+
+The five-shift queue test integrates waiting units each minute. Missing kits uses one shared cart with a timed crossing reservation. The two-cycle cash minimum includes the projected prepaid debit and committed payroll before rescue credit. The second hall earns work on its additional grinder only after commissioning. Expansion capital and principal movements are excluded from operating result. These are compact contract simulations with scheduled crossing, service and installation events, independent of the layout editor.
+
+Go replay checks cover a saved missed pickup, three-minute repair verification, different seeds, identical replay, immutable scores and continuation. The Windows run reopens a missed pickup and advances a separate sandbox through day six. A test selector originally matched the hidden plant title as well as the library entry. Restricting the selector to the library fixes that ambiguity.
