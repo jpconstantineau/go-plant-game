@@ -296,6 +296,62 @@ try {
   console.log(
     "PASS limited bay, restored service, larger crossing and staffed line",
   );
+  for (const [mode, options, total] of [
+    ["Mixed", {}, 2],
+    ["Scarcity", {}, 2],
+    ["Release", { Kit: 1, WIP: 1 }, 2],
+    ["Fleet", { Missing: 1 }, 6],
+    ["Fleet", {}, 6],
+    ["Packs", { Pack: 12, Delay: 1 }, 2],
+    ["Packs", { Reserve: 2, Express: 1 }, 2],
+    ["Growth", { Growth: 60 }, 2],
+    ["Growth", {}, 0],
+    ["Growth", { Growth: 60, Exposure: 100 }, 0],
+    ["Release", { WIP: 12, Stock: 1 }, 2],
+    ["Cover", {}, 10],
+    ["Cover", { Vendor: 0 }, 6],
+    ["Priority", {}, 2],
+    ["Priority", { FIFO: 1 }, 2],
+    ["Priority", { Relief: 2 }, 2],
+    ["Priority", { CartDelay: 2 }, 2],
+    ["Rescue", {}, 24],
+  ]) {
+    await create("Business " + mode, mode);
+    for (const [k, v] of Object.entries(options)) await policy("#" + k, v);
+    await advance(17);
+    if (mode === "Priority") {
+      await advance(28);
+      assert.equal(
+        await p.innerText("#cash"),
+        options.FIFO || options.CartDelay ? "$96.00" : "$196.00",
+      );
+      await advance(50);
+      assert.equal(await p.innerText("#cash"), "$376.00");
+      assert.equal(
+        await p.innerText("#line h2"),
+        (options.FIFO || options.CartDelay ? "1" : "2") + " / 2 on time",
+      );
+    } else {
+      await advance(110);
+      if (mode === "Rescue") {
+        assert.equal(await p.innerText("#cash"), "$948.00");
+        await advance(220);
+        assert.equal(await p.innerText("#cash"), "$1,191.60");
+        await advance(240);
+      } else await advance(150);
+    }
+    const received = await p.evaluate(async () => {
+      const { Call } = await import("/wails/runtime.js");
+      const v = await Call.ByName(
+        "github.com/jpconstantineau/go-plant-game/plant.Session.Snapshot",
+      );
+      return v.World.Market.Orders.reduce((n, o) => n + o.Received, 0);
+    });
+    console.log(mode, options, received);
+    assert.equal(received, total);
+    await click("#leave");
+    await p.waitForSelector("#library");
+  }
   for (const mode of ["Resume", "Restart", "Scrap", "Defects", "Shell"]) {
     await create("Disruption " + mode, mode);
     await policy("#team", 9);

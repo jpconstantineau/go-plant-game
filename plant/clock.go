@@ -15,6 +15,9 @@ type Action struct {
 
 func (s *Session) snapshot() View {
 	v := s.view
+	if v.World.Market != nil {
+		v.World.Market = v.World.Market.clone()
+	}
 	if v.World.Line != nil {
 		v.World.Line = v.World.Line.clone()
 	}
@@ -34,6 +37,73 @@ func (s *Session) Apply(a Action) (View, error) {
 		return View{}, errors.New("outdated action, refresh the plant")
 	}
 	switch a.Kind {
+	case "FIFO", "Relief", "CartDelay":
+		if w.Mode != "Priority" || a.Value < 0 || a.Value > 2 {
+			return View{}, errors.New("invalid transport policy")
+		}
+		p := &w.Market.Trial
+		switch a.Kind {
+		case "FIFO":
+			p.FIFO = a.Value == 1
+		case "Relief":
+			p.Relief = a.Value
+		case "CartDelay":
+			p.Delay = a.Value
+		}
+	case "Vendor":
+		if w.Market == nil {
+			return View{}, errors.New("no supply policy")
+		}
+		w.Market.Project.Vendor = a.Value == 1
+	case "Growth", "Withdraw", "Exposure":
+		if w.Market == nil || a.Value < 0 {
+			return View{}, errors.New("no project")
+		}
+		p := &w.Market.Project
+		if a.Kind == "Growth" {
+			p.Allow = a.Value
+			p.Revision++
+		} else if a.Kind == "Exposure" {
+			p.Cap = int64(a.Value) * 100
+			p.Revision++
+		} else {
+			if p.Protected {
+				return View{}, errors.New("installation backs an accepted promise")
+			}
+			p.Funded = false
+		}
+	case "Pack", "Delay", "Reserve", "Express":
+		if w.Market == nil || a.Value < 0 || a.Value > 48 {
+			return View{}, errors.New("invalid purchase policy")
+		}
+		b := &w.Market.Buyer
+		switch a.Kind {
+		case "Pack":
+			b.Pack = max(2, a.Value)
+		case "Delay":
+			b.Delay = a.Value == 1
+		case "Reserve":
+			b.Reserve = a.Value
+		case "Express":
+			b.Express = a.Value == 1
+		}
+	case "Missing":
+		if w.Market == nil {
+			return View{}, errors.New("no contract")
+		}
+		w.Market.Missing = a.Value == 1
+	case "Kit", "Stock", "WIP":
+		if w.Market == nil || a.Value < 0 || a.Value > 20 {
+			return View{}, errors.New("invalid line policy")
+		}
+		switch a.Kind {
+		case "Kit":
+			w.Market.Kit = a.Value == 1
+		case "Stock":
+			w.Market.Stock = a.Value
+		case "WIP":
+			w.Market.Limit = a.Value
+		}
 	case "Advance":
 		if s.view.Speed != 0 || s.view.SaveError != "" || a.Value <= w.Time || a.Value > w.Time+7200 {
 			return View{}, errors.New("pause and choose a future time within two hours")
@@ -131,6 +201,9 @@ func (w *World) step() {
 	w.schedule()
 }
 func (w *World) decide() {
+	if w.Market != nil && w.Time%60 == 0 {
+		w.trade()
+	}
 	if w.Site != nil {
 		w.manage()
 	}
@@ -166,6 +239,9 @@ func (w *World) schedule() {
 			duty = "Return to aisle"
 		} else if phase >= 72 {
 			duty = "Review schedule"
+		}
+		if w.Market != nil {
+			continue
 		}
 		if w.Site != nil && duty != "Break" && duty != "Off shift" {
 			duty = p.Duty

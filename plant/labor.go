@@ -20,6 +20,7 @@ func (w *World) payroll() {
 		total += p.Wages
 	}
 	if total > w.Site.Payroll {
+		w.Site.Credit.protect(w.Cash, total-w.Site.Payroll, w.pay)
 		w.pay("Payroll", w.Site.Payroll-total)
 		w.Site.Payroll = total
 	}

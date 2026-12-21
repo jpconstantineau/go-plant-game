@@ -28,7 +28,17 @@ $("#switch").onclick = () => {
   showLine = !showLine;
   paint(view);
 };
-for (const id of ["Interval", "Priority", "Window", "SpareHold", "Rework"])
+for (const id of [
+  "Missing",
+  "Kit",
+  "WIP",
+  "Stock",
+  "Interval",
+  "Priority",
+  "Window",
+  "SpareHold",
+  "Rework",
+])
   $("#" + id).onchange = guard((e) => act(id, Number(e.target.value)));
 $("#lanes").onchange = guard((e) => act("Lanes", Number(e.target.value)));
 let turn = 0;
@@ -93,6 +103,7 @@ function pick(label, person, point) {
     paint(view);
   }
 }
+import { marketReport, marketControls } from "./market.js";
 import { report } from "./report.js";
 function paint(v) {
   view = v;
@@ -233,9 +244,17 @@ function paint(v) {
       s.Progress +
       (s.Finish > w.Time ? " · " + (s.Finish - w.Time) + " s left" : "") +
       (s.Approved ? " · Approved" : "");
-    $("#expenses").textContent = s.Ledger.slice(-4)
-      .map((e) => e.Reason + "  $" + e.Cents / 100)
-      .join("\n");
+    $("#expenses").textContent =
+      (s.Credit.Principal
+        ? "Debt $" +
+          s.Credit.Principal / 100 +
+          " · fees $" +
+          s.Credit.Fees / 100 +
+          "\n"
+        : "") +
+      s.Ledger.slice(-4)
+        .map((e) => e.Reason + "  $" + e.Cents / 100)
+        .join("\n");
     scene?.layout(s.Layout || []);
   }
   $("#staff").hidden = !w.Site;
@@ -243,10 +262,24 @@ function paint(v) {
     $("#staffing").textContent = w.Site.Staffing || "Manager available";
     $("#team").value = w.Site.Target;
   }
+  $("#marketPolicy").hidden = !w.Market;
+  if (w.Market) {
+    $("#Missing").hidden = w.Mode !== "Fleet";
+    $("#Missing").value = Number(w.Market.Missing);
+    $("#Kit").value = Number(w.Market.Kit);
+    $("#Stock").value = w.Market.Stock;
+    $("#WIP").value = w.Market.Limit;
+  }
+  if (w.Market) {
+    marketReport($("#line"), w);
+    marketControls(w, act, guard);
+  }
   scene?.indicators(w.Line);
-  $("#jump").hidden = !w.Line && !w.Site;
+  $("#jump").hidden = !w.Line && !w.Site && !w.Market;
   for (const b of document.querySelectorAll("#jump button")) {
-    b.hidden = !w.Site && Number(b.textContent) > 120;
+    b.hidden =
+      (!w.Market && [17, 28, 50, 110, 220].includes(Number(b.textContent))) ||
+      (!w.Site && !w.Market && Number(b.textContent) > 120);
     b.disabled =
       !!v.Speed ||
       w.Time >= Number(b.textContent) * 60 ||
@@ -261,7 +294,8 @@ async function act(Kind, Value, fields = {}) {
   if (generation === token) paint(v);
 }
 for (const minute of [
-  1, 10, 30, 60, 80, 90, 120, 150, 200, 240, 300, 360, 420, 480,
+  1, 10, 17, 28, 30, 50, 60, 80, 90, 110, 120, 150, 200, 220, 240, 300, 360,
+  420, 480,
 ])
   button("#jump", minute, () => act("Advance", minute * 60)).id = "to" + minute;
 for (const k of [0, 1, 10, 60])

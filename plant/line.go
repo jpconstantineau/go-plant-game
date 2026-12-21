@@ -116,19 +116,7 @@ func (l *Line) clone() *Line {
 	return &copy
 }
 func (l *Line) forecast(supply int) int {
-	ready := supply + 5
-	rate := 0
-	for _, n := range l.Cycles {
-		ready += n
-		rate = max(rate, n)
-	}
-	ready += (l.Requested - 1) * rate
-	for _, at := range l.Pickups {
-		if at >= ready {
-			return at
-		}
-	}
-	return -1
+	return FirstTruck(l.Requested, l.Cycles[:], supply+5, l.Pickups, l.Transit)
 }
 func (l *Line) sell(now int) {
 	if l.Accepted > 0 || l.Declined != "" {
@@ -420,6 +408,9 @@ func (w *World) collect(minute int) {
 			post = w.pay
 		}
 		post(fmt.Sprintf("Dispatch %d pumps", n), int64(n)*l.Price)
+		if w.Site != nil {
+			w.Site.Credit.repay(w.Cash, w.Site.Reserved+94800, w.pay)
+		}
 	}
 	for i := range l.Shipments {
 		s := &l.Shipments[i]
@@ -444,6 +435,15 @@ func (w World) Validate() error {
 		return fmt.Errorf("invalid plant")
 	}
 	l := w.Line
+	if w.Market != nil {
+		var balance int64
+		for _, e := range w.Market.Ledger {
+			balance += e.Cents
+		}
+		if balance != w.Cash {
+			return fmt.Errorf("market cash mismatch")
+		}
+	}
 	if w.Site != nil {
 		var ledger int64
 		for _, e := range w.Site.Ledger {

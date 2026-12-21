@@ -38,3 +38,6 @@ Choose **Missed truck · Original line** and run to minute 80. Inspect the assem
 ## Disruption trials
 
 Start a worn-grinder or defect site and follow the empty-hall steps. Build includes spare holds, preventive thresholds, quality dispositions and a protected service window. For a powered belt, add the belt after drafting the pump line and before approval. It spans three eastbound cells between the saw and grinder. To relocate an independent saw on the default layout, select **Move Saw**, enter column 1 and row 3 and choose **At cell**. Approve to drain and move. The east hall extends storage and utility capacity. The receiving bypass diverts traffic around 1,4.
+## Commercial trials
+
+Choose **Two customers · One cart**. Compare earliest-deadline and receipt-sequence policy on separate runs at minutes 17, 28 and 50. Try a delayed cart or delayed relief during a repair. Other starting sites exercise purchase packs, scarce seals, a delayed housing, a mixed order, split vehicle capacity, late fees, a protected installation, temporary cover and finance. These are commissioned experiments with controlled demand, transport assumptions and starting cash.

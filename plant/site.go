@@ -10,6 +10,7 @@ type Hire struct {
 	Due  int
 }
 type Site struct {
+	Credit                                                                      Credit
 	Belt                                                                        Conveyor
 	Extended, Expanding, Bypassed, BypassPlan                                   bool
 	Original                                                                    int

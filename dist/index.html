@@ -38,6 +38,15 @@
           <option value="Grade">Pump line · Wrong seal grade</option>
           <option value="Tight">Pump line · One-slot queues</option>
           <option value="Delayed">Pump line · Late supplier</option>
+          <option value="Priority">Two customers · One cart</option>
+          <option value="Growth">Sales against future capacity</option>
+          <option value="Cover">Subcontract shortfall</option>
+          <option value="Packs">Supplier packs and reserves</option>
+          <option value="Rescue">Finance · Two-cycle rescue</option>
+          <option value="Fleet">Carrier trial · Synchronized loads</option>
+          <option value="Release">Delayed housing · Release policies</option>
+          <option value="Mixed">Pumps and compact drives</option>
+          <option value="Scarcity">Scarce supply · Deadline priority</option>
           <option value="Quote">Pump line · Fresh quotes</option>
           <option value="Hall">Shift trial · 500 people</option>
         </select>
@@ -152,6 +161,27 @@
             <option value="9">Crew with relief</option>
           </select>
           <div id="staffing"></div>
+        </div>
+        <div id="marketPolicy" hidden>
+          <div id="decisions"></div>
+          <h3>Production policy</h3>
+          <select id="Missing">
+            <option value="0">Both trucks available</option>
+            <option value="1">Second truck delayed</option></select
+          ><select id="Kit">
+            <option value="0">Staged release</option>
+            <option value="1">Full kit</option>
+          </select>
+          <select id="WIP">
+            <option value="1">WIP 1</option>
+            <option value="4">WIP 4</option>
+            <option value="8">WIP 8</option>
+            <option value="12">WIP 12</option>
+          </select>
+          <select id="Stock">
+            <option value="0">Orders only</option>
+            <option value="1">One spare pump</option>
+          </select>
         </div>
         <div id="tools">
           <h3>Shift break · noon</h3>

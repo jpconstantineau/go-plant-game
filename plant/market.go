@@ -1,0 +1,375 @@
+package plant
+
+import (
+	"encoding/json"
+	"slices"
+)
+
+type Step struct {
+	Tool, Output string
+	Minutes      int
+	Needs        []string
+}
+type Recipe struct {
+	Code, Name, Family string
+	Revision           int
+	Cost, Price        int64
+	Parts              []string
+	Steps              []Step
+}
+
+func task(tool, out string, minutes int, needs ...string) Step {
+	return Step{tool, out, minutes, needs}
+}
+func pumps() Recipe {
+	return Recipe{"pump", "Standard pump", "Pumps", 1, 6400, 10000, []string{"Blank", "Housing", "Seal"},
+		[]Step{task("Saw", "Cut", 4, "Blank"), task("Grinder", "Ground", 6, "Cut"), task("Assembly", "Pump", 5, "Ground", "Housing", "Seal"), task("Test", "Passed", 3, "Pump")}}
+}
+func drives() Recipe {
+	return Recipe{"drive", "Compact drive", "Geared drives", 1, 9000, 18000, []string{"Blank", "Gear blank", "Bearings", "Motor"},
+		[]Step{task("Saw", "Turned", 4, "Blank"), task("Grinder", "Ground", 10, "Turned"), task("Gear cutter", "Gear", 5, "Gear blank"), task("Assembly", "Drive", 5, "Ground", "Gear", "Bearings", "Motor"), task("Test", "Passed", 3, "Drive")}}
+}
+
+type Operation struct {
+	Start, End, Output, Setup int
+	Inputs                    []int
+}
+type Job struct {
+	Released, Paid                              bool
+	ReleaseAt                                   int
+	Loaded                                      int
+	Recipe                                      Recipe
+	Order, ID, Revision, Ready, Depart, Arrival int
+	Operations                                  []Operation
+}
+type Contract struct {
+	Whole, Missed              bool
+	Fee                        int64
+	Slots                      []int
+	Quoted, Current, Requested int
+	Refusal                    string
+	Customer                   string
+	Due, Qty, Received         int
+}
+type Market struct {
+	Trial        DispatchTrial
+	Buyer        Buyer
+	Finance      Credit
+	Project      Project
+	Missing      bool
+	Repeat       int
+	Limit, Stock int
+	Kit          bool
+	Backlog      string
+	CartFree     int
+	Claims       []Need
+	Jobs         []Job
+	Orders       []Contract
+	Lots         []Lot
+	Ledger       []EntryCash
+	Next, Setups int
+	Last         map[string]string
+	Pickups      []int
+}
+
+func marketMode(mode string) bool {
+	return mode == "Mixed" || mode == "Fleet" || mode == "Packs" || mode == "Rescue" || mode == "Growth" || mode == "Cover" || mode == "Priority" || mode == "Release" || mode == "Scarcity"
+}
+func (m *Market) clone() *Market {
+	data, _ := json.Marshal(m)
+	var v Market
+	_ = json.Unmarshal(data, &v)
+	return &v
+}
+func (w *World) openMarket() {
+	w.Cash = 100000
+	m := &Market{Repeat: 100, Limit: 4, Last: map[string]string{}, Pickups: []int{60, 90}, Orders: []Contract{{Customer: "Valley Equipment", Due: 100, Qty: 2}}}
+	w.Market = m
+	m.Buyer.Pack = 2
+	if w.Mode == "Growth" {
+		m.Orders[0].Due = 70
+		m.Project = Project{Funded: true, Ready: 30, Exposure: 15400, Cap: 20000}
+		m.Pickups = []int{60, 90, 120}
+		w.bookCash("Fund grinder", -25000)
+	}
+	if w.Mode == "Scarcity" {
+		m.Claims = []Need{{ID: 1, Due: 75, Qty: 2}, {ID: 2, Due: 50, Accepted: 1, Qty: 1}, {ID: 3, Due: 100, Qty: 1, Locked: 1}}
+	}
+	m.Ledger = []EntryCash{{0, "Opening cash", w.Cash}}
+	if w.Mode == "Cover" {
+		m.Project = Project{Protected: true, Suspended: true, Funded: true, Vendor: true, Reason: "Extension suspended · protect inherited demand"}
+		m.Orders = []Contract{{Customer: "Union", Due: 100, Qty: 10}}
+		for i := range 6 {
+			r := pumps()
+			r.Steps = []Step{task("Test", "Passed", 3, "Pump")}
+			m.addJob(r, 1)
+			j := &m.Jobs[i]
+			j.Paid = true
+			j.Released = true
+			if i < 4 {
+				j.Ready = 1
+				j.Operations[0] = Operation{End: 1, Output: m.newLot(j, "Passed", 6400, nil)}
+			} else {
+				m.newLot(j, "Pump", 6400, nil)
+			}
+		}
+	} else if w.Mode == "Rescue" {
+		w.Cash = 70000
+		m.Ledger[0].Cents = w.Cash
+		m.Pickups = []int{110, 220}
+		m.Orders = []Contract{{Customer: "First cycle", Qty: 12, Due: 120}, {Customer: "Second cycle", Qty: 12, Due: 230}}
+		for i := range 24 {
+			m.addJob(pumps(), 1+i/12)
+		}
+	} else if w.Mode == "Fleet" {
+		m.Pickups = []int{90, 120}
+		m.Limit = 8
+		m.Orders = []Contract{{Customer: "North", Qty: 5, Due: 100, Whole: true, Fee: 750, Slots: []int{3, 2}}, {Customer: "East", Qty: 1, Due: 100, Slots: []int{1}}}
+		for range 5 {
+			m.addJob(pumps(), 1)
+		}
+		m.addJob(drives(), 2)
+	} else {
+		for _, r := range []Recipe{pumps(), drives()} {
+			m.addJob(r, 1)
+		}
+	}
+	if w.Mode == "Priority" {
+		w.priorityTrial()
+	}
+	for i, k := range []string{"Saw", "Grinder", "Gear cutter", "Assembly", "Test", "Cart"} {
+		w.People = append(w.People, Person{ID: i + 2, Role: k, Name: []string{"Sam", "Ren", "Lee", "Ali", "Kim", "Pat"}[i], X: 7 + i*4, Z: 11, Duty: "Available"})
+	}
+}
+func (m *Market) addJob(r Recipe, order int) {
+	m.Jobs = append(m.Jobs, Job{Recipe: r, Revision: r.Revision, ID: len(m.Jobs) + 1, Order: order, Operations: make([]Operation, len(r.Steps))})
+}
+func (m *Market) Load(tool string) int {
+	n := 0
+	for _, j := range m.Jobs {
+		for _, st := range j.Recipe.Steps {
+			if st.Tool == tool {
+				n += st.Minutes
+			}
+		}
+	}
+	return n
+}
+func (w *World) bookCash(reason string, delta int64) {
+	w.Cash += delta
+	w.Market.Ledger = append(w.Market.Ledger, EntryCash{w.Time, reason, delta})
+}
+func (m *Market) newLot(j *Job, item string, cost int64, parents []int) int {
+	id := len(m.Lots) + 1
+	m.Lots = append(m.Lots, Lot{ID: id, Item: item, Place: "Store", Qty: 1, Claim: j.ID, Cost: cost, Sources: parents})
+	return id
+}
+func (w *World) buy(j *Job) {
+	j.Paid = true
+	w.bookCash("Prepay "+j.Recipe.Name, -j.Recipe.Cost)
+	remaining := j.Recipe.Cost
+	for i, k := range j.Recipe.Parts {
+		cost := remaining / int64(len(j.Recipe.Parts)-i)
+		remaining -= cost
+		id := w.Market.newLot(j, k, cost, nil)
+		if w.Mode == "Release" && k == "Housing" {
+			lot := &w.Market.Lots[id-1]
+			lot.Place = "Inbound"
+			lot.Arrive = 20
+		}
+	}
+}
+func (m *Market) complete(t int) {
+	for ji := range m.Jobs {
+		j := &m.Jobs[ji]
+		for i, st := range j.Recipe.Steps {
+			op := &j.Operations[i]
+			if op.End != t || op.Output != 0 || op.End == 0 {
+				continue
+			}
+			var cost int64
+			for _, id := range op.Inputs {
+				lot := &m.Lots[id-1]
+				lot.Place = "Consumed"
+				cost += lot.Cost
+			}
+			op.Output = m.newLot(j, st.Output, cost, op.Inputs)
+			if i == len(j.Operations)-1 {
+				j.Ready = t
+			}
+		}
+	}
+}
+func (m *Market) materials(job int, needs []string) []int {
+	ids := []int{}
+	for _, item := range needs {
+		found := false
+		for _, lot := range m.Lots {
+			if lot.Claim == job && lot.Place == "Store" && lot.Item == item && !slices.Contains(ids, lot.ID) {
+				ids = append(ids, lot.ID)
+				found = true
+				break
+			}
+		}
+		if !found {
+			return nil
+		}
+	}
+	return ids
+}
+func (w *World) work(t int) {
+	m := w.Market
+	busy := map[string]string{}
+	available := map[string]bool{}
+	for _, p := range w.People {
+		available[p.Role] = true
+	}
+	watts := 100
+	for _, j := range m.Jobs {
+		for _, op := range j.Operations {
+			if op.End > t {
+				watts -= 30
+			}
+		}
+	}
+	for _, j := range m.Jobs {
+		for i, op := range j.Operations {
+			if op.End > t {
+				busy[j.Recipe.Steps[i].Tool] = j.Recipe.Name
+			}
+		}
+	}
+	for ji := range m.Jobs {
+		j := &m.Jobs[ji]
+		if !j.Released {
+			continue
+		}
+		for i, step := range j.Recipe.Steps {
+			op := &j.Operations[i]
+			if step.Tool == "Grinder" && t < m.Project.Ready {
+				continue
+			}
+			if op.End > 0 || busy[step.Tool] != "" || watts < 30 || !available[step.Tool] || t%1440 >= 480 || t%1440 >= 240 && t%1440 < 240+w.BreakMinutes || t%1440+step.Minutes > 480 {
+				continue
+			}
+			ids := m.materials(j.ID, step.Needs)
+			if ids == nil {
+				continue
+			}
+			if prev := m.Last[step.Tool]; w.Mode != "Priority" && prev != "" && prev != j.Recipe.Code {
+				op.Setup = 2
+				m.Setups++
+			}
+			m.Last[step.Tool] = j.Recipe.Code
+			watts -= 30
+			op.Start = t
+			op.End = t + step.Minutes + op.Setup
+			op.Inputs = ids
+			for _, id := range ids {
+				m.Lots[id-1].Place = step.Tool
+			}
+			busy[step.Tool] = j.Recipe.Name
+		}
+	}
+	for i := range w.People {
+		p := &w.People[i]
+		p.Duty = busy[p.Role]
+		if p.Duty == "" {
+			p.Duty = "Available"
+		}
+	}
+}
+func (w *World) ship(t int) {
+	m := w.Market
+	for i := range m.Jobs {
+		j := &m.Jobs[i]
+		if j.Order > 0 && j.Arrival > 0 && j.Arrival == t {
+			m.Orders[j.Order-1].Received++
+			m.Lots[j.Operations[len(j.Operations)-1].Output-1].Place = "Delivered"
+		}
+	}
+	if !slices.Contains(m.Pickups, t) {
+		return
+	}
+	for oi := range m.Orders {
+		o := &m.Orders[oi]
+		capacity := 12
+		if len(o.Slots) > 0 {
+			capacity = 0
+			for i, n := range o.Slots {
+				if i == 1 && m.Missing && t == m.Pickups[0] {
+					continue
+				}
+				capacity += n
+			}
+		}
+		var ready []int
+		for i, j := range m.Jobs {
+			if j.Order == oi+1 && j.Loaded > 0 && j.Loaded <= t && j.Depart == 0 {
+				ready = append(ready, i)
+			}
+		}
+		if o.Whole && (len(ready) < o.Qty || capacity < o.Qty) {
+			continue
+		}
+		var credit int64
+		for _, i := range ready[:min(capacity, len(ready))] {
+			j := &m.Jobs[i]
+			credit += j.Recipe.Price
+			j.Depart = t
+			j.Arrival = t + 10
+			m.Lots[j.Operations[len(j.Operations)-1].Output-1].Place = "Carrier"
+		}
+		if credit > 0 {
+			w.bookCash("Dispatch "+o.Customer, credit)
+		}
+	}
+}
+func (w *World) trade() {
+	t := w.Time / 60
+	m := w.Market
+	if m.Next > t {
+		return
+	}
+	m.Next = t + 1
+	if w.Mode == "Priority" {
+		w.routeTrial(t)
+		return
+	}
+	if w.Mode == "Packs" {
+		w.replenish(t)
+	}
+	if len(m.Claims) > 0 {
+		stock := 0
+		if t >= 30 {
+			stock = 1
+		}
+		m.Claims = Allocate(m.Claims, stock, 2-stock)
+	}
+	if w.Mode == "Growth" && !w.growth(t) {
+		return
+	}
+	if t == 0 && w.Mode != "Rescue" && w.Mode != "Cover" {
+		for i := range m.Jobs {
+			w.buy(&m.Jobs[i])
+		}
+	}
+	if t == 0 {
+		quoted := w.forecasts(t, true)
+		current := quoted
+		if m.Missing {
+			current = w.forecasts(t, false)
+		}
+		for i := range m.Orders {
+			o := &m.Orders[i]
+			forecast := quoted[i]
+			o.Current = current[i]
+			o.Quoted = forecast
+			o.Requested = o.Due
+			if (forecast < 0 || forecast > o.Due) && !m.Project.Protected && w.Mode != "Rescue" {
+				o.Refusal = "Capacity or pickup misses request"
+			}
+		}
+	}
+	w.process(t)
+}
