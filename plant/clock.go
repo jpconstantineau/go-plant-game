@@ -15,6 +15,7 @@ type Action struct {
 
 func (s *Session) snapshot() View {
 	v := s.view
+	v.Report = v.World.Report()
 	if v.World.Portfolio != nil {
 		p := *v.World.Portfolio
 		v.World.Portfolio = &p
@@ -178,6 +179,7 @@ func Tick(s *Session, now time.Time) {
 	}
 }
 func (w *World) step() {
+	w.observe()
 	w.Time++
 	for i := range w.People {
 		p := &w.People[i]
@@ -203,6 +205,7 @@ func (w *World) step() {
 	})
 	w.decide()
 	w.schedule()
+	w.results()
 }
 func (w *World) decide() {
 	if w.Portfolio == nil && w.Market != nil && w.Time%60 == 0 {

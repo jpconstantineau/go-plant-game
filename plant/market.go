@@ -35,6 +35,7 @@ type Operation struct {
 	Inputs                    []int
 }
 type Job struct {
+	FastSetup                                   bool
 	Slots                                       int
 	Cancelled                                   bool
 	Released, Paid                              bool
@@ -45,6 +46,7 @@ type Job struct {
 	Operations                                  []Operation
 }
 type Contract struct {
+	AcceptedAt                 int
 	Whole, Missed              bool
 	Fee                        int64
 	Slots                      []int
@@ -277,6 +279,9 @@ func (w *World) work(t int) {
 			}
 			if prev := m.Last[step.Tool]; w.Mode != "Priority" && prev != "" && prev != j.Recipe.Code {
 				op.Setup = 2
+				if step.Tool == "Grinder" && j.FastSetup {
+					op.Setup = 1
+				}
 				m.Setups++
 			}
 			m.Last[step.Tool] = j.Recipe.Code

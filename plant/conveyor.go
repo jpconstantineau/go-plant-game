@@ -3,6 +3,8 @@ package plant
 import "errors"
 
 type Conveyor struct {
+	Drain                           bool
+	Recovery                        int
 	Planned, Live, Powered, Blocked bool
 	Slots                           [3]int
 	Seconds, Moved                  int
@@ -60,4 +62,37 @@ func (b *Conveyor) Tick(power, exit bool) int {
 		b.Seconds = 0
 	}
 	return out
+}
+func (w *World) drainBelt() {
+	s := w.Site
+	b := &s.Belt
+	for _, v := range s.Fleet {
+		if v.Lot != 0 && v.Destination == "Belt" {
+			return
+		}
+	}
+	if b.Slots == [3]int{} {
+		b.Live = false
+		b.Powered = false
+		b.Blocked = false
+		return
+	}
+	if w.onBreak(1) || w.OffShift || s.Reserved != 0 {
+		return
+	}
+	b.Recovery++
+	if b.Recovery < 20 {
+		return
+	}
+	for i := 2; i >= 0; i-- {
+		if id := b.Slots[i]; id > 0 {
+			lot := &w.Line.Lots[id-1]
+			lot.Place = "Queue"
+			lot.Arrive = w.Time
+			b.Slots[i] = 0
+			b.Moved++
+			b.Recovery = 0
+			return
+		}
+	}
 }

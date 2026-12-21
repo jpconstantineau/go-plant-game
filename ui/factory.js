@@ -343,7 +343,17 @@ export function factory(host, pick) {
       list.forEach((p, i) =>
         m.setMatrixAt(
           i,
-          matrix.makeScale(w, h, d).setPosition(p.X + x, y, p.Z + z),
+          matrix
+            .makeScale(w, h, d)
+            .setPosition(
+              p.X + x,
+              y,
+              p.Z +
+                z +
+                (y === 0.4 && p.Duty?.includes("Walk")
+                  ? Math.sign(x) * 0.16 * Math.cos(p.X * 2.2)
+                  : 0),
+            ),
         ),
       );
       m.instanceMatrix.needsUpdate = true;
@@ -439,7 +449,55 @@ export function factory(host, pick) {
       ),
     );
   });
-  renderer.setAnimationLoop(() => renderer.render(scene, cam));
+  const labels = document.createElement("div");
+  labels.id = "signs";
+  host.append(labels);
+  const badges = lamps.map(() => {
+    const span = document.createElement("span");
+    labels.append(span);
+    return span;
+  });
+  let reading = null;
+  function signs(w) {
+    reading = w;
+    badges.forEach((b, i) => {
+      const c = w?.Line?.Cells[i];
+      b.hidden = !c;
+      if (!c) return;
+      const asset = w.Site?.Layout.find((a) => a.Kind === c.Name);
+      b.at = asset
+        ? new T.Vector3(asset.X * 2 + 2, 2.7, asset.Z * 2 + 1)
+        : new T.Vector3(7 + i * 6, 3.1, 9);
+      const active = c.Active
+        ? " · #" +
+          c.Active +
+          " · " +
+          (w.Site
+            ? c.End + "s"
+            : Math.max(0, c.End - Math.floor(w.Time / 60)) + "m")
+        : "";
+      b.textContent =
+        c.Name +
+        " · " +
+        (c.Reason || (c.Active ? "Run" : "Free")) +
+        active +
+        (asset?.Port ? " · port " + asset.Port.X + "," + asset.Port.Z : "") +
+        (c.Active
+          ? " · " + (w.People.find((p) => p.Role === c.Name)?.Name || "Crew")
+          : "") +
+        (i === 3 ? " · " + w.Line.Ready + " ready" : "");
+    });
+  }
+  const vec = new T.Vector3();
+  renderer.setAnimationLoop(() => {
+    renderer.render(scene, cam);
+    if (!reading?.Line) return;
+    badges.forEach((b) => {
+      vec.copy(b.at).project(cam);
+      b.style.left = (vec.x + 1) * 50 + "%";
+      b.style.top = (1 - vec.y) * 50 + "%";
+    });
+  });
   return {
     plan,
     layout,
@@ -448,6 +506,30 @@ export function factory(host, pick) {
     traffic,
     home,
     update,
+    signs,
+    position() {
+      return {
+        p: cam.position.clone(),
+        target: controls.target.clone(),
+        zoom: cam.zoom,
+      };
+    },
+    locate(x, z) {
+      following = false;
+      const delta = new T.Vector3(x, 0, z).sub(controls.target);
+      cam.position.add(delta);
+      controls.target.add(delta);
+      cam.zoom = 1.1;
+      cam.updateProjectionMatrix();
+      controls.update();
+    },
+    restore(v) {
+      cam.position.copy(v.p);
+      cam.zoom = v.zoom;
+      controls.target.copy(v.target);
+      cam.updateProjectionMatrix();
+      controls.update();
+    },
     indicators(line) {
       lamps.forEach((lamp, i) => {
         const cell = line?.Cells[i];
@@ -466,6 +548,7 @@ export function factory(host, pick) {
     },
     load(site) {
       mode = site;
+      signs(null);
       access(null);
       layout([]);
       traffic([]);

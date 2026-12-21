@@ -10,6 +10,7 @@ type Hire struct {
 	Due  int
 }
 type Site struct {
+	Lab                                                                         Research
 	Credit                                                                      Credit
 	Belt                                                                        Conveyor
 	Extended, Expanding, Bypassed, BypassPlan                                   bool
@@ -99,6 +100,11 @@ func (w *World) plan(a Action) error {
 			return nil
 		}
 		return w.Site.edit(a)
+	case "DrainBelt":
+		if !w.Site.Belt.Live {
+			return errors.New("no conveyor")
+		}
+		w.Site.Belt.Drain = true
 	case "Conveyor":
 		return w.Site.fitBelt()
 	case "Rework":
@@ -122,6 +128,8 @@ func (w *World) plan(a Action) error {
 			return errors.New("out of range")
 		}
 		w.Site.Supply[slices.Index([]string{"Power", "Water", "Air", "Waste"}, a.Kind)] = a.Value
+	case "Research", "Focus", "Upgrade":
+		return w.researchPolicy(a)
 	case "Lanes":
 		if a.Value < 1 || a.Value > 2 {
 			return errors.New("invalid lane capacity")
@@ -150,6 +158,9 @@ var names = []string{"June Park", "Lee Chen", "Joe Singh", "Liv Moore", "Ana Tor
 
 func (w *World) manage() {
 	site := w.Site
+	if site.Lab.Budget > 0 {
+		w.research()
+	}
 	if w.Portfolio != nil {
 		defer w.runPortfolio()
 	}

@@ -21,6 +21,10 @@ func (w *World) runCells() {
 	var loads []Load
 	for _, i := range []int{1, 3, 0, 2} {
 		c := &l.Cells[i]
+		if s.Lab.Remaining > 0 && s.Lab.tool() == c.Name {
+			c.Reason = "Upgrade"
+			continue
+		}
 		c.Reason = ""
 		m := &s.Machines[i]
 		if m.Service != "" {
@@ -62,6 +66,9 @@ func (w *World) runCells() {
 		}
 		candidates = append(candidates, j)
 		loads = append(loads, Load{equipment[i], requirements[i]})
+	}
+	if s.Belt.Live && s.Belt.Drain {
+		w.drainBelt()
 	}
 	if s.Belt.Live {
 		loads = append(loads, Load{"Grinder", [4]int{5}})

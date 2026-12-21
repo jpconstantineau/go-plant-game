@@ -41,6 +41,10 @@ for (const id of [
   "Rework",
 ])
   $("#" + id).onchange = guard((e) => act(id, Number(e.target.value)));
+for (const id of ["Research", "Focus"])
+  $("#" + id).onchange = guard(() => act(id, Number($("#" + id).value)));
+$("#drain").onclick = guard(() => act("DrainBelt", 1));
+$("#upgrade").onclick = guard(() => act("Upgrade", 1));
 $("#lanes").onchange = guard((e) => act("Lanes", Number(e.target.value)));
 let turn = 0;
 const itemTool = $("#tool");
@@ -106,6 +110,13 @@ function pick(label, person, point) {
 }
 import { marketReport, marketControls } from "./market.js";
 import { report } from "./report.js";
+import { inspector } from "./inspector.js";
+const inspectorUI = inspector(
+  $,
+  call,
+  () => view,
+  () => scene,
+);
 function paint(v) {
   view = v;
   $("#save").textContent = v.SaveError ? "Retry save" : "Save";
@@ -155,6 +166,17 @@ function paint(v) {
       s.Reserved / 100 +
       " reserved";
     $("#bayLimit").value = s.BayLimit;
+    $("#Research").value = s.Lab.Budget / 100;
+    $("#Focus").value = s.Lab.Focus;
+    $("#Focus").disabled = s.Lab.Effort > 0;
+    $("#lab").textContent =
+      (s.Lab.Status || "Choose a budget") +
+      " · " +
+      s.Lab.Effort +
+      "/1080 s · $" +
+      s.Lab.Spent / 100;
+    $("#upgrade").disabled = !s.Lab.Qualified || s.Lab.Requested;
+    $("#drain").hidden = !s.Belt.Live;
     for (const id of ["Interval", "Priority", "Window", "SpareHold"])
       $("#" + id).value = Number(s[id]);
     $("#Rework").value = s.ReworkLimit;
@@ -277,7 +299,9 @@ function paint(v) {
   }
   portfolio.paint(w);
   scene?.products(w);
+  inspectorUI.paint(v);
   scene?.indicators(w.Line);
+  scene?.signs(w);
   $("#jump").hidden = !w.Line && !w.Site && !w.Market;
   for (const b of document.querySelectorAll("#jump button")) {
     b.hidden =
@@ -390,6 +414,7 @@ function enter(v) {
   $("#library").hidden = true;
   const w = v.World;
   showLine = false;
+  inspectorUI.reset();
   itemTool.value = "Inspect";
   turn = 0;
   $("#rotate").textContent = "Rotate 0°";

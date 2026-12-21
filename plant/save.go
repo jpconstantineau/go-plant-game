@@ -25,6 +25,7 @@ type Person struct {
 	History               uint64 `json:",string"`
 }
 type World struct {
+	Observation                                Observation
 	Portfolio                                  *Portfolio
 	Market                                     *Market
 	Site                                       *Site
@@ -38,6 +39,7 @@ type World struct {
 	OffShift                                   bool
 }
 type View struct {
+	Report    Diagnosis
 	World     World
 	Speed     int
 	SaveError string

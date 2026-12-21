@@ -64,7 +64,8 @@
         ><strong id="title"></strong><span id="cash"></span>
         <div id="clock">Paused</div>
         <nav></nav>
-        <button id="save">Save</button><button id="export">Save copy</button>
+        <button id="insights">Shift report</button
+        ><button id="save">Save</button><button id="export">Save copy</button>
       </header>
       <article hidden id="build">
         <small>Construction · 2 m grid</small>
@@ -103,6 +104,7 @@
         ><button id="expand">East hall</button
         ><button id="bypass">Bypass</button>
         <div id="belt"></div>
+        <button id="drain">Recover and remove belt</button>
         <h3>Service policy</h3>
         <select aria-label="Service interval" id="Interval">
           <option value="0">Reactive</option>
@@ -124,6 +126,18 @@
           <option value="1">Hold spares</option>
         </select>
         <div id="maintenance"></div>
+        <h3>Research · $1 per minute</h3>
+        <select id="Focus">
+          <option value="0">Grinder setup −1 min</option>
+          <option value="1">Testing −1 min</option>
+        </select>
+        <select id="Research">
+          <option value="0">Hold</option>
+          <option value="5">$5 pilot</option>
+          <option value="30">$30 budget</option>
+        </select>
+        <div id="lab"></div>
+        <button id="upgrade">Install · $120 / 90 s</button>
         <h3>Quality</h3>
         <select id="Rework">
           <option value="1">Retest once</option>
@@ -154,6 +168,30 @@
         <div id="expenses"></div>
       </article>
       <article hidden id="line"></article>
+      <article id="diagnostics" hidden>
+        <small>Shift report · Elena Silva</small>
+        <h2 id="incident"></h2>
+        <p id="memo"></p>
+        <button id="locate">Locate</button><button id="back">Return</button
+        ><button id="rule">See policies</button>
+        <div id="metrics"></div>
+        <details>
+          <summary>Optional local voice</summary>
+          <p>
+            Offline briefings are always available. A local model can pick the
+            manager’s tone. No plant data leaves the game.
+          </p>
+          <input
+            id="endpoint"
+            value="http://127.0.0.1:11434/v1"
+            aria-label="Loopback endpoint"
+          />
+          <input id="model" placeholder="Model name" aria-label="Model" />
+          <button id="testVoice">Test and enable</button
+          ><button id="mute">Use offline</button>
+          <div id="voiceStatus"></div>
+        </details>
+      </article>
       <aside>
         <small id="mode"></small>
         <h2 id="person"></h2>

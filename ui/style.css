@@ -311,3 +311,49 @@ dialog::backdrop {
   border-top: 1px solid var(--line);
   margin-top: 14px;
 }
+#diagnostics {
+  width: 365px;
+  z-index: 2;
+  background: #142126;
+}
+#diagnostics input {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+#diagnostics summary {
+  cursor: pointer;
+  color: var(--a);
+}
+table {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+  margin: 14px auto;
+}
+td {
+  padding: 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+td:first-child {
+  text-align: left;
+}
+tr:first-child {
+  color: var(--a);
+}
+#signs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#signs span {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: #122328dc;
+  color: white;
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}

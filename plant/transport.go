@@ -174,7 +174,7 @@ func (w *World) assignMove(v *Vehicle) {
 			to = equipment[i+1]
 			dest = "Queue"
 		}
-		if i == 0 && s.Belt.Live {
+		if i == 0 && s.Belt.Live && !s.Belt.Drain {
 			if s.Belt.Slots[0] != 0 {
 				continue
 			}

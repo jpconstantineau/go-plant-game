@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { chromium } from "playwright";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync, mkdtempSync, mkdirSync } from "node:fs";
@@ -329,6 +330,31 @@ try {
   console.log(
     "PASS empty shell through commissioning, restore, payroll and delivery",
   );
+  await create("Lab Trial");
+  await click("#template");
+  await p.waitForFunction(() =>
+    document.querySelector("#price").textContent.includes("6200"),
+  );
+  await p.selectOption("#team", "9");
+  await delay(180);
+  await click("#approve");
+  await p.waitForFunction(() =>
+    document.querySelector("#progress").textContent.includes("Approved"),
+  );
+  await advance(30);
+  await p.selectOption("#Research", "5");
+  await delay(200);
+  await advance(60);
+  assert.match(await p.innerText("#lab"), /Budget exhausted/);
+  await p.selectOption("#Research", "30");
+  await delay(200);
+  await advance(90);
+  await click("#upgrade");
+  await delay(200);
+  await advance(150);
+  assert.match(await p.innerText("#lab"), /Revision 2/);
+  await click("#leave");
+  await p.waitForSelector("#library");
   await create("Dock Trial");
   const policy = async (id, n) => {
     const revision = () =>
@@ -544,6 +570,41 @@ try {
     if (mode === "Truck") {
       assert.equal(await p.innerText("#cash"), "$3,852.00");
       await shot("missed");
+      await click("#insights");
+      await p.waitForSelector("#incident");
+      assert.match(await p.innerText("#memo"), /10\/12 received by 80 min/);
+      await click("#locate");
+      await shot("diagnosis");
+      await click("#diagnostics summary");
+      const endpoint = createServer((req, res) => {
+        res.setHeader("Content-Type", "application/json");
+        res.end(
+          JSON.stringify({ choices: [{ message: { content: "steady" } }] }),
+        );
+      });
+      await new Promise((done) => endpoint.listen(0, "127.0.0.1", done));
+      try {
+        await p.fill(
+          "#endpoint",
+          "http://127.0.0.1:" + endpoint.address().port + "/v1",
+        );
+        await p.fill("#model", "playtest");
+        await click("#testVoice");
+        await p.waitForFunction(() =>
+          document.querySelector("#memo").innerText.includes("One thing"),
+        );
+        await click("#mute");
+        assert.doesNotMatch(await p.innerText("#memo"), /One thing/);
+      } finally {
+        endpoint.close();
+      }
+      await click("#testVoice");
+      await p.waitForFunction(() =>
+        document
+          .querySelector("#voiceStatus")
+          .innerText.includes("Offline wording"),
+      );
+      await click("#back");
       await click("#leave");
       await p.locator("#list").getByText("Line Truck", { exact: true }).click();
       await p.waitForSelector("#title");

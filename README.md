@@ -46,3 +46,8 @@ Choose **Two customers · One cart**. Compare earliest-deadline and receipt-sequ
 Use the **Choose products** starting site. Select families or products together and review the budget. Found the hall, select **Plan selected lines**, hire **Crew with relief**, and approve. Try minutes 60 and 150, then inspect Production. Each catalog item follows a recipe with purchased inputs, configured machines, assembly and inspection or packing. Each 3D workpiece changes with production.
 
 Change the selection from Build after initial commissioning. Additions draft incremental equipment. Review the restricted grant and approve before commissioning. Prior orders keep their recipes. The portfolio scheduler uses minute operations and storage-to-dock route costs. The dedicated empty-hall pump exercise has the more detailed second-by-second vehicle and interruption model.
+## Shift review
+
+Open **Shift report** to follow a warning, find the cell and return to the previous view. Reports compare elapsed eight-hour periods. Mean WIP is piece-seconds divided by elapsed seconds. In contract plants, lead time ends on arrival of the last unit and shop time runs from job release to readiness. A dash means no completed observation. Under Local voice, an optional loopback OpenAI-compatible endpoint can select a greeting. All evidence and advice is generated locally by the game.
+
+Choose grinder or testing research before funding it. The receiving analyst needs a test station, staff and 18 paid minutes. Approve the installation when qualified. The improved production method is used for later eligible portfolio jobs. A loaded conveyor can be drained from the build view before removal.

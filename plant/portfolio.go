@@ -167,9 +167,20 @@ func (w *World) orders(t int) {
 		if !slices.Contains(p.Selected, r.Code) || w.Cash < r.Cost {
 			continue
 		}
-		m.Orders = append(m.Orders, Contract{Customer: r.Name, Qty: 1, Due: t + 180, Requested: t + 180, Quoted: t + 70, Current: t + 70})
+		m.Orders = append(m.Orders, Contract{AcceptedAt: t, Customer: r.Name, Qty: 1, Due: t + 180, Requested: t + 180, Quoted: t + 70, Current: t + 70})
+		if w.Site.Lab.Installed {
+			for i, step := range r.Steps {
+				if step.Tool == w.Site.Lab.tool() {
+					r.Revision = 2
+					if step.Tool == "Test" {
+						r.Steps[i].Minutes = max(1, step.Minutes-1)
+					}
+				}
+			}
+		}
 		m.addJob(r, len(m.Orders))
 		j := &m.Jobs[len(m.Jobs)-1]
+		j.FastSetup = r.Revision >= 2 && w.Site.Lab.Focus == 0
 		j.Slots = product.Slots
 		w.buy(j)
 		for i := range m.Lots {
@@ -212,6 +223,10 @@ func (p *Portfolio) policy(a Action) error {
 func (w *World) checkStep(st Step, j *Job, t int, busy map[string]string) bool {
 	p := w.Portfolio
 	s := w.Site
+	if s.Lab.Remaining > 0 && s.Lab.tool() == st.Tool {
+		p.Wait = "Upgrade"
+		return false
+	}
 	asset := s.asset(st.Tool)
 	if asset == nil || len(s.path("Services", gate, asset.Port, true)) == 0 {
 		p.Wait = "Disconnected " + st.Tool
