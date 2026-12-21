@@ -10,26 +10,38 @@ type Hire struct {
 	Due  int
 }
 type Site struct {
-	Payroll                                         int64
-	Fleet                                           []Vehicle
-	Crossing                                        Crossing
-	Jam                                             string
-	LastMove                                        int
-	Supply, Usage, Consumed                         [4]int
-	UtilityCost                                     int64
-	BayLimit, Truck, Bay, Stored, Arrival, UnloadAt int
-	Status                                          string
-	Layout                                          []Asset
-	Quote                                           int64
-	Approved                                        bool
-	Warning, Progress                               string
-	NextWork, Finish                                int
-	Walk                                            []Point
-	Target                                          int
-	Hires                                           []Hire
-	Staffing                                        string
-	Ledger                                          []EntryCash
-	Reserved                                        int64
+	Belt                                                                        Conveyor
+	Extended, Expanding, Bypassed, BypassPlan                                   bool
+	Original                                                                    int
+	Relocation                                                                  *MovePlan
+	Lost                                                                        int
+	Machines                                                                    [4]Machine
+	Loss, Spares, SpareDue                                                      int
+	SpareHold                                                                   bool
+	Interval, Priority, Window                                                  int
+	Review, ReviewDue, Reworked, FirstPass, Inspected, ReworkLimit, QualityLoss int
+	QualitySeed                                                                 uint32
+	Random                                                                      uint32
+	Payroll                                                                     int64
+	Fleet                                                                       []Vehicle
+	Crossing                                                                    Crossing
+	Jam                                                                         string
+	LastMove                                                                    int
+	Supply, Usage, Consumed                                                     [4]int
+	UtilityCost                                                                 int64
+	BayLimit, Truck, Bay, Stored, Arrival, UnloadAt                             int
+	Status                                                                      string
+	Layout                                                                      []Asset
+	Quote                                                                       int64
+	Approved                                                                    bool
+	Warning, Progress                                                           string
+	NextWork, Finish                                                            int
+	Walk                                                                        []Point
+	Target                                                                      int
+	Hires                                                                       []Hire
+	Staffing                                                                    string
+	Ledger                                                                      []EntryCash
+	Reserved                                                                    int64
 }
 
 func newSite(cash int64) *Site {
@@ -37,6 +49,10 @@ func newSite(cash int64) *Site {
 }
 func (s *Site) clone() *Site {
 	c := *s
+	if s.Relocation != nil {
+		r := *s.Relocation
+		c.Relocation = &r
+	}
 	c.Fleet = slices.Clone(s.Fleet)
 	for i := range c.Fleet {
 		c.Fleet[i].Path = slices.Clone(c.Fleet[i].Path)
@@ -53,6 +69,39 @@ func (w *World) pay(reason string, amount int64) {
 }
 func (w *World) plan(a Action) error {
 	switch a.Kind {
+	case "Bypass":
+		return w.Site.bypass()
+	case "Expand":
+		return w.Site.expand()
+	case "Relocate":
+		return w.Site.movePlan(a)
+	case "Cancel":
+		if w.Site.Relocation != nil && w.Site.Reserved == 0 {
+			w.Site.Relocation = nil
+			w.Site.Approved = false
+			w.Site.Quote = 0
+			w.Site.Progress = ""
+			return nil
+		}
+		return w.Site.edit(a)
+	case "Conveyor":
+		return w.Site.fitBelt()
+	case "Rework":
+		if a.Value < 0 || a.Value > 1 {
+			return errors.New("invalid rework limit")
+		}
+		w.Site.ReworkLimit = a.Value
+	case "Interval":
+		w.Site.Interval = a.Value
+	case "Priority":
+		if a.Value < 0 || a.Value > 3 {
+			return errors.New("invalid priority")
+		}
+		w.Site.Priority = a.Value
+	case "Window":
+		w.Site.Window = a.Value
+	case "SpareHold":
+		w.Site.SpareHold = a.Value == 1
 	case "Power", "Water", "Air", "Waste":
 		if a.Value < 0 || a.Value > 200 {
 			return errors.New("out of range")
@@ -86,9 +135,17 @@ var names = []string{"June Park", "Lee Chen", "Joe Singh", "Liv Moore", "Ana Tor
 
 func (w *World) manage() {
 	site := w.Site
+	if site.BypassPlan && !site.Approved && site.Quote == 0 {
+		site.drain()
+	}
+	if site.Machines[0].Limit == 0 {
+		site.equip(w.Mode)
+	}
 	defer func() {
 		if w.Line != nil && w.Time != site.LastMove {
 			site.LastMove = w.Time
+			w.service()
+			w.review()
 			if !w.OffShift && !w.onBreak(6) {
 				w.transport()
 			}
@@ -134,7 +191,11 @@ func (w *World) manage() {
 		site.Staffing = "Recruiting " + site.Hires[0].Role
 	}
 	if site.Reserved > 0 && len(w.People) > 1 {
-		w.install()
+		if site.Relocation != nil {
+			w.relocate()
+		} else {
+			w.install()
+		}
 	}
 	w.positionCrew()
 	w.receive()
@@ -197,6 +258,21 @@ func (w *World) install() {
 			w.pay("Install "+a.Kind, -a.Cost)
 			s.Reserved -= a.Cost
 			s.Quote -= a.Cost
+			if s.Belt.Planned && s.Reserved == 35000 {
+				s.Belt.Planned = false
+				s.Belt.Live = true
+				s.Reserved -= 35000
+				s.Quote -= 35000
+				w.pay("Install conveyor", -35000)
+			}
+			if s.Expanding && s.Reserved == 50000 {
+				w.pay("East hall", -50000)
+				s.Quote = 0
+				s.Reserved = 0
+				s.Expanding = false
+				s.Extended = true
+				s.Supply[0] += 40
+			}
 			if s.Reserved == 0 {
 				s.Progress = "Commissioned"
 				worker.Duty = "Available"

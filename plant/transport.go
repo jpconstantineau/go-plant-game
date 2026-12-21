@@ -136,6 +136,13 @@ func (w *World) drive(v *Vehicle) {
 		v.Stage = "Unload"
 		v.Due = w.Time + 10
 	case "Unload":
+		if v.Destination == "Belt" {
+			if w.Site.Belt.Slots[0] != 0 {
+				v.Reason = "Belt full"
+				return
+			}
+			w.Site.Belt.Slots[0] = lot.ID
+		}
 		lot.Place = v.Destination
 		lot.Arrive = w.Time
 		if lot.Place == "Finished" {
@@ -160,9 +167,19 @@ func (w *World) assignMove(v *Vehicle) {
 		}
 		to := "Finished"
 		dest := "Finished"
+		if i < 3 && s.draining(i+1) {
+			continue
+		}
 		if i < 3 {
 			to = equipment[i+1]
 			dest = "Queue"
+		}
+		if i == 0 && s.Belt.Live {
+			if s.Belt.Slots[0] != 0 {
+				continue
+			}
+			to = "Saw"
+			dest = "Belt"
 		}
 		if l.space(route[i+1]) && w.book(v, c.BlockedLot, c.Name, to, dest) {
 			c.BlockedLot = 0
@@ -185,7 +202,7 @@ func (w *World) assignMove(v *Vehicle) {
 			return
 		}
 	}
-	if l.Released < l.Accepted && w.queued("Blank") < 2 && l.stock("Blank") > 0 {
+	if !s.draining(0) && l.Released < l.Accepted && w.queued("Blank") < 2 && l.stock("Blank") > 0 {
 		id := l.issue("Blank", "Stores")
 		if w.book(v, id, "Raw", "Saw", "Queue") {
 			l.Released++

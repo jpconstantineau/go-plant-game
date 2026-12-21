@@ -252,3 +252,14 @@ button:disabled {
     display: none;
   }
 }
+#cell input {
+  width: 65px;
+  margin-right: 4px;
+}
+#maintenance,
+#yield,
+#belt {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #afc7cc;
+}

@@ -22,12 +22,22 @@ func (w *World) runCells() {
 	for _, i := range []int{1, 3, 0, 2} {
 		c := &l.Cells[i]
 		c.Reason = ""
+		m := &s.Machines[i]
+		if m.Service != "" {
+			m.Down++
+			c.Reason = m.Service
+			continue
+		}
 		if c.BlockedLot != 0 {
 			c.Blocked++
 			c.Reason = "Awaiting handler"
 			continue
 		}
 		j := job{cell: i, worker: w.operator(i), lot: c.Active}
+		if s.draining(i) && c.Active == 0 && l.find(route[i], "Queue") == 0 {
+			c.Reason = "Relocation"
+			continue
+		}
 		if j.lot == 0 {
 			j.lot = l.find(route[i], "Queue")
 			if j.lot == 0 {
@@ -53,12 +63,27 @@ func (w *World) runCells() {
 		candidates = append(candidates, j)
 		loads = append(loads, Load{equipment[i], requirements[i]})
 	}
+	if s.Belt.Live {
+		loads = append(loads, Load{"Grinder", [4]int{5}})
+	}
 	reasons := s.Allocate(loads)
+	if s.Belt.Live {
+		b := &s.Belt
+		b.Powered = reasons[len(reasons)-1] == ""
+		if id := b.Tick(b.Powered, w.queued("Cut shaft") < 1); id != 0 {
+			l.Lots[id-1].Place = "Queue"
+			l.Lots[id-1].Arrive = w.Time
+		}
+	}
 	for idx, j := range candidates {
 		i := j.cell
 		c := &l.Cells[i]
 		if reasons[idx] != "" {
 			c.Reason = reasons[idx]
+			if !s.Machines[i].Interrupted {
+				w.interrupt(i)
+				s.Machines[i].Interrupted = true
+			}
 			continue
 		}
 		if c.Active == 0 {
@@ -81,11 +106,17 @@ func (w *World) runCells() {
 				continue
 			}
 		}
+		s.Machines[i].Interrupted = false
 		c.Busy++
 		c.End--
 		if c.End == 0 {
+			input := c.Active
 			l.finish(i, 0)
+			if i == 3 {
+				w.inspect(input)
+			}
 		}
+		w.wear(i)
 	}
 	w.meter()
 }

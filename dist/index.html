@@ -23,6 +23,11 @@
         <label for="site">Starting site</label
         ><select id="site">
           <option value="Shell">Empty hall</option>
+          <option value="Defects">Quality trial · Defect</option>
+          <option value="Resume">Worn grinder · Resume</option>
+          <option value="Restart">Worn grinder · Restart</option>
+          <option value="Scrap">Worn grinder · Scrap</option>
+
           <option value="Bay">Machining bay</option>
           <option value="Hold">Pump line · Quality hold</option>
           <option value="Truck">Missed truck · Original line</option>
@@ -58,6 +63,23 @@
         ><button id="undo">Undo</button><button id="clear">Clear</button>
         <select id="tool" aria-label="Layout tool"></select
         ><button id="rotate">Rotate 0°</button>
+        <div id="cell">
+          <input
+            type="number"
+            min="0"
+            max="75"
+            id="x"
+            value="1"
+            aria-label="Column"
+          /><input
+            type="number"
+            min="0"
+            max="39"
+            id="z"
+            value="3"
+            aria-label="Row"
+          /><button id="place">At cell</button>
+        </div>
         <div id="hint">
           Choose a tool, then click the floor. Amber marks the service port.
         </div>
@@ -65,6 +87,38 @@
         ><button id="cancel">Cancel</button>
         <div id="progress"></div>
         <span id="warning"></span>
+        <h3>Upgrades and access</h3>
+        <button id="conveyor">Add belt · $350</button
+        ><button id="expand">East hall</button
+        ><button id="bypass">Bypass</button>
+        <div id="belt"></div>
+        <h3>Service policy</h3>
+        <select aria-label="Service interval" id="Interval">
+          <option value="0">Reactive</option>
+          <option value="180">180 s before failure</option>
+          <option value="60">60 s before failure</option>
+        </select>
+        <select aria-label="Priority" id="Priority">
+          <option value="0">Saw first</option>
+          <option value="1">Grinder first</option>
+          <option value="2">Assembly first</option>
+          <option value="3">Test first</option>
+        </select>
+        <select aria-label="Protected window" id="Window">
+          <option value="0">No protected window</option>
+          <option value="60">Protect first hour</option>
+        </select>
+        <select id="SpareHold" aria-label="Spare policy">
+          <option value="0">Release spares</option>
+          <option value="1">Hold spares</option>
+        </select>
+        <div id="maintenance"></div>
+        <h3>Quality</h3>
+        <select id="Rework">
+          <option value="1">Retest once</option>
+          <option value="0">Scrap defects</option>
+        </select>
+        <div id="yield"></div>
         <h3>Supply limits</h3>
         <div id="utilities"></div>
         <h3>Receiving slots</h3>

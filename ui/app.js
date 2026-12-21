@@ -28,11 +28,17 @@ $("#switch").onclick = () => {
   showLine = !showLine;
   paint(view);
 };
+for (const id of ["Interval", "Priority", "Window", "SpareHold", "Rework"])
+  $("#" + id).onchange = guard((e) => act(id, Number(e.target.value)));
 $("#lanes").onchange = guard((e) => act("Lanes", Number(e.target.value)));
 let turn = 0;
 const itemTool = $("#tool");
 for (const k of [
   "Inspect",
+  "Move Saw",
+  "Move Grinder",
+  "Move Assembly",
+  "Move Test",
   "Aisle",
   "Services",
   "Saw",
@@ -53,13 +59,27 @@ $("#rotate").onclick = (e) => {
   turn = (turn + 1) % 4;
   e.target.textContent = "Rotate " + turn * 90 + "°";
 };
-for (const k of ["Template", "Undo", "Clear", "Approve", "Cancel"])
+for (const k of [
+  "Template",
+  "Undo",
+  "Clear",
+  "Approve",
+  "Cancel",
+  "Conveyor",
+  "Expand",
+  "Bypass",
+])
   $("#" + k.toLowerCase()).onclick = guard(() => act(k, 0));
+$("#place").onclick = () =>
+  pick("Cell", undefined, {
+    x: 2 * Number($("#x").value),
+    z: 2 * Number($("#z").value),
+  });
 function pick(label, person, point) {
   if (view?.World.Site && itemTool.value !== "Inspect" && point) {
     guard(() =>
-      act("Place", turn, {
-        Tool: itemTool.value,
+      act(itemTool.value.startsWith("Move ") ? "Relocate" : "Place", turn, {
+        Tool: itemTool.value.replace(/^Move /, ""),
         X: Math.floor(point.x / 2),
         Z: Math.floor(point.z / 2),
       }),
@@ -123,6 +143,46 @@ function paint(v) {
       s.Reserved / 100 +
       " reserved";
     $("#bayLimit").value = s.BayLimit;
+    for (const id of ["Interval", "Priority", "Window", "SpareHold"])
+      $("#" + id).value = Number(s[id]);
+    $("#Rework").value = s.ReworkLimit;
+    $("#maintenance").textContent = [
+      "Spares " + s.Spares + " · " + s.Lost + " s relocation",
+      ...s.Machines.map(
+        (m, i) =>
+          ["Saw", "Grinder", "Assembly", "Test"][i] +
+          " · " +
+          (m.Service
+            ? m.Service + " " + m.Remaining + "s"
+            : m.Age + "/" + m.Limit + "s") +
+          " · " +
+          m.Down +
+          "s down · " +
+          m.Debt +
+          "s overdue",
+      ),
+    ].join("\n");
+    $("#yield").textContent =
+      s.FirstPass +
+      "/" +
+      s.Inspected +
+      " first pass · " +
+      s.Reworked +
+      " reworked · " +
+      (s.Loss + s.QualityLoss) +
+      " scrapped";
+    $("#belt").textContent = s.Belt.Live
+      ? (s.Belt.Blocked ? "Jammed" : s.Belt.Powered ? "Powered" : "Unpowered") +
+        " · slots " +
+        s.Belt.Slots.join(" / ") +
+        " · " +
+        s.Belt.Moved +
+        " moved"
+      : s.Belt.Planned
+        ? "Belt planned"
+        : "";
+    scene?.access(s);
+
     $("#lanes").value = s.Crossing.Lanes;
     $("#fleet").textContent =
       (s.Fleet || [])
@@ -157,7 +217,9 @@ function paint(v) {
         s.BayLimit +
         " · raw " +
         s.Stored +
-        "/48 · " +
+        "/" +
+        (s.Extended ? 96 : 48) +
+        " · " +
         s.Bay +
         " reserved",
       "Use · " +
@@ -208,7 +270,7 @@ for (const [i, k] of ["Power", "Water", "Air", "Waste"].entries()) {
   const el = document.createElement("select");
   el.id = "supply" + i;
   el.setAttribute("aria-label", k);
-  for (const n of [0, 10, 30, 45, 50, 60, 70, 100, 150])
+  for (const n of [0, 10, 30, 45, 50, 60, 70, 100, 140, 150])
     el.add(new Option(k + " · " + n, n));
   el.onchange = guard(() => act(k, Number(el.value)));
   $("#utilities").append(el);
@@ -292,6 +354,8 @@ function enter(v) {
   const w = v.World;
   showLine = false;
   itemTool.value = "Inspect";
+  turn = 0;
+  $("#rotate").textContent = "Rotate 0°";
   $("#title").textContent = w.Name;
   $("#mode").textContent = w.Mode;
   $("#cash").textContent = (w.Cash / 100).toLocaleString("en-US", {

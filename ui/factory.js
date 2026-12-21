@@ -160,12 +160,39 @@ export function factory(host, pick) {
   const site = new T.Group();
   scene.add(site);
   let lastLayout = "";
+  const belt = new T.Group();
+  scene.add(belt);
+  const parcels = [];
+  for (let i = 0; i < 3; i++) {
+    box(belt, i * 2, 1.04, 0, 1.99, 0.25, 0.8, steel);
+    for (let j = 0; j < 5; j++)
+      box(belt, i * 2 + j * 0.4 - 0.8, 1.18, 0, 0.28, 0.04, 0.72, light);
+    parcels.push(box(belt, i * 2, 1.4, 0, 0.4, 0.45, 0.5, yellow));
+  }
+  const annex = box(scene, 136, -0.15, 40, 32, 0.3, 80, 0x93a6b1);
+  const preview = box(scene, 0, 0.5, 0, 1, 1, 1, 0x6dbfff);
+  function access(s) {
+    const b = s?.Belt;
+    belt.visible = !!b && (b.Planned || b.Live);
+    if (b) {
+      belt.position.set(b.Start.X * 2 + 3, 0, b.Start.Z * 2 + 1.7);
+      parcels.forEach((m, i) => (m.visible = !!b.Slots[i]));
+    }
+    annex.visible = !!(s?.Expanding || s?.Extended);
+    preview.visible = !!s?.Relocation;
+    if (preview.visible) {
+      const t = s.Relocation.Target;
+      preview.position.set(t.X * 2 + t.Width, 0.8, t.Z * 2 + t.Depth);
+      preview.scale.set(t.Width * 2, 1.6, t.Depth * 2);
+    }
+  }
   function layout(assets) {
     const key = JSON.stringify(assets);
     if (key === lastLayout) return;
     lastLayout = key;
     site.clear();
     for (const a of assets) {
+      if (a.State === "Drained") continue;
       const x = a.X * 2 + a.Width,
         z = a.Z * 2 + a.Depth;
       const live = a.State === "Live";
@@ -344,7 +371,7 @@ export function factory(host, pick) {
       cam.position.set(30, 16, 29);
       cam.zoom = 0.65;
     }
-    if (mode === "Shell") {
+    if (["Shell", "Resume", "Restart", "Scrap", "Defects"].includes(mode)) {
       controls.target.set(16, 0, 9);
       cam.position.set(25, 21, 29);
       cam.zoom = 0.45;
@@ -386,6 +413,7 @@ export function factory(host, pick) {
     const hit = ray
       .intersectObjects([
         floor,
+        ...(annex.visible ? [annex] : []),
         site,
         ...(bay.visible ? [bay] : []),
         ...parts.map((p) => p.m),
@@ -410,6 +438,7 @@ export function factory(host, pick) {
   return {
     plan,
     layout,
+    access,
     traffic,
     home,
     update,
@@ -431,10 +460,18 @@ export function factory(host, pick) {
     },
     load(site) {
       mode = site;
+      access(null);
       layout([]);
       traffic([]);
       walls.visible = true;
-      bay.visible = !["Hall", "Shell"].includes(mode);
+      bay.visible = ![
+        "Hall",
+        "Shell",
+        "Resume",
+        "Restart",
+        "Scrap",
+        "Defects",
+      ].includes(mode);
       update([], 0);
       home();
     },

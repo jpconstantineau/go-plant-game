@@ -11,6 +11,7 @@ type EntryCash struct {
 	Cents  int64
 }
 type Lot struct {
+	Attempt                int
 	ID, Qty, Claim, Arrive int
 	Item, Place            string
 	Cost                   int64
@@ -160,7 +161,7 @@ func (l *Line) stock(item string) int {
 }
 func (l *Line) add(item, place string, qty int, cost int64, parents ...int) int {
 	id := len(l.Lots) + 1
-	l.Lots = append(l.Lots, Lot{id, qty, qty, 0, item, place, cost, parents})
+	l.Lots = append(l.Lots, Lot{0, id, qty, qty, 0, item, place, cost, parents})
 	return id
 }
 func (w *World) procure() {

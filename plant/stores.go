@@ -21,6 +21,9 @@ func (s *Site) Capacity(kind, item string) int {
 	case "Receiving", "Raw":
 		if slices.Contains(inputs[:], item) {
 			if kind == "Raw" {
+				if s.Extended {
+					return 96
+				}
 				return 48
 			}
 			return s.BayLimit

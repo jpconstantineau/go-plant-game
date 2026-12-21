@@ -296,6 +296,87 @@ try {
   console.log(
     "PASS limited bay, restored service, larger crossing and staffed line",
   );
+  for (const mode of ["Resume", "Restart", "Scrap", "Defects", "Shell"]) {
+    await create("Disruption " + mode, mode);
+    await policy("#team", 9);
+    if (mode === "Resume") await policy("#SpareHold", 1);
+    if (mode === "Restart") {
+      await policy("#Interval", 180);
+      await policy("#Priority", 1);
+    }
+    if (mode === "Defects") await policy("#Rework", 0);
+    await click("#template");
+    await p.waitForFunction(() =>
+      document.querySelector("#price").textContent.includes("6200.00"),
+    );
+    if (mode === "Shell") {
+      await click("#conveyor");
+      await p.waitForFunction(() =>
+        document.querySelector("#belt").textContent.includes("planned"),
+      );
+    }
+    await click("#approve");
+    await p.waitForFunction(() =>
+      document.querySelector("#progress").textContent.includes("Approved"),
+    );
+    await advance(60);
+    if (mode === "Resume") {
+      assert.match(await p.innerText("#maintenance"), /Await spare/);
+      await policy("#SpareHold", 0);
+      await policy("#Interval", 60);
+      await policy("#Window", 60);
+    }
+    if (mode === "Shell") {
+      await click("#expand");
+      await p.waitForFunction(() =>
+        document.querySelector("#progress").textContent.includes("Land"),
+      );
+      await click("#approve");
+      await p.waitForFunction(() =>
+        document.querySelector("#progress").textContent.includes("Approved"),
+      );
+    }
+    await advance(120);
+    if (mode === "Restart") {
+      await p.selectOption("#tool", "Move Saw");
+      await click("#place");
+      await p.waitForFunction(() =>
+        document.querySelector("#progress").textContent.includes("drain"),
+      );
+      await click("#cancel");
+      await p.waitForFunction(() =>
+        document.querySelector("#price").textContent.startsWith("$0.00"),
+      );
+      await click("#place");
+      await p.waitForFunction(() =>
+        document.querySelector("#progress").textContent.includes("drain"),
+      );
+      await click("#approve");
+      await p.waitForFunction(() =>
+        document.querySelector("#progress").textContent.includes("Approved"),
+      );
+    }
+    if (mode === "Shell") {
+      assert.match(await p.innerText("#stores"), /96/);
+      await click("#bypass");
+      await p.waitForFunction(() =>
+        document.querySelector("#progress").textContent.includes("Divert"),
+      );
+      await click("#approve");
+      await p.waitForFunction(() =>
+        document.querySelector("#progress").textContent.includes("Approved"),
+      );
+    }
+    await advance(200);
+    if (mode === "Scrap" || mode === "Defects")
+      assert.match(await p.innerText("#yield"), /[1-9] scrapped/);
+    if (mode === "Shell") assert.match(await p.innerText("#belt"), /12 moved/);
+    await click("#switch");
+    console.log(mode, await p.innerText("#line h2"));
+    assert.match(await p.innerText("#line h2"), /12 \/ 12 delivered/);
+    await click("#leave");
+    await p.waitForSelector("#library");
+  }
   for (const [mode, n] of Object.entries({
     Truck: 10,
     FastSaw: 10,
