@@ -12,28 +12,25 @@
       $("#list").innerText.includes("No saves"),
   );
   $("#name").value = "Offline test";
-  $("#site").value = "Portfolio";
-  $("#site").dispatchEvent(new Event("change"));
   $("form").requestSubmit();
   await until(
     () => !$("#floor").hidden && $("#title").textContent === "Offline test",
   );
-  $("#template").click();
-  await until(
-    () =>
-      $("#price").textContent.endsWith("to build") &&
-      !$("#price").textContent.startsWith("$0.00"),
-  );
-  $("#team").value = "9";
-  $("#team").dispatchEvent(new Event("change"));
-  await pause();
-  await pause();
-  $("#approve").click();
-  await until(() => $("#progress").textContent.includes("Approved"));
-  for (const n of [60, 150]) {
-    $("#to" + n).click();
-    await until(() => $("#to" + n).disabled);
-  }
+  await until(() => $("#shopOrders").textContent.includes("Seal kit"));
+  $("#speed0").click();
+  await until(() => $("#clock").textContent.includes("Paused"));
+  const { Call } = await import("/wails/runtime.js");
+  const api = "github.com/jpconstantineau/go-plant-game/plant.Session.";
+  const {
+    World: { ID, Revision },
+  } = await Call.ByName(api + "Snapshot");
+  await Call.ByName(api + "Apply", {
+    ID,
+    Revision,
+    Kind: "Advance",
+    Value: 5400,
+  });
+  await until(() => $("#shopOrders").textContent.includes("1/1 received"));
   $("#switch").click();
   await until(() => $("#line h2")?.textContent.includes("1 / 1 on time"));
   $("#export").click();

@@ -2,6 +2,7 @@ package plant
 
 import (
 	"errors"
+	"maps"
 	"slices"
 	"time"
 )
@@ -17,7 +18,8 @@ func (s *Session) snapshot() View {
 	v := s.view
 	v.Report = v.World.Report()
 	if v.World.Mode == "Workshop" {
-		v.Machines = machinesForSale()
+		v.Machines = v.World.machineOffers()
+		v.Inquiries = v.World.requests(v.World.Time / 60)
 	}
 	if v.World.Mode == "Portfolio" && v.World.Market != nil {
 		v.Outlook = v.World.outlook(v.World.Time / 60)
@@ -28,6 +30,10 @@ func (s *Session) snapshot() View {
 	}
 	if v.World.Portfolio != nil {
 		p := *v.World.Portfolio
+		p.Serial = maps.Clone(p.Serial)
+		p.Tools = slices.Clone(p.Tools)
+		p.Selected = slices.Clone(p.Selected)
+		p.Retiring = slices.Clone(p.Retiring)
 		v.World.Portfolio = &p
 	}
 	if v.World.Market != nil {

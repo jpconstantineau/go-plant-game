@@ -13,22 +13,27 @@ export function stage(w, job) {
     return [vehicle.Kind + " · " + vehicle.Stage, vehicle.At, vehicle.Kind];
   const port = (status, tool) => [
     status,
-    w.Site.Layout.find((a) => a.Kind === tool && a.State === "Live")?.Port,
+    w.Site.Layout.find((a) => (a.Unit || a.Kind) === tool && a.State === "Live")
+      ?.Port,
     tool,
   ];
   if (job.Loaded) return port("Staged for pickup", "Shipping");
-  if (job.Ready) return port("Awaiting transfer", job.Recipe.Steps.at(-1).Tool);
+  if (job.Ready)
+    return port(
+      "Awaiting transfer",
+      job.Operations.at(-1).Station || job.Recipe.Steps.at(-1).Tool,
+    );
   if (m.Lots.some((l) => l.Claim === job.ID && l.Place === "Inbound"))
     return port("Awaiting inputs", "Receiving");
   const i = job.Operations.findIndex((op) => !op.Output);
   if (i === -1) return ["Awaiting transfer"];
   const op = job.Operations[i],
-    tool = job.Recipe.Steps[i].Tool;
+    tool = op.Station || job.Recipe.Steps[i].Tool;
   return port(
     !job.Released
       ? "Awaiting release"
       : op.Suspended
-        ? w.Site.Layout.find((a) => a.Kind === tool)?.RepairLeft
+        ? w.Site.Layout.find((a) => (a.Unit || a.Kind) === tool)?.RepairLeft
           ? "Under repair"
           : "Utility hold"
         : (op.End ? "Working · " : "Next · ") + tool,

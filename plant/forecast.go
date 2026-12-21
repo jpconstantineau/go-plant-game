@@ -37,7 +37,7 @@ func (w *World) forecasts(t int, quoted bool) []int {
 		sim.Market.Missing = false
 	}
 	sim.People = append([]Person(nil), w.People...)
-	if sim.Portfolio != nil {
+	if sim.Portfolio != nil && w.Mode != "Workshop" {
 		for i := 10; i < len(sim.People); i++ {
 			p := &sim.People[i]
 			if a := sim.Site.asset(p.Role); a != nil {
@@ -53,6 +53,7 @@ func (w *World) forecasts(t int, quoted bool) []int {
 				sim.OffShift = sim.Time%86400 >= 28800
 				sim.pallets()
 				if sim.Mode == "Workshop" {
+					sim.staffWorkshop(false)
 					sim.positionTechnician()
 				}
 			}
@@ -97,7 +98,7 @@ func (w *World) process(t int) {
 				if j.Recipe.Steps[k].Tool == "Coater" {
 					drain = 25
 				}
-				tool := j.Recipe.Steps[k].Tool
+				tool := j.station(k)
 				op.Suspended = power < 30 || waste < drain
 				broken := w.Mode == "Workshop" && w.wearTool(tool, !op.Suspended)
 				op.Suspended = op.Suspended || broken

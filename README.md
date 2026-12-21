@@ -8,15 +8,13 @@ Found a plant and watch the first order take shape. The crew runs the factory ev
 
 [Workshop design](docs/workshop.md) · [What we learned from SimCity](docs/research/city-builder-engagement.md) · [Building](evidence/workshop-build.png) · [First new orders](evidence/workshop-run.png)
 
-## Optional managed plant
+## Follow the work
 
-Choose **Choose products · Managed plant**. Try the pumps family with a compact drive. Use **Plan selected lines**, choose a crew with relief, then approve and run to minutes 60 and 150. Select **Production** to see the orders and cash. Compare that plant with **Missed truck · Original line** at minute 80 to investigate a late shipment.
+Open **Customer inquiries**. Sales shows buyers, quantities, parts and missing equipment. Select a machine to see which products and families it serves. Only the player can buy equipment. The crew decides what to sell and how to make it once the machines are installed.
 
-After approval, use **Next event** while paused to follow a job through dispatch and customer receipt. Set **Repeat orders** to **Grow** or **Volume** if you want larger orders. Try two pumps with one staging slot and watch the second pickup. In a rescue, **Finish shift** compares your result with the original policy over the same period.
+Try two saws and a grinder. When the grinder has a job running and another ready, add a second grinder. Watch which unit takes the next job, then see whether assembly or shipping starts to back up. **Auto Assembly** and **Auto Test** release hand operators for other stations when their current work finishes.
 
-[Design and rules](docs/engagement.md) · [Why these changes](docs/research/city-builder-engagement.md) · [Repeat delivery](evidence/repeat-delivery.png) · [Matched rescue](evidence/comparison.png)
-
-[Mixed-product example](evidence/portfolio-mix.png) · [Operating plant](evidence/near-Shell.png) · [Rescue score](evidence/rescue-Busy.png) · [500 workers](evidence/wide-Works.png)
+[Buying a machine](evidence/parallel-build.png) · [Two grinders at work](evidence/parallel-run.png) · [How the crew assigns work](docs/workshop.md#parallel-machines)
 
 ## Build and play
 
@@ -28,9 +26,9 @@ npm run build
 .\bin\PlantFloor.exe
 ```
 
-Name an empty hall or try a furnished machining bay or the 500-person shift trial. Pick a cell or worker, drag to orbit, right-drag to pan and scroll to zoom. Plan switches to overhead. The dropdown follows an individual in the trial. Select a break policy and resume at 1×, 10× or 60×.
+Open a workshop, or use the starting site list to try an empty hall, a furnished machining bay or the 500-person shift trial. Pick a cell or worker, drag to orbit, right-drag to pan and scroll to zoom. Plan switches to overhead. The dropdown follows an individual in the trial. In the shift trial, select a break policy and resume at 1×, 10× or 60×.
 
-Saves are local to the Windows account under `%APPDATA%\PlantFloor\Saves`. Each SQLite file uses its plant UUID as its filename. Keep the filename intact when transferring a closed save or an independent **Save copy** file. Autosave runs every 15 plant minutes. Opening a save always pauses the clock.
+Saves are local to the Windows account under `%APPDATA%\PlantFloor\Saves`. Each SQLite file uses its plant UUID as its filename. Keep the filename intact when transferring a closed save or an independent **Save copy** file. Autosave runs every 15 plant minutes. Workshops reopen at their saved speed, including pause. Other trials reopen paused.
 
 ## Verification
 
@@ -63,17 +61,15 @@ Start a worn-grinder or defect site and follow the empty-hall steps. Build inclu
 
 Choose **Two customers · One cart**. Compare earliest-deadline and receipt-sequence policy on separate runs at minutes 17, 28 and 50. Try a delayed cart or delayed relief during a repair. Other starting sites exercise purchase packs, scarce seals, a delayed housing, a mixed order, split vehicle capacity, late fees, a protected installation, temporary cover and finance. These are commissioned experiments with controlled demand, transport assumptions and starting cash.
 
-## Choose products
+## Existing managed saves
 
-Use the **Choose products** starting site. Select families or products together and review the budget. Found the hall, select **Plan selected lines**, hire **Crew with relief**, and approve. Try minutes 60 and 150, then inspect Production. Each catalog item follows a recipe with purchased inputs, configured machines, assembly and inspection or packing. Each 3D workpiece changes with production.
-
-Change the selection from Build after initial commissioning. Additions draft incremental equipment. Review the restricted grant and approve before commissioning. Prior orders keep their recipes. The portfolio scheduler uses minute operations and second-by-second forklift and cart movement between receiving, stores, final test and shipping. Intermediate transfers between manufacturing steps remain simplified. Use the dedicated pump exercise for physical inter-machine transfers, breakdowns and powered conveyors.
+Older plants retain their saved products and operating policies. New workshops discover products from the equipment on the floor. The product and family selection screens have been retired. For the older controls and trial results, see [managed saves and rescue challenges](docs/engagement.md).
 
 ## Shift review
 
 Open **Shift report** to follow a warning, find the cell and return to the previous view. Reports compare elapsed eight-hour periods. Mean WIP is piece-seconds divided by elapsed seconds. In contract plants, lead time ends on arrival of the last unit and shop time runs from job release to readiness. A dash means no completed observation. Under Local voice, an optional loopback OpenAI-compatible endpoint can select a greeting. All evidence and advice is generated locally by the game.
 
-Choose grinder or testing research before funding it. The receiving analyst needs a test station, staff and 18 paid minutes. Approve the installation when qualified. The improved production method is used for later eligible portfolio jobs. A loaded conveyor can be drained from the build view before removal.
+In research trials, choose grinder or testing research before funding it. The receiving analyst needs a test station, staff and 18 paid minutes. Approve the installation when qualified. The improved production method is used for later eligible portfolio jobs. A loaded conveyor can be drained from the build view before removal.
 
 ## Rescue challenges
 

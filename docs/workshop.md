@@ -29,9 +29,42 @@ There is no ideal score, loss screen, mandatory upgrade or end-of-shift decision
 | Remove a specialist machine or support facility | Stop offering affected routes, protect accepted jobs, clear and salvage | Draining label, retained order history and salvage transaction |
 | Time speed, pause, inspection, saves and independent copies | Every ordinary operational decision | No approval, staffing, recipe, WIP, sales or dispatch menu in this mode |
 
+## Sales and equipment
+
+Only the builder buys machinery. The crew can prepay for materials, recruit, install purchases and fulfill orders without waiting for instructions. New games have no product or family picker. A machine's product list describes possible uses, so a grinder can show both pumps and geared drives even before either route is complete.
+
+Liv Moore's **Customer inquiries** shows standing requests for the 20 catalog products across ten families, plus seal kits while relevant. Each request displays the buyer, quantity, purchased inputs per unit and one of three states.
+
+| Signal | What the crew does |
+|---|---|
+| Needs Saw + Grinder | Keeps the request visible. Queued purchases do not satisfy it. No promise or payment has been made. |
+| Ready for sales review | At least one commissioned, retained station exists for each required step. Sales considers the request alongside other work, staffing, cash and earlier commitments. |
+| Booked with an order number | Purchasing and production handle it. The order stays open through dispatch until the customer receives the last unit. |
+
+Buying a second grinder affects capacity. It creates no new buyer and guarantees no extra orders. A broken machine still represents an installed capability. The crew may wait for repair while pressure builds elsewhere. Requests use a fixed buyer per family and receipts determine subsequent quantities. They are a simplified model of demand.
+
+## Parallel machines
+
+A recipe asks for a kind of tool. Each purchased copy has its own bay, operator if required, setup, wear, repairs and history. **Buy & fit** finds a connected bay. **Pick bay** lets the builder choose a column. Either spends the quoted cost and preserves the operating reserve.
+
+- **Read the queue.** Running counts active operations. Ready in queue counts released, unstarted operations with every input in stores. A blank still being cut contributes nothing to the grinder queue. A ready job can still be waiting on people, power or another shared service.
+- **Assign the work.** At each scheduling pass, the crew chooses a free commissioned unit of the required kind, favoring compatible setup, then less wear, then floor order. Repairs, travel to the station, the shared technician, power and waste capacity constrain starts. One operation occupies one unit. Another job may use its neighbor in the same minute. A breakdown holds the original job and inputs at that unit.
+- **Follow the result.** With two saws feeding the same pump orders, one grinder had a second job ready at minute 20. A second grinder brought the end of the second grinding operation forward from minute 35 to 31. This is a controlled example. A cart, assembly bench or pickup may still determine the delivery time.
+- **Remove a unit.** Stop routing new starts to the retiring unit if another is retained. A last specialist still serves existing commitments while Sales stops taking new ones. Keep a unit until dependent shipments depart, salvage it and release its operator. The remaining machines keep their identities.
+
+The save records the high-water mark per type in `Portfolio.Serial`, the installed unit in `Asset.Unit` and the assignment in `Operation.Station`. The original unit uses its kind as its key, including in older saves. Removing Grinder while Grinder #2 remains makes the next purchase Grinder #3. The job, input lots, final cart pickup, repair destination and floor labels all refer to the assigned unit.
+
+## Hand tools and automatic cells
+
+The lease includes manual assembly and testing with one worker each. **Auto Assembly** ($800) and **Auto Test** ($600) replace the corresponding hand process for new starts when commissioned. A busy hand operator completes the current operation first. Each powered cell halves base processing time rounded up to a whole minute, retains setup time and uses 30 kW while running. It still needs inputs, a bay, maintenance and outbound handling. The leased bench occupies the first position in the numbering, so the first powered assembly cell is #2.
+
+The released person stays on payroll and joins receiving relief. The manager fills vacancies from relief before recruiting, preserving the worker's identity. Inspect the crew counts and the machine's assigned operator to see the change. Additional automatic cells allow concurrent work without dedicated operators. Removing the last one restores manual staffing. A temporary fault alone does not reactivate a hand bench.
+
+[Purchase screen](../evidence/parallel-build.png) · [Two live grinders](../evidence/parallel-run.png) · [Parallel dispatch #82](https://github.com/jpconstantineau/go-plant-game/issues/82) · [Sales #83](https://github.com/jpconstantineau/go-plant-game/issues/83) · [Labor #84](https://github.com/jpconstantineau/go-plant-game/issues/84)
+
 ## What keeps a successful shop changing
 
-1. **An improvement changes demand.** The crew reviews inquiries about every 90 working-day minutes, stopping new bookings past minute 400 and resuming on the next staffed day. A changed set of routes prompts an earlier review. Sales rotates among feasible catalog products, taking at most two different product orders per review. A customer waits for its outstanding order to arrive before placing another. Seal kits are bench work when no specialist route exists. A disappearing route never cancels a contract.
+1. **An improvement changes demand.** The crew reviews inquiries about every 90 working-day minutes, stopping new bookings past minute 400 and resuming on the next staffed day. A changed set of routes prompts an earlier review. Sales rotates among feasible catalog products, taking at most two different product orders per review. Each product waits for its outstanding order to arrive before placing another. Seal kits are bench work when no specialist route exists. A disappearing route never cancels a contract.
 2. **Reliable deliveries increase load.** One full timely delivery earns demand for two units. Two consecutive successes earn four. A missed deadline reduces that product to one. Actual receipts count, including the deadline minute. Available cash and prepaid stock limit purchases. The existing shared setup fee rewards a timely complete dispatch once per 180-minute booking window. The NPC manager can use fee-bearing emergency credit for commitments, repairs and one restart order when idle. It cannot fund a building purchase. The purchase check leaves $1,000 outside construction reservations.
 3. **The work consumes the equipment.** An operating machine initially tolerates 30–38 active minutes. Its next interval shortens by two minutes per failure, up to twelve minutes of cumulative reduction. A loaded station can interrupt its job. Idle tools acquire no wear. The damage stays local. Already performed work, the input lots and the original deadline remain attached to that job.
 4. **Repairs compete for time.** Lee walks to the affected port on shift. One technician attends faults in installation order, with breaks and off-shift periods. Each breakdown consumes $42 in parts. Normal service requires 28–37 working minutes plus travel and waiting. A live maintenance bay quarters the repair work, rounded down. This change applies to subsequent faults.
@@ -44,11 +77,11 @@ The equipment intervals and contract prices are compressed game parameters. Play
 - New workshops run at 60×. Normal night hours at that speed are further compressed by a factor of 60. Each second still passes through the scheduler. No time advances outside the session. Pausing is voluntary for building, removal or inspection. Load restores the workshop's saved speed, including an explicit pause. A long wall-clock gap is discarded. Recovery of a damaged save and a failed write still stop time to protect the player.
 - A single Go process writes each SQLite save. Machine condition, technician travel, maintenance queue, random state, pending removals, service history and accepted jobs travel with the world snapshot. The scheduler forecasts on a detached copy. The manager does not consult an LLM.
 - A purchased machine appears as queued, then is physically installed. Only a live station can complete a recipe. A paid specialist asset can be removed for 25% salvage after its last dependent load departs. A loaded dispatch rack or busy maintenance bay drains first. The leased core stays in place.
-- This is an explicit change to the default experience. The previous [managed plant](engagement.md) retains its selected catalog, policies, event stepping and paused load. Existing saves stay in their original mode. Separate experiments remain available for detailed conveyor, planning and recovery controls.
-- The first workshop uses one of each specialist type along the serviced aisle. The east extension is a fixed building project. A rule-based catalog, rotating demand and machine wear create variety within that footprint. Freeform additional halls, duplicate parallel machines and external disasters are outside this revision.
+- Existing [managed saves](engagement.md) keep their saved products, policies, event stepping and paused load. Separate experiments remain available for conveyor, planning and recovery controls. In the workshop, intermediate transfers between processing steps are simplified. Receiving and dispatch use moving vehicles.
+- Production machines can repeat within the available budget and connected floor space. The dispatch rack, maintenance bay and east hall are single improvements. Further freeform buildings and external disasters remain outside this revision.
 
 ## What to observe in player testing
 
-Do not tell participants which pair of machines makes a pump. Give them a running shop and watch what they buy, what they inspect and what happens when they do nothing. Ask for a prediction before their second change. Record the first observation that corrected their prediction. In particular, can they connect a repair to a missed pickup, identify where a queue moved and describe a goal of their own? Record voluntary return separately from time spent waiting.
+Do not tell participants which pair of machines makes a pump. Give them a running shop and watch what they buy, what they inspect and what happens when they do nothing. Ask for a prediction before their second change. Record the first observation that corrected their prediction. In particular, can they connect a repair to a missed pickup, identify where a queue moved and describe a goal of their own? Check whether they can distinguish a missing part from a queue, predict where work will go after a second purchase and find a reassigned worker. Record voluntary return separately from time spent waiting.
 
 [Autonomous operation #79](https://github.com/jpconstantineau/go-plant-game/issues/79) · [Floor discovery #80](https://github.com/jpconstantineau/go-plant-game/issues/80) · [Deterioration #81](https://github.com/jpconstantineau/go-plant-game/issues/81) · [Independent play #76](https://github.com/jpconstantineau/go-plant-game/issues/76)

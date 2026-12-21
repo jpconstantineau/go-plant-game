@@ -4,17 +4,17 @@ import "slices"
 
 // Offer is a read-only projection. The sales desk recalculates it when booking.
 type Offer struct {
-	Code, Name  string
-	Earned, Qty int
-	Prepay      int64
-	product     Product
-	stock       []int
+	Code, Name, Buyer string
+	Earned, Qty       int
+	Prepay            int64
+	product           Product
+	stock             []int
 }
 
 // Use physical arrivals, including the current minute. Orders are booked before
 // process records same-minute receipts and deadlines. Never count a dispatch.
-func (w *World) outlook(t int) []Offer {
-	m, p := w.Market, w.Portfolio
+func (w *World) customerHistory(t int) (map[string]int, map[string][]int) {
+	m := w.Market
 	type receipts struct {
 		code   string
 		timely int
@@ -44,6 +44,11 @@ func (w *World) outlook(t int) []Offer {
 			runs[d.code] = 0
 		}
 	}
+	return runs, stock
+}
+func (w *World) outlook(t int) []Offer {
+	p := w.Portfolio
+	runs, stock := w.customerHistory(t)
 	cash := max(int64(0), w.Cash-w.Site.Reserved)
 	var offers []Offer
 	catalog := w.salesCatalog()
@@ -61,7 +66,11 @@ func (w *World) outlook(t int) []Offer {
 		buy := min(target-len(held), int(cash/r.Cost))
 		cost := int64(buy) * r.Cost
 		cash -= cost
-		offers = append(offers, Offer{Code: r.Code, Name: r.Name, Earned: earned, Qty: len(held) + buy, Prepay: cost, product: product, stock: held})
+		buyer := ""
+		if w.Mode == "Workshop" {
+			buyer = buyers[r.Family]
+		}
+		offers = append(offers, Offer{Buyer: buyer, Code: r.Code, Name: r.Name, Earned: earned, Qty: len(held) + buy, Prepay: cost, product: product, stock: held})
 	}
 	return offers
 }

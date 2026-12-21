@@ -115,7 +115,21 @@ try {
         }
       }
     }
+    assert.equal(
+      await p
+        .locator('#site option[value="Portfolio"], #catalog, #choose')
+        .count(),
+      0,
+    );
     await create("Foundry", "Workshop");
+    await p.waitForSelector("#salesSignal");
+    assert.match(await p.innerText("#salesSignal"), /Brookside Water/);
+    await p.selectOption("#shopTool", "Grinder");
+    assert.match(await p.innerText("#shopFit"), /Pumps/);
+    assert.match(await p.innerText("#shopFit"), /Geared drives/);
+    await click("#inbox summary");
+    assert.match(await p.innerText("#inquiries"), /Saw.*Grinder/);
+    await click("#inbox summary");
     await p.waitForFunction(() =>
       document.querySelector("#clock").textContent.includes("60×"),
     );
@@ -140,16 +154,25 @@ try {
     await p.waitForFunction(() =>
       document.querySelector("#clock").innerText.includes("Paused"),
     );
-    for (const tool of ["Saw", "Grinder", "Dispatch rack", "Maintenance bay"]) {
+    for (const tool of [
+      "Saw",
+      "Saw",
+      "Grinder",
+      "Grinder",
+      "Dispatch rack",
+      "Maintenance bay",
+      "Assembly",
+    ]) {
+      const count = await p.locator("#shopAssets>div").count();
       await p.selectOption("#shopTool", tool);
       await click("#buyMachine");
       await p.waitForFunction(
-        (tool) =>
-          document.querySelector("#shopAssets").innerText.includes(tool),
-        tool,
+        (n) => document.querySelectorAll("#shopAssets>div").length === n + 1,
+        count,
       );
     }
-    await shot("workshop-build");
+    assert.match(await p.innerText("#shopAssets"), /Grinder #2/);
+    await shot("parallel-build");
     await click("#speed60");
     await p.waitForFunction(
       () =>
@@ -160,7 +183,20 @@ try {
       null,
       { timeout: 15000 },
     );
-    await shot("workshop-run");
+    await p.waitForFunction(
+      () =>
+        document.querySelector("#crewUse").innerText.includes("1 hand bench"),
+      null,
+      { timeout: 12000 },
+    );
+    await p.selectOption("#shopTool", "Grinder");
+    await p.waitForFunction(
+      () =>
+        document.querySelector("#capacity").textContent.includes("2 running"),
+      null,
+      { timeout: 30000 },
+    );
+    await shot("parallel-run");
     await click("#speed0");
     await p.waitForFunction(() =>
       document.querySelector("#clock").innerText.includes("Paused"),
@@ -169,6 +205,7 @@ try {
     await p.waitForFunction(() =>
       document.querySelector("#shopAssets").textContent.includes("Draining"),
     );
+    assert.match(await p.innerText("#shopAssets"), /Grinder #2/);
     await click("#leave");
     await p.waitForSelector("#library");
     await p.locator("#list").getByText("Foundry", { exact: true }).click();
@@ -200,26 +237,27 @@ try {
       "shelf",
       "rack",
     ];
-    for (const code of [...portfolioCases, "mix"]) {
-      await p.fill("#name", "Plant " + code);
-      await p.selectOption("#site", "Portfolio");
-      await click("#choose");
-      await p.waitForSelector("#catalog[open]");
-      for (const el of await p
-        .locator("#products input[data-product]:checked")
-        .all())
-        await el.uncheck();
-      if (code === "mix") {
-        await p.locator('#products input[value="Pumps"]').check();
-        await p.locator('#products input[value="drive"]').check();
-      } else await p.locator('#products input[value="' + code + '"]').check();
-      await p.waitForFunction(() =>
-        document
-          .querySelector("#estimate")
-          .textContent.includes("Opening cash"),
-      );
-      await click("#confirm");
-      await click("form .primary");
+    // Exercise legacy managed saves without exposing the retired product picker.
+    const managed = [...portfolioCases, "mix"];
+    await p.evaluate(async (codes) => {
+      const { Call } = await import("/wails/runtime.js");
+      const api = "github.com/jpconstantineau/go-plant-game/plant.Session.";
+      for (const code of codes) {
+        await Call.ByName(
+          api + "Create",
+          "Plant " + code,
+          "Plant:" + (code === "mix" ? "Pumps,drive" : code),
+        );
+        await Call.ByName(api + "Close");
+      }
+    }, managed);
+    await p.reload();
+    await p.waitForSelector("#library");
+    for (const code of managed) {
+      await p
+        .locator("#list")
+        .getByText("Plant " + code, { exact: true })
+        .click();
       await p.waitForSelector("#title");
       await click("#template");
       await p.waitForFunction(
@@ -266,9 +304,19 @@ try {
         await shot("portfolio-mix");
         assert.match(await p.innerText("#line h2"), /3 \/ 3 on time/);
         await click("#switch");
-        await click("#revise");
-        await p.locator('#products input[value="wall"]').check();
-        await click("#confirm");
+        await p.evaluate(async () => {
+          const { Call } = await import("/wails/runtime.js");
+          const api = "github.com/jpconstantineau/go-plant-game/plant.Session.";
+          const {
+            World: { ID, Revision },
+          } = await Call.ByName(api + "Snapshot");
+          await Call.ByName(api + "Apply", {
+            ID,
+            Revision,
+            Kind: "Products",
+            Tool: "Pumps,drive,wall",
+          });
+        });
         await p.waitForFunction(() =>
           document
             .querySelector("#grant")

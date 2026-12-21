@@ -466,7 +466,7 @@ function enter(v) {
   paint(v);
 }
 $("form").onsubmit = guard(async () =>
-  enter(await call("Create", $("#name").value, portfolio.mode())),
+  enter(await call("Create", $("#name").value, $("#site").value)),
 );
 $("#leave").onclick = guard(async () => {
   await call("Close");
@@ -481,5 +481,5 @@ $("#export").onclick = guard(async () => {
   message("Independent copy saved · " + id + ".sqlite");
 });
 import { catalog } from "./catalog.js";
-const portfolio = catalog($, call, act, guard, () => view);
+const portfolio = catalog($, act, guard);
 guard(library)();

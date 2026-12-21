@@ -53,7 +53,7 @@ func TestWorkshopBuild(t *testing.T) {
 	if w.Site.Reserved != 0 || w.Site.Quote != 0 {
 		t.Fatal("unpaid machine")
 	}
-	for _, a := range []plant.Action{{Kind: "Build", Tool: "Saw"}, {Kind: "Build", Tool: "Press", X: 40, Z: 3}, {Kind: "Staff"}, {Kind: "WIP"}, {Kind: "Products", Tool: "drive"}} {
+	for _, a := range []plant.Action{{Kind: "Build", Tool: "Saw", X: 2, Z: 3}, {Kind: "Build", Tool: "Press", X: 40, Z: 3}, {Kind: "Staff"}, {Kind: "WIP"}, {Kind: "Products", Tool: "drive"}} {
 		if send(s, a) == nil {
 			t.Fatal("invalid action allowed", a)
 		}
@@ -336,4 +336,226 @@ func TestWorkshopLongRun(t *testing.T) {
 			previous = shipped
 		}
 	}
+}
+func TestWorkshopParallel(t *testing.T) {
+	run := func(copies int) plant.World {
+		s := market(t, "Workshop")
+		command(t, s, "Speed", 0)
+		for _, tool := range []string{"Saw", "Saw", "Grinder", "Grinder"}[:2+copies] {
+			if err := send(s, plant.Action{Kind: "Build", Tool: tool}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return command(t, s, "Advance", 3600)
+	}
+	solo, pair := run(1), run(2)
+	a, b := pair.Market.Jobs[0].Operations[1], pair.Market.Jobs[1].Operations[1]
+	first := solo.Market.Jobs[1].Operations[1]
+	t.Log("second job grinding ends", first.End, b.End)
+	if a.Station == b.Station || a.Start >= b.End || b.Start >= a.End || a.End == 0 || first.End <= b.End || a.Output == 0 || b.Output == 0 {
+		t.Fatal(a, b, first)
+	}
+}
+func TestWorkshopAutomation(t *testing.T) {
+	s := market(t, "Workshop")
+	command(t, s, "Speed", 0)
+	before := command(t, s, "Advance", 3000)
+	if len(before.People) != 12 || before.People[10].Role != "Assembly" {
+		t.Fatal(before.People)
+	}
+	if err := send(s, plant.Action{Kind: "Build", Tool: "Assembly"}); err != nil {
+		t.Fatal(err)
+	}
+	free := command(t, s, "Advance", 3600)
+	if len(free.People) != 12 || free.People[10].Role != "Workshop relief" {
+		t.Fatal("automation retained dedicated labor", free.People[10:])
+	}
+	if err := send(s, plant.Action{Kind: "Build", Tool: "Saw"}); err != nil {
+		t.Fatal(err)
+	}
+	after := command(t, s, "Advance", 7200)
+	if after.People[10].Role != "Saw" || len(after.People) != 12 || after.People[10].ID != before.People[10].ID {
+		t.Fatal("did not reuse worker", after.People[10:])
+	}
+	a, b := after.Market.Jobs[0].Operations[0], after.Market.Jobs[1].Operations[0]
+	if a.Station != "Assembly" || b.Station != "Assembly #2" || b.End-b.Start >= a.End-a.Start {
+		t.Fatal(a, b)
+	}
+	if err := send(s, plant.Action{Kind: "Demolish", Tool: "Assembly #2"}); err != nil {
+		t.Fatal(err)
+	}
+	w := command(t, s, "Advance", 14400)
+	if !slices.ContainsFunc(w.People, func(w plant.Person) bool { return w.Role == "Assembly" }) {
+		t.Fatal("manual fallback not staffed")
+	}
+}
+func TestWorkshopRemoveOne(t *testing.T) {
+	s := market(t, "Workshop")
+	command(t, s, "Speed", 0)
+	for _, tool := range []string{"Saw", "Saw", "Grinder", "Grinder"} {
+		if err := send(s, plant.Action{Kind: "Build", Tool: tool}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w := command(t, s, "Advance", 1200)
+	if w.Market.Jobs[0].Operations[1].Station != "Grinder" || w.Market.Jobs[1].Operations[1].Station != "Grinder #2" {
+		t.Fatal(w.Market.Jobs)
+	}
+	if err := send(s, plant.Action{Kind: "Demolish", Tool: "Grinder"}); err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	if _, err := s.Open(w.ID); err != nil {
+		t.Fatal(err)
+	}
+	w = command(t, s, "Advance", 8100)
+	if slices.Contains(w.Portfolio.Tools, "Grinder") || !slices.Contains(w.Portfolio.Tools, "Grinder #2") || !slices.Contains(w.Portfolio.Selected, "pump") {
+		t.Fatal(w.Portfolio)
+	}
+	if err := send(s, plant.Action{Kind: "Build", Tool: "Grinder"}); err != nil {
+		t.Fatal(err)
+	}
+	w = command(t, s, "Advance", 8700)
+	if !slices.Contains(w.Portfolio.Tools, "Grinder #3") {
+		t.Fatal("reused machine name")
+	}
+}
+func TestWorkshopInquiries(t *testing.T) {
+	s := market(t, "Workshop")
+	command(t, s, "Speed", 0)
+	request := func() plant.Inquiry {
+		for _, in := range s.Snapshot().Inquiries {
+			if in.Code == "pump" {
+				return in
+			}
+		}
+		t.Fatal("missing pump request")
+		return plant.Inquiry{}
+	}
+	first := request()
+	if first.Buyer == "" || !slices.Equal(first.Missing, []string{"Saw", "Grinder"}) || first.Quantity != 1 || first.Order != 0 {
+		t.Fatal(first)
+	}
+	if err := send(s, plant.Action{Kind: "Build", Tool: "Saw"}); err != nil {
+		t.Fatal(err)
+	}
+	command(t, s, "Advance", 1200)
+	if !slices.Equal(request().Missing, []string{"Grinder"}) {
+		t.Fatal(request())
+	}
+	if err := send(s, plant.Action{Kind: "Build", Tool: "Grinder"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(request().Missing) != 1 {
+		t.Fatal("draft met demand")
+	}
+	w := command(t, s, "Advance", 1800)
+	r := request()
+	if len(r.Missing) != 0 || r.Order < 1 || w.Market.Orders[r.Order-1].Buyer != first.Buyer {
+		t.Fatal(r)
+	}
+}
+func TestWorkshopQueue(t *testing.T) {
+	s := market(t, "Workshop")
+	command(t, s, "Speed", 0)
+	for _, tool := range []string{"Saw", "Saw", "Grinder"} {
+		if err := send(s, plant.Action{Kind: "Build", Tool: tool}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	command(t, s, "Advance", 1200)
+	for _, o := range s.Snapshot().Machines {
+		if o.Tool == "Grinder" && o.Running == 1 && o.Waiting == 1 {
+			return
+		}
+	}
+	t.Fatal("ready pump missing from grinder queue")
+}
+func TestAutomaticTestAndAssembly(t *testing.T) {
+	s := market(t, "Workshop")
+	command(t, s, "Speed", 0)
+	command(t, s, "Advance", 600)
+	for _, tool := range []string{"Assembly", "Test", "Test"} {
+		if err := send(s, plant.Action{Kind: "Build", Tool: tool}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w := command(t, s, "Advance", 7200)
+	w = command(t, s, "Advance", 14400)
+	if len(w.People) != 12 || w.People[10].Role != "Workshop relief" || w.People[11].Role != "Workshop relief" {
+		t.Fatal(w.People[10:])
+	}
+	if w.Market.Orders[1].Received != 2 {
+		t.Fatal("automatic final test did not reach dock", w.Market.Orders)
+	}
+	used := map[string]bool{}
+	for _, j := range w.Market.Jobs {
+		if j.Depart > 0 {
+			used[j.Operations[1].Station] = true
+		}
+	}
+	if !used["Test #2"] || !used["Test #3"] {
+		t.Fatal(used)
+	}
+}
+
+func TestWorkshopSalesRoutes(t *testing.T) {
+	// Each new owner builds only the equipment listed by Sales. The crew
+	// has to turn the inquiry into a delivery without a product command.
+	tested := 0
+	for _, q := range market(t, "Workshop").Snapshot().Inquiries {
+		if q.Code == "kit" {
+			continue
+		}
+		tested++
+		t.Run(q.Code, func(t *testing.T) {
+			s := market(t, "Workshop")
+			command(t, s, "Speed", 0)
+			for _, tool := range append(slices.Clone(q.Missing), "Dispatch rack") {
+				if err := send(s, plant.Action{Kind: "Build", Tool: tool}); err != nil {
+					t.Fatal(tool, err)
+				}
+			}
+			var w plant.World
+			for minute := 120; minute <= 480; minute += 120 {
+				w = command(t, s, "Advance", minute*60)
+				for _, o := range w.Market.Orders {
+					if o.Customer == q.Product && o.Buyer == q.Buyer && o.Received == q.Quantity {
+						t.Log("delivered by minute", minute)
+						return
+					}
+				}
+			}
+			t.Fatal(q.Product, q.Missing, w.Portfolio.Wait, w.Market.Orders)
+		})
+	}
+	if tested != 20 {
+		t.Fatal(tested)
+	}
+}
+
+func TestWorkshopFinishManualWork(t *testing.T) {
+	s := market(t, "Workshop")
+	command(t, s, "Speed", 0)
+	for minute := 1; minute <= 30; minute++ {
+		w := command(t, s, "Advance", minute*60)
+		if len(w.Market.Jobs) == 0 || w.Market.Jobs[0].Operations[0].End == 0 {
+			continue
+		}
+		manual := w.Market.Jobs[0].Operations[0]
+		if err := send(s, plant.Action{Kind: "Build", Tool: "Assembly"}); err != nil {
+			t.Fatal(err)
+		}
+		w = command(t, s, "Advance", manual.End*60-1)
+		if !slices.Contains(w.Portfolio.Tools, "Assembly #2") || w.People[10].Role != "Assembly" {
+			t.Fatal("expected both a commissioned cell and a busy hand operator", w.Portfolio.Tools, w.People[10])
+		}
+		w = command(t, s, "Advance", manual.End*60+5)
+		op := w.Market.Jobs[0].Operations[0]
+		if op.Station != "Assembly" || op.Output == 0 || w.People[10].Role != "Workshop relief" {
+			t.Fatal(op, w.People[10])
+		}
+		return
+	}
+	t.Fatal("manual bench never started")
 }

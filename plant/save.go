@@ -42,6 +42,7 @@ type World struct {
 	OffShift                                   bool
 }
 type View struct {
+	Inquiries []Inquiry
 	Machines  []MachineOffer
 	Outlook   []Offer
 	Report    Diagnosis

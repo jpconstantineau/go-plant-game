@@ -23,8 +23,10 @@ export function workpieces(scene, box, mat) {
         0,
         job.Operations.findLastIndex((o) => o.End),
       );
-      const tool = job.Ready ? "Finished" : r.Steps[idx].Tool;
-      const asset = s?.Layout?.find((a) => a.Kind === tool);
+      const tool = job.Ready
+        ? "Finished"
+        : job.Operations[idx].Station || r.Steps[idx].Tool;
+      const asset = s?.Layout?.find((a) => (a.Unit || a.Kind) === tool);
       const g = new T.Group();
       const x = asset ? asset.X * 2 + asset.Width : 5 + (job.ID % 6) * 3;
       const z = asset ? asset.Z * 2 + asset.Depth : 14;

@@ -2,11 +2,11 @@
 
 A player should be able to leave with a plan of their own. In the revised pump plant that plan might be “I can ship two, but can I get both onto the first pickup without buying a second machine?”
 
-[Play the revised design](../engagement.md) · [Player motivation and study design](player-motivation.md) · [Windows evidence](../../PLAYTESTS.md)
+[Play the revised design](../workshop.md) · [Player motivation and study design](player-motivation.md) · [Windows evidence](../../PLAYTESTS.md)
 
 ## Second reading · Why SimCity in particular?
 
-The first revision put a consequential choice in an order-limit menu. On reviewing the SimCity passages again, the stronger idea is **indirect control**. A player who has spent five minutes watching should still see the plant do something surprising. [Open workshop](../workshop.md) is now the default. The earlier controls remain available in the managed plant.
+The first revision put a consequential choice in an order-limit menu. On reviewing the SimCity passages again, the stronger idea is **indirect control**. A player who has spent five minutes watching should still see the plant do something surprising. [Open workshop](../workshop.md) is now the default. A grinder advertises the families it can serve. When two blanks are ready, buying another grinder lets players watch the crew divide the work. A shorter queue here can become a longer one at assembly. Customer inquiries explain the opportunity without asking the player to select a family. Existing managed saves keep their earlier operating controls.
 
 | Passage | Appeal | Factory equivalent |
 |---|---|---|

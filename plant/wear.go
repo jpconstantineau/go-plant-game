@@ -18,7 +18,7 @@ func (w *World) positionTechnician() {
 	person := &w.People[2]
 	if a := w.repairTarget(); a != nil {
 		if w.walk(person, a.Port) {
-			person.Duty = "Repair " + a.Kind
+			person.Duty = "Repair " + a.key()
 		}
 	} else {
 		person.Duty = "Inspect machinery"

@@ -195,3 +195,19 @@ The full regression covered Go vet and tests, production build, 20 managed openi
 
 - Tested executable SHA-256 `7D1BB204C80F3607E031CCD52FD89AFB5F4BA4DE0828290150FFE601834D2E61`
 - Tested ZIP SHA-256 `F3B1C5C1B28213599BCF33AFCA02BC523DD267E73E559D52411B35C3C9863A75`
+
+## Parallel capacity
+
+**21 December 2026 · Windows preview · #82, #83, #84**
+
+- **Sales.** In 20 fresh workshops we bought the equipment missing from one customer inquiry and a dispatch rack. All 20 requested products reached their named buyers within the first shift without a product, order or staff command. The tests sampled every 120 simulated minutes. The mobile bench was still outstanding at minute 180 after two cabinet orders and a coater repair. Its delivery was confirmed by the minute 360 check. Fulfillment and on-time performance are distinct.
+- **Capacity.** The same pump demand and two saws fed one or two grinders. At minute 20 the single grinder showed one active operation and one ready job. The paired run had overlapping operations on separate stations. The second grinding step ended at minute 31 instead of 35. With only one saw in an earlier trial the blanks arrived too far apart for overlap. The cart and truck can still determine delivery time.
+- **Retirement.** We removed the first grinder while both were working, reopened and drained the outstanding load. The second grinder remained available for pump work. A replacement used serial 3.
+- **Workforce.** A powered assembly cell commissioned during a manual cycle left the operator on the bench until completion. In another run the same person took the saw, keeping headcount at 12. Removing the last automatic cell restored manual staffing. With automatic assembly and two powered testers, both testers dispatched completed work, customers received units and both former bench operators were on relief.
+- **Windows automation.** The WebView2 run verified the absence of the family picker, [inquiries and purchases](evidence/parallel-build.png), [both grinders running](evidence/parallel-run.png), bench staffing and a draining unit after reopening. It also loaded 20 managed fixtures and a mixed case, ran all five rescue scenarios three ways, and exercised the existing logistics, disruption, performance and recovery trials. Managed fixtures were created through the session API. These were automated tests. Independent first-time and return-play observations remain outstanding.
+- **Validation.** Go vet, the uncached Go suite, production build, Windows playtest and isolated installer checks passed. The installed release shipped a product, reopened an independent save and retained saves through replacement and removal.
+
+At 1920 × 1080 on the RTX 5060 Ti 16 GB, the ordinary scene averaged 57.0 fps over 246 samples and the 500-worker scene averaged 57.6 over 247. The respective 95th percentile frame times were 18.1 and 18.0 ms. Neither scene reported overdue events. The 60 fps ordinary target and the 8 GB hardware check remain open in #69.
+
+- Tested executable SHA-256 `F4A8FAC51A3836101179FE67911B14D4A3D1D15ABC8F10C940B9B45D8479E4ED`
+- Tested ZIP SHA-256 `BB19D0E79E2BA39DE3CFFC80474AC75BE82A2EA3AB95B8628A760868A6E339A7`

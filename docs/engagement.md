@@ -2,7 +2,7 @@
 
 **Managed plant · 21 December 2026**
 
-The [autonomous workshop](workshop.md) now opens by default. This document describes the optional managed plant and scored rescue challenges. In the workshop the crew chooses products and handles repeat demand without prompting the player.
+The [autonomous workshop](workshop.md) now opens by default. This document describes older managed saves and scored rescue challenges. New games no longer offer product selection. In the workshop the crew chooses products and handles repeat demand without prompting the player.
 
 [Video analysis](research/city-builder-engagement.md) · [Playtest proposal](research/player-motivation.md) · [Evidence](../PLAYTESTS.md)
 
@@ -10,13 +10,13 @@ The [autonomous workshop](workshop.md) now opens by default. This document descr
 
 Can I earn a larger order and still get every unit to the customer on time? The plant answers with physical work, a bank balance and an arrival record. The player chooses whether to expand. A small, reliable shop is a valid destination.
 
-## Try this in the game
+## Revisit a saved managed plant
 
-1. Create a plant with the standard pump. Plan the selected lines, choose a crew with relief and approve. Set staging to one slot.
+1. Open a commissioned standard pump save with crew relief. Set staging to one slot.
 2. While paused, select **Next event**. Inspect the first order, use **Find** on the indicated station, then advance through dispatch and delivery. Cash moves before the customer receives the unit.
 3. Select **Volume**. Review the $128 material prepayment against the first batch's $64. Save a copy if you want a comparison. The next booking is two pumps with the same 180 minutes to deliver.
 4. Stop after the first receipt. One unit is still outstanding. At the second receipt, check whether the next review can fund four units for $256. Compare with two staging slots. If the extra slot did not help, look at ready times and the carrier schedule.
-5. Stay small, test a different limit or add a compact drive that shares the grinder. Reopen the plant paused at any time.
+5. Stay small, test a different limit or compare with a saved mixed plant that shares the grinder. Reopen the plant paused at any time.
 
 [Order on the floor](../evidence/repeat-order.png) · [Full delivery](../evidence/repeat-delivery.png) · [Matched rescue result](../evidence/comparison.png)
 
@@ -30,7 +30,7 @@ Can I earn a larger order and still get every unit to the customer on time? The 
 
 ## Sales and pricing rules
 
-Applies to **Choose products · Empty hall**. The 500-person benchmark, dedicated training jobs and rescue challenges retain their existing economics. The starting-site selector groups those experiments by purpose. No catalog entry requires a win. Default sales policy is **Steady**. Higher limits are optional and available immediately.
+Applies to existing managed plants. The 500-person benchmark, dedicated training jobs and rescue challenges retain their existing economics. The starting-site selector groups those experiments by purpose. No catalog entry requires a win. Default sales policy is **Steady**. Higher limits are optional and available immediately.
 
 | Previous outcomes for one product, in booking order | Earned units | Steady | Grow | Volume |
 |---|---:|---:|---:|---:|
@@ -41,7 +41,7 @@ Applies to **Choose products · Empty hall**. The 500-person benchmark, dedicate
 - A contract in this sandbox covers a single product and one or more unit jobs. Each job keeps its own inputs, processing, slot requirement, shipment and arrival. The policy caps each product independently. A policy change never edits a booked quantity or its deadline.
 - Count a success only when all arrivals have occurred by the original due minute, inclusive. When the next review coincides with the deadline, count any arriving unit at that minute. Ignore unresolved orders until a result exists. A later receipt completes the obligation while preserving the miss. The next timely order can rebuild demand. Retiring and reselecting the product retains its history.
 - At review, take the lower of earned demand and policy. Allocate eligible prepaid stock to that product first, including uncommitted work in progress. Fund remaining units from cash less construction reservations in catalog order. Reduce quantity to what is affordable and skip zero. Any subsequent replenishment follows the separate stock policy. The preview assumes today's cash and stock, excluding future expenses and replenishment. No money moves when the player adjusts the limit.
-- The first review requires commissioning, staffing and an open shift. Further reviews normally occur every 180 simulated minutes during working hours. A portfolio revision can trigger an earlier review. Existing transport, labor, utilities, WIP limits, recipes and carrier times remain in force. The displayed review time is a lower bound.
+- The first review requires commissioning, staffing and an open shift. Further reviews normally occur every 180 simulated minutes during working hours. Existing transport, labor, utilities, WIP limits, recipes and carrier times remain in force. The displayed review time is a lower bound.
 - Unit revenue posts at departure. A customer group also pays a single **$800 setup fee** per booking window. Use the integer part of the acceptance minute divided by 180, across all selected products. The first complete order in that window to depart with at least ten minutes left earns the fee. Earlier partial loads still receive their unit sales. A late order earns no fee. The qualifying contract records the payment. The dispatch ledger and shift sales include it. At payout, emergency fees and principal can be repaid from cash above construction reserves and $948 operating reserve.
 - For a standalone pump, 13 staff at $18 and a manager at $24 cost up to $774 for three hours. One unit contributes $36 before wages and utilities. The original schedule exhausted cash before a third booking. A qualifying $800 payment leaves $62 above those three hours of wages before other costs. A fourth product earns no additional setup payment in the same window. These are tunable game prices. Check inflation, rare products, late shipments and high-volume portfolios in longer playtests.
 

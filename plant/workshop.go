@@ -39,12 +39,13 @@ func (w *World) salesCatalog() []Product {
 // Workshop machines occupy paid, connected ports. The remaining hall is
 // leased infrastructure. Every specialist tool comes from the recipe catalog.
 type MachineOffer struct {
-	Tool string
-	Cost int64
+	Waiting, Running int
+	Tool             string
+	Cost             int64
 }
 
 func machinesForSale() []MachineOffer {
-	seen := map[string]bool{"Assembly": true, "Test": true}
+	seen := map[string]bool{}
 	var result []MachineOffer
 	for _, p := range Library("").Catalog() {
 		for _, op := range p.Recipe.Steps {
@@ -56,10 +57,10 @@ func machinesForSale() []MachineOffer {
 			if cost == 0 {
 				cost = 500 + int64(op.Minutes)*50
 			}
-			result = append(result, MachineOffer{op.Tool, cost * 100})
+			result = append(result, MachineOffer{Tool: op.Tool, Cost: cost * 100})
 		}
 	}
-	return append(result, MachineOffer{"Dispatch rack", 45000}, MachineOffer{"Maintenance bay", 95000})
+	return append(result, MachineOffer{Tool: "Dispatch rack", Cost: 45000}, MachineOffer{Tool: "Maintenance bay", Cost: 95000})
 }
 
 func (w *World) buildWorkshop(a Action) error {
@@ -84,7 +85,7 @@ func (w *World) buildWorkshop(a Action) error {
 			return errors.New("unknown machine")
 		}
 		for _, b := range s.Layout {
-			if b.Kind == a.Tool {
+			if b.Kind == a.Tool && (a.Tool == "Dispatch rack" || a.Tool == "Maintenance bay") {
 				return errors.New("machine already on site")
 			}
 		}
@@ -125,6 +126,21 @@ func (w *World) buildWorkshop(a Action) error {
 	if draft.Quote+100000 > w.Cash {
 		return errors.New("purchase would use the crew’s $1,000 operating reserve")
 	}
+	if a.Tool != "East hall" && a.Tool != "Maintenance bay" && a.Tool != "Dispatch rack" {
+		p := w.Portfolio
+		if p.Serial == nil {
+			p.Serial = map[string]int{}
+		}
+		n := p.Serial[a.Tool]
+		if n == 0 && s.asset(a.Tool) != nil {
+			n = 1
+		} // leased benches and pre-numbering saves
+		n++
+		p.Serial[a.Tool] = n
+		if n > 1 {
+			draft.Layout[len(draft.Layout)-1].Unit = fmt.Sprintf("%s #%d", a.Tool, n)
+		}
+	}
 	draft.Reserved = draft.Quote
 	draft.Approved = true
 	draft.Progress = "Installer scheduled · " + a.Tool
@@ -138,14 +154,7 @@ func (w *World) discover() {
 	p := w.Portfolio
 	var products []string
 	for _, product := range Library("").Catalog() {
-		possible := true
-		for _, op := range product.Recipe.Steps {
-			if w.Site.asset(op.Tool) == nil || slices.Contains(p.Retiring, op.Tool) {
-				possible = false
-				break
-			}
-		}
-		if possible {
+		if len(w.missingTools(product.Recipe)) == 0 {
 			products = append(products, product.Recipe.Code)
 		}
 	}
@@ -171,13 +180,22 @@ func (w *World) requestRemoval(tool string) error {
 func (w *World) removeIdleTools() {
 	p, s := w.Portfolio, w.Site
 	for _, tool := range slices.Clone(p.Retiring) {
+		a := s.asset(tool)
+		if a == nil {
+			continue
+		}
 		busy := false
 		for _, j := range w.Market.Jobs {
 			if j.Depart > 0 || j.Cancelled {
 				continue
 			}
-			if slices.ContainsFunc(j.Recipe.Steps, func(step Step) bool { return step.Tool == tool }) {
-				busy = true
+			for i, op := range j.Operations {
+				if op.Start > 0 && j.station(i) == tool || op.Start == 0 && j.Recipe.Steps[i].Tool == a.Kind && !w.canRoute(a.Kind) {
+					busy = true
+					break
+				}
+			}
+			if busy {
 				break
 			}
 		}
@@ -190,20 +208,18 @@ func (w *World) removeIdleTools() {
 		if busy {
 			continue
 		}
-		a := s.asset(tool)
 		if tool == "Dispatch rack" {
 			p.Staging = 2
 		}
 		w.pay("Salvage "+tool, a.Cost/4)
-		s.Layout = slices.DeleteFunc(s.Layout, func(a Asset) bool { return a.Kind == tool })
+		s.Layout = slices.DeleteFunc(s.Layout, func(a Asset) bool { return a.key() == tool })
 		p.Retiring = slices.DeleteFunc(slices.Clone(p.Retiring), func(k string) bool { return k == tool })
 		p.Tools = slices.DeleteFunc(slices.Clone(p.Tools), func(k string) bool { return k == tool })
 		delete(w.Market.Last, tool)
+		// Preserve the other operators' station assignments when a unit is removed.
 		for i := 10; i < len(w.People); i++ {
-			op := &w.People[i]
-			op.Role = "Workshop relief"
-			if i-10 < len(p.Tools) {
-				op.Role = p.Tools[i-10]
+			if w.People[i].Role == tool {
+				w.People[i].Role = "Workshop relief"
 			}
 		}
 	}
@@ -213,14 +229,9 @@ func (w *World) removeIdleTools() {
 // their previous delivery. The shipping crew takes at most two new accounts
 // per review, and gives different accounts the first chance next time.
 func (w *World) customerInquiries(all []Product, t int) []Product {
-	p, m := w.Portfolio, w.Market
+	p := w.Portfolio
 	var matching, offers []Product
-	pending := map[string]bool{}
-	for _, j := range m.Jobs {
-		if j.Order > 0 && (j.Arrival == 0 || j.Arrival > t) {
-			pending[j.Recipe.Code] = true
-		}
-	}
+	pending := w.openAccounts(t)
 	for _, product := range all {
 		if slices.Contains(p.Selected, product.Recipe.Code) {
 			matching = append(matching, product)
@@ -228,7 +239,7 @@ func (w *World) customerInquiries(all []Product, t int) []Product {
 	}
 	for i := range matching {
 		product := matching[(2*p.Round+i)%len(matching)]
-		if !pending[product.Recipe.Code] {
+		if pending[product.Recipe.Code] == 0 {
 			offers = append(offers, product)
 		}
 		if len(offers) == 2 {

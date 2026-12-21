@@ -7,7 +7,7 @@ import (
 
 func (s *Site) asset(kind string) *Asset {
 	for i := range s.Layout {
-		if s.Layout[i].State == "Live" && s.Layout[i].Kind == kind {
+		if s.Layout[i].State == "Live" && s.Layout[i].key() == kind {
 			return &s.Layout[i]
 		}
 	}

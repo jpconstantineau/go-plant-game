@@ -8,6 +8,7 @@ import (
 )
 
 type Portfolio struct {
+	Serial                                                                                                       map[string]int `json:",omitempty"`
 	Retiring                                                                                                     []string
 	Vehicle, Staging, Driver, Balance, Technicians, ReworkMinutes, ExtraTrips, Retire, Retired, Attempts, Failed int
 	Wait                                                                                                         string
@@ -126,37 +127,34 @@ func (w *World) runPortfolio() {
 		w.Market = &Market{Jobs: []Job{}, Orders: []Contract{}, Limit: 4, Repeat: 100, Last: map[string]string{}}
 	}
 	m := w.Market
-	for i, tool := range p.Tools {
-		a := s.asset(tool)
-		if a == nil {
-			continue
-		}
-		id := 10 + i
-		if len(w.People) < 10 {
-			if s.Target == 8 && len(w.People) == 9 {
-				w.People = append(w.People, Person{ID: 10, Name: "Receiving support", Role: "Standby", X: 1, Z: 9})
-			}
-			continue
-		}
-		if len(w.People) == id && w.Time%10 == 0 && s.Target >= 8 && !w.OffShift {
-			if w.Mode == "Workshop" {
-				s.Credit.protect(w.Cash-s.Reserved, 2500, w.pay)
-			}
-			if w.Cash-s.Reserved < 2500 {
+	var staffed bool
+	if w.Mode == "Workshop" {
+		staffed = w.staffWorkshop(true)
+	} else {
+		for i, tool := range p.Tools {
+			a := s.asset(tool)
+			if a == nil {
 				continue
 			}
-			w.People = append(w.People, Person{ID: id + 1, Name: fmt.Sprintf("Operator %02d", i+1), Role: tool, Duty: "Available", X: 1, Z: 9})
-			w.pay("Skilled recruitment", -2500)
-		}
-		if len(w.People) > id {
-			if w.Mode == "Workshop" && w.People[id].Role == "Workshop relief" {
-				w.People[id].Role = tool
-			}
-			if w.Mode == "Workshop" && (w.OffShift || w.onBreak(id)) {
+			id := 10 + i
+			if len(w.People) < 10 {
+				if s.Target == 8 && len(w.People) == 9 {
+					w.People = append(w.People, Person{ID: 10, Name: "Receiving support", Role: "Standby", X: 1, Z: 9})
+				}
 				continue
 			}
-			w.walk(&w.People[id], a.Port)
+			if len(w.People) == id && w.Time%10 == 0 && s.Target >= 8 && !w.OffShift {
+				if w.Cash-s.Reserved < 2500 {
+					continue
+				}
+				w.People = append(w.People, Person{ID: id + 1, Name: fmt.Sprintf("Operator %02d", i+1), Role: tool, Duty: "Available", X: 1, Z: 9})
+				w.pay("Skilled recruitment", -2500)
+			}
+			if len(w.People) > id {
+				w.walk(&w.People[id], a.Port)
+			}
 		}
+		staffed = len(w.People) >= 10+len(p.Tools)
 	}
 	w.pallets()
 	if w.Mode == "Workshop" {
@@ -171,7 +169,7 @@ func (w *World) runPortfolio() {
 	if w.Mode == "Workshop" {
 		ready = t%1440 <= 400
 	}
-	if t >= p.NextOrder && ready && len(w.People) >= 10+len(p.Tools) && !w.OffShift {
+	if t >= p.NextOrder && ready && staffed && !w.OffShift {
 		w.orders(t)
 		p.Round++
 		p.NextOrder = t + 180
@@ -219,7 +217,7 @@ func (w *World) orders(t int) {
 		}
 		product := offer.product
 		r := product.Recipe
-		m.Orders = append(m.Orders, Contract{AcceptedAt: t, Customer: r.Name, Qty: offer.Qty, Due: t + 180, Requested: t + 180, Quoted: -1, Current: -1})
+		m.Orders = append(m.Orders, Contract{Buyer: offer.Buyer, AcceptedAt: t, Customer: r.Name, Qty: offer.Qty, Due: t + 180, Requested: t + 180, Quoted: -1, Current: -1})
 		for _, i := range offer.stock {
 			m.Jobs[i].Order = len(m.Orders)
 			m.Jobs[i].Slots = product.Slots
@@ -282,25 +280,33 @@ func (p *Portfolio) policy(a Action) error {
 	return nil
 }
 
-func (w *World) checkStep(st Step, j *Job, t int, busy map[string]string) bool {
+func (w *World) checkStep(st Step, station string, j *Job, t int, busy map[string]string) bool {
 	p := w.Portfolio
 	s := w.Site
 	if s.Lab.Remaining > 0 && s.Lab.tool() == st.Tool {
 		p.Wait = "Upgrade"
 		return false
 	}
-	asset := s.asset(st.Tool)
+	asset := s.asset(station)
 	if asset == nil || len(s.path("Services", gate, asset.Port, true)) == 0 {
 		p.Wait = "Disconnected " + st.Tool
 		return false
 	}
-	if st.Tool == "Coater" && s.Supply[3] < 25 {
+	if st.Tool == "Coater" && s.Supply[3]-s.Usage[3] < 25 {
 		p.Wait = "Waste outlet below 25"
 		return false
 	}
-	if st.Tool == "Calibration" && p.Technicians < 2 && busy["Wiring"] != "" || st.Tool == "Wiring" && p.Technicians < 2 && busy["Calibration"] != "" {
-		p.Wait = "Technician busy"
-		return false
+	if st.Tool == "Calibration" || st.Tool == "Wiring" {
+		used := 0
+		for key := range busy {
+			if a := s.asset(key); a != nil && (a.Kind == "Calibration" || a.Kind == "Wiring") {
+				used++
+			}
+		}
+		if used >= p.Technicians {
+			p.Wait = "Technician busy"
+			return false
+		}
 	}
 	if st.Tool == "Packer" && p.Staging < j.Slots {
 		p.Wait = "Outbound staging full"
@@ -359,7 +365,7 @@ func (w *World) outbound(j *Job, t int) int {
 		p.Wait = "Staging full"
 		return 0
 	}
-	last := s.asset(j.Recipe.Steps[len(j.Recipe.Steps)-1].Tool)
+	last := s.asset(j.station(len(j.Operations) - 1))
 	via := s.asset("Finished")
 	to := s.asset("Shipping")
 	if last == nil || via == nil || to == nil {
@@ -374,7 +380,7 @@ func (w *World) outbound(j *Job, t int) int {
 	extra := (len(path) + len(leg) - 2) / 12
 	p.ExtraTrips += extra
 	id := j.Operations[len(j.Operations)-1].Output
-	w.book(&s.Fleet[0], id, last.Kind, "Shipping", "Carrier staging")
+	w.book(&s.Fleet[0], id, last.key(), "Shipping", "Carrier staging")
 	return 0
 }
 func (w *World) retire(t int) {

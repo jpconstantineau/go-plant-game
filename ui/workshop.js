@@ -1,6 +1,11 @@
 import { stage } from "./customers.js";
 const money = (cents) => "$" + (cents / 100).toLocaleString("en-US");
+const unit = (a) => a.Unit || a.Kind;
+const automatic = (tool) => ["Assembly", "Test"].includes(tool);
 const use = {
+  Assembly:
+    "Automatic assembly · halves bench time. Releases the hand assembler for other work.",
+  Test: "Automatic test rig · halves bench time. Releases the tester for other work.",
   Saw: "Cuts blanks and rails.",
   Grinder: "Finishes cut or turned shafts.",
   Lathe: "Turns metal blanks.",
@@ -28,7 +33,10 @@ export function workshopUI($, act, guard, scene) {
   const tools = $("#shopTool"),
     buy = $("#buyMachine"),
     pick = $("#placeMachine");
-  let placing = false,
+  let requests = [],
+    offers = [],
+    lastReport = "",
+    placing = false,
     last,
     point,
     layout;
@@ -41,7 +49,74 @@ export function workshopUI($, act, guard, scene) {
     mark(false);
     $("#shopDescription").textContent =
       use[tools.value] || "Specialist work cell.";
+    showFit();
   };
+  function showFit() {
+    const offer = offers.find((o) => o.Tool === tools.value);
+    $("#capacity").textContent =
+      offer && requests.some((q) => q.Tools.includes(offer.Tool))
+        ? offer.Running + " running · " + offer.Waiting + " ready in queue"
+        : "";
+    const fit = requests.filter((r) => r.Tools.includes(tools.value));
+    const groups = new Map();
+    for (const r of fit) {
+      if (!groups.has(r.Family)) groups.set(r.Family, []);
+      groups.get(r.Family).push(r.Product);
+    }
+    const rows = [...groups].map(
+      ([name, products]) => name + " · " + products.join(", "),
+    );
+    const box = $("#shopFit");
+    const text = rows.join("\n");
+    if (box.textContent !== text) box.textContent = text;
+    box.hidden = !rows.length;
+  }
+  function showSales(w) {
+    const summary = (q) =>
+      q.Order
+        ? "Booked #" + q.Order
+        : q.Missing?.length
+          ? "Needs " + q.Missing.join(" + ")
+          : "Ready for sales review";
+    const ranked = [...requests].sort(
+      (a, b) => (a.Missing?.length || 0) - (b.Missing?.length || 0),
+    );
+    const next = ranked.find((q) => !q.Order && q.Missing?.length);
+    const sales = w.People.find((person) => person.Role === "Sales");
+    $("#salesDesk").textContent = (sales ? sales.Name + " · " : "") + "Sales";
+    $("#salesSignal").textContent = next
+      ? next.Buyer +
+        " wants " +
+        next.Quantity +
+        " × " +
+        next.Product +
+        ". " +
+        summary(next) +
+        "."
+      : "All requested products have a route.";
+    const sig = JSON.stringify(requests);
+    if (sig !== lastReport) {
+      lastReport = sig;
+      $("#inquiries").replaceChildren(
+        ...ranked.map((q) => {
+          const row = document.createElement("p"),
+            label = document.createElement("strong");
+          label.textContent = q.Buyer + " · " + q.Quantity + " × " + q.Product;
+          const parts = q.Materials.map((part) =>
+            part.replace(q.Code + " ", ""),
+          ).join(", ");
+          row.append(
+            label,
+            document.createElement("br"),
+            summary(q),
+            document.createElement("br"),
+            "Parts · " + parts,
+          );
+          return row;
+        }),
+      );
+    }
+  }
   buy.onclick = guard(async () => {
     mark(false);
     await act("Build", 0, { Tool: tools.value });
@@ -86,18 +161,43 @@ export function workshopUI($, act, guard, scene) {
       last = w.ID;
       layout = "";
     }
+    requests = v.Inquiries || [];
+    offers = v.Machines;
+    showFit();
+    showSales(w);
+    const ops = w.People.slice(10);
+    const hands = ops.filter((p) => automatic(p.Role)).length;
+    const spare = ops.filter((p) => p.Role === "Workshop relief").length;
+    $("#crewUse").textContent =
+      hands +
+      " hand bench" +
+      (hands === 1 ? "" : "es") +
+      " staffed · " +
+      spare +
+      " on relief";
     const assets = s.Layout.filter(
       (a) => a.Cost > 0 && v.Machines.some((x) => x.Tool === a.Kind),
     );
     const draining = p.Retiring || [];
     const sig =
-      assets.map((a) => a.Kind + a.State).join(",") + ":" + draining.join(",");
+      assets.map((a) => unit(a) + a.State).join(",") + ":" + draining.join(",");
     if (layout !== sig) {
       layout = sig;
       const selected = tools.value;
       tools.replaceChildren(
-        ...v.Machines.filter((o) => !assets.some((a) => a.Kind === o.Tool)).map(
-          (o) => new Option(o.Tool + " · " + money(o.Cost), o.Tool),
+        ...v.Machines.filter(
+          (o) =>
+            !["Dispatch rack", "Maintenance bay"].includes(o.Tool) ||
+            !assets.some((a) => a.Kind === o.Tool),
+        ).map(
+          (o) =>
+            new Option(
+              (automatic(o.Tool) ? "Auto " : "") +
+                o.Tool +
+                " · " +
+                money(o.Cost),
+              o.Tool,
+            ),
         ),
       );
       if ([...tools.options].some((o) => o.value === selected))
@@ -108,10 +208,11 @@ export function workshopUI($, act, guard, scene) {
       for (const a of assets) {
         const row = document.createElement("div"),
           link = document.createElement("button");
-        link.textContent = a.Kind;
+        link.textContent = (automatic(a.Kind) ? "Auto " : "") + unit(a);
+        row.dataset.station = unit(a);
         link.onclick = () => scene()?.locate(2 * a.X + 1, 2 * a.Z + 1);
         row.append(link);
-        if (a.State !== "Live" || draining.includes(a.Kind))
+        if (a.State !== "Live" || draining.includes(unit(a)))
           row.append(
             a.State === "Live"
               ? "Draining"
@@ -125,12 +226,26 @@ export function workshopUI($, act, guard, scene) {
           remove.title =
             "Finish current orders and salvage " +
             money(Math.floor(a.Cost / 4));
-          remove.setAttribute("aria-label", "Remove " + a.Kind);
-          remove.onclick = guard(() => act("Demolish", 0, { Tool: a.Kind }));
+          remove.setAttribute("aria-label", "Remove " + unit(a));
+          remove.onclick = guard(() => act("Demolish", 0, { Tool: unit(a) }));
           row.append(remove);
         }
         list.append(row);
       }
+    }
+    for (const row of $("#shopAssets").children) {
+      const key = row.dataset.station;
+      const person = ops.find((p) => p.Role === key);
+      const activeJob = m.Jobs.find((j) =>
+        j.Operations.some((op) => op.Station === key && op.End && !op.Output),
+      );
+      const a = assets.find((a) => unit(a) === key);
+      const state = a.RepairLeft
+        ? "Repair"
+        : activeJob
+          ? "Job " + activeJob.ID
+          : person?.Name || "";
+      row.firstChild.dataset.status = state;
     }
     buy.disabled = pick.disabled = s.Expanding || !tools.value;
     $("#extendShop").hidden = s.Extended || s.Expanding;
@@ -171,7 +286,7 @@ export function workshopUI($, act, guard, scene) {
     $("#shopNews").textContent = w.OffShift
       ? "Between shifts"
       : stall
-        ? stall.Kind + " down"
+        ? unit(stall) + " down"
         : p.Wait ||
           m.Backlog ||
           (order
@@ -184,7 +299,7 @@ export function workshopUI($, act, guard, scene) {
       : stall
         ? "Lee · " + w.People[2].Duty + " · " + stall.RepairLeft + " min left"
         : worn
-          ? worn.Kind + " is showing wear."
+          ? unit(worn) + " is showing wear."
           : s.Status || s.Staffing;
     const others = m.Orders.filter(
       (o, i) => i !== current && o.Received < o.Qty,
@@ -200,7 +315,8 @@ export function workshopUI($, act, guard, scene) {
         money(s.Credit.Fees);
     $("#shopOrders").textContent =
       (order
-        ? order.Customer +
+        ? (order.Buyer ? order.Buyer + "\n" : "") +
+          order.Customer +
           " · " +
           order.Received +
           "/" +

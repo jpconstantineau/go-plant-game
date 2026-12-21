@@ -23,7 +23,6 @@
         <label for="site">Starting site</label
         ><select id="site">
           <option value="Workshop">Open workshop · Build and observe</option>
-          <option value="Portfolio">Choose products · Managed plant</option>
           <optgroup label="Rescue challenges">
             <option value="Busy">The busy plant</option>
             <option value="Kits">The missing kit</option>
@@ -70,7 +69,6 @@
             <option value="Hall">Shift trial · 500 people</option>
           </optgroup>
         </select>
-        <button type="button" id="choose">Choose products</button>
         <button class="primary">Found plant &nbsp; →</button>
       </form>
       <h3>Saved plants</h3>
@@ -91,11 +89,14 @@
         <h2>Machine shop</h2>
         <select id="shopTool" aria-label="Equipment for sale"></select>
         <div id="shopDescription"></div>
+        <div id="shopFit"></div>
+        <div id="capacity"></div>
         <button id="buyMachine" class="primary">Buy &amp; fit</button>
         <button id="placeMachine">Pick bay</button>
         <p id="buildingNote"></p>
         <button id="extendShop">East hall · $3,300</button>
         <h3>On the floor</h3>
+        <div id="crewUse"></div>
         <div id="shopAssets"></div>
       </article>
       <article hidden id="build">
@@ -177,7 +178,6 @@
         </select>
         <div id="yield"></div>
         <div hidden id="portfolio">
-          <button id="revise">Change products</button>
           <div id="grant"></div>
           <div id="constraints"></div>
           <div id="limits"></div>
@@ -231,6 +231,12 @@
           <p id="shopCause"></p>
           <div id="shopOrders"></div>
           <button id="shopLocate">Find on floor</button>
+          <h3 id="salesDesk">Sales desk</h3>
+          <p id="salesSignal"></p>
+          <details id="inbox">
+            <summary>Customer inquiries</summary>
+            <div id="inquiries"></div>
+          </details>
           <h3>Recent activity</h3>
           <div id="shopLog"></div>
         </section>
@@ -332,14 +338,6 @@
         ><small>Drag to orbit · Right drag to pan · Scroll to zoom</small>
       </footer>
     </section>
-    <dialog id="catalog">
-      <small>Portfolio planning</small>
-      <h2>Choose products</h2>
-      <div id="products"></div>
-      <div id="estimate"></div>
-      <button id="dismiss">Cancel</button
-      ><button class="primary" id="confirm">Use selection</button>
-    </dialog>
     <output hidden></output>
     <script type="module" src="/app.js"></script>
   </body>

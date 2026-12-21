@@ -141,8 +141,8 @@ func (w World) Report() Diagnosis {
 		focus := s.asset("Shipping")
 		if fault := w.repairTarget(); fault != nil {
 			focus = fault
-			r.Resource = focus.Kind
-			r.Cause = focus.Kind + " under repair"
+			r.Resource = focus.key()
+			r.Cause = focus.key() + " under repair"
 		}
 		if focus != nil {
 			r.X = focus.Port.X*2 + 1

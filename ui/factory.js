@@ -239,7 +239,7 @@ export function factory(host, pick) {
       const x = a.X * 2 + a.Width,
         z = a.Z * 2 + a.Depth;
       const live = a.State === "Live";
-      const name = a.Kind + " · " + a.State;
+      const name = (a.Unit || a.Kind) + " · " + a.State;
       if (a.Kind === "Aisle") {
         box(site, x, 0.035, z, 2, 0.04, 2, live ? steel : 0x548193, name);
         continue;
@@ -302,7 +302,7 @@ export function factory(host, pick) {
           bay.children[
             ["Saw", "Grinder", "Assembly", "Test"].indexOf(a.Kind)
           ].clone();
-        heads.set(a.Kind, model.children[0]);
+        heads.set(a.Unit || a.Kind, model.children[0]);
         model.position.set(x, 0, z);
         model.scale.set(0.8, 0.8, 0.68);
         model.rotation.y = (-Math.PI / 2) * a.Turn;
@@ -316,7 +316,7 @@ export function factory(host, pick) {
           0.15,
           0.6,
           yellow,
-          a.Kind + " port",
+          (a.Unit || a.Kind) + " port",
         );
         continue;
       }
@@ -362,7 +362,7 @@ export function factory(host, pick) {
         0.15,
         0.6,
         yellow,
-        a.Kind + " port",
+        (a.Unit || a.Kind) + " port",
       );
     }
   }
@@ -579,7 +579,7 @@ export function factory(host, pick) {
     for (const job of w.Market?.Jobs || []) {
       for (const [i, op] of job.Operations.entries())
         if (op.Start * 60 <= w.Time && op.End * 60 > w.Time) {
-          ops.set(job.Recipe.Steps[i].Tool, {
+          ops.set(op.Station || job.Recipe.Steps[i].Tool, {
             Active: job.ID,
             End: op.End,
             Reason: op.Suspended ? "Utility hold" : "",
@@ -589,7 +589,9 @@ export function factory(host, pick) {
     const names = w.Portfolio?.Tools || ["Saw", "Grinder", "Assembly", "Test"];
     names.forEach((k, i) => {
       const b = badges[i],
-        asset = sites.find((a) => a.Kind === k && a.State === "Live");
+        asset = sites.find(
+          (a) => (a.Unit || a.Kind) === k && a.State === "Live",
+        );
       if (!b || (w.Site && !asset)) return;
       const c = asset?.RepairLeft
         ? { Reason: "Repair · " + asset.RepairLeft + " min" }
@@ -610,8 +612,14 @@ export function factory(host, pick) {
           : w.People.find((p) => p.Role === k)
       )?.Name;
       const remaining = w.Line && w.Site ? c?.End : (c?.End || 0) * 60 - w.Time;
+      const name =
+        w.Mode === "Workshop" &&
+        asset &&
+        ["Assembly", "Test"].includes(asset.Kind)
+          ? (asset.Cost ? "Auto " : "Manual ") + k
+          : k;
       b.short =
-        k +
+        name +
         " · " +
         (c?.Reason ||
           (c?.Active ? "Run" : "Free") +
@@ -630,7 +638,10 @@ export function factory(host, pick) {
             " · " +
             remaining +
             "s · " +
-            (operator || "Crew")
+            (operator ||
+              (asset?.Unit && ["Assembly", "Test"].includes(asset.Kind)
+                ? "Automatic"
+                : "Crew"))
           : "");
       b.priority = c?.Reason ? 3 : c?.Active ? 2 : k === "Test" ? 1 : 0;
     });

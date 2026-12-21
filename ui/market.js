@@ -208,7 +208,8 @@ export function marketReport(panel, w) {
   for (const o of w.Mode === "Workshop" ? [...m.Orders].reverse() : m.Orders) {
     add(
       "h3",
-      o.Customer +
+      (o.Buyer ? o.Buyer + " · " : "") +
+        o.Customer +
         (o.Missed ? " · late" : "") +
         " · " +
         o.Received +
@@ -244,7 +245,7 @@ export function marketReport(panel, w) {
     for (const [i, o] of j.Operations.entries())
       add(
         "div",
-        j.Recipe.Steps[i].Tool +
+        (o.Station || j.Recipe.Steps[i].Tool) +
           " · " +
           (o.Output
             ? "#" + o.Output + " from " + (o.Inputs || []).join(", ")

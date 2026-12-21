@@ -31,6 +31,7 @@ func drives() Recipe {
 }
 
 type Operation struct {
+	Station                   string `json:",omitempty"`
 	Suspended                 bool
 	Start, End, Output, Setup int
 	Inputs                    []int
@@ -47,6 +48,7 @@ type Job struct {
 	Operations                                  []Operation
 }
 type Contract struct {
+	Buyer                      string `json:",omitempty"`
 	SetupPaid                  bool
 	AcceptedAt                 int
 	Whole, Missed              bool
@@ -250,6 +252,13 @@ func (w *World) work(t int) {
 		}
 		available[p.Role] = true
 	}
+	if w.Mode == "Workshop" {
+		for _, key := range w.Portfolio.Tools {
+			if a := w.Site.asset(key); a != nil && a.automatic() {
+				available[key] = true
+			}
+		}
+	}
 	watts := 100
 	if w.Portfolio != nil {
 		load := w.serviceLoad()
@@ -272,9 +281,9 @@ func (w *World) work(t int) {
 	for _, j := range m.Jobs {
 		for i, op := range j.Operations {
 			if op.End > t {
-				busy[j.Recipe.Steps[i].Tool] = j.Recipe.Name
+				busy[j.station(i)] = j.Recipe.Name
 				if op.Suspended {
-					busy[j.Recipe.Steps[i].Tool] = "Utility hold"
+					busy[j.station(i)] = "Utility hold"
 				}
 			}
 		}
@@ -289,35 +298,51 @@ func (w *World) work(t int) {
 			if step.Tool == "Grinder" && t < m.Project.Ready {
 				continue
 			}
-			if op.End > 0 || busy[step.Tool] != "" || watts < 30 || !available[step.Tool] || t%1440 >= 480 || t%1440 >= 240 && t%1440 < 240+w.BreakMinutes || t%1440+step.Minutes > 480 {
+			if op.End > 0 || watts < 30 || t%1440 >= 480 || t%1440 >= 240 && t%1440 < 240+w.BreakMinutes || t%1440+step.Minutes > 480 {
 				continue
 			}
 			ids := m.materials(j.ID, step.Needs)
 			if ids == nil {
 				continue
 			}
-			if w.Portfolio != nil && !w.checkStep(step, j, t, busy) {
+			station := step.Tool
+			if w.Mode == "Workshop" {
+				station = w.dispatchStation(step.Tool, j.Recipe.Code, busy, available)
+			}
+			if station == "" || busy[station] != "" || !available[station] {
 				continue
 			}
-			if prev := m.Last[step.Tool]; w.Mode != "Priority" && prev != "" && prev != j.Recipe.Code {
+			if w.Portfolio != nil && !w.checkStep(step, station, j, t, busy) {
+				continue
+			}
+			if prev := m.Last[station]; w.Mode != "Priority" && prev != "" && prev != j.Recipe.Code {
 				op.Setup = 2
 				if step.Tool == "Grinder" && j.FastSetup {
 					op.Setup = 1
 				}
 				m.Setups++
 			}
-			m.Last[step.Tool] = j.Recipe.Code
+			m.Last[station] = j.Recipe.Code
 			watts -= 30
+			if w.Mode == "Workshop" {
+				op.Station = station
+			}
 			op.Start = t
-			op.End = t + step.Minutes + op.Setup
+			minutes := step.Minutes
+			if w.Mode == "Workshop" {
+				if a := w.Site.asset(station); a.automatic() {
+					minutes = (minutes + 1) / 2
+				}
+			}
+			op.End = t + minutes + op.Setup
 			if w.Portfolio != nil {
 				w.chargeStep(step, j, op, t)
 			}
 			op.Inputs = ids
 			for _, id := range ids {
-				m.Lots[id-1].Place = step.Tool
+				m.Lots[id-1].Place = station
 			}
-			busy[step.Tool] = j.Recipe.Name
+			busy[station] = j.Recipe.Name
 		}
 	}
 	if w.Mode == "Workshop" && len(w.People) >= 10 && !w.OffShift {
@@ -336,6 +361,10 @@ func (w *World) work(t int) {
 	for i := range w.People {
 		p := &w.People[i]
 		if p.Role == "Stock auditor" || (w.Mode == "Holiday" && i == 7) || w.Portfolio != nil && i < 10 {
+			continue
+		}
+		if w.Mode == "Workshop" && p.Role == "Workshop relief" {
+			p.Duty = "Receiving support"
 			continue
 		}
 		p.Duty = busy[p.Role]

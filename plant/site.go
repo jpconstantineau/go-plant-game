@@ -278,7 +278,7 @@ func (w *World) install() {
 				}
 				s.Finish = w.Time + len(s.Walk)*2 + duration
 			}
-			s.Progress = a.Kind + " · " + a.State
+			s.Progress = a.key() + " · " + a.State
 			worker.Duty = s.Progress
 			s.NextWork = w.Time + 1
 			if len(s.Walk) > 0 {
@@ -309,10 +309,10 @@ func (w *World) install() {
 					w.Portfolio.Staging = 8
 				}
 			} else if w.Mode == "Workshop" && a.zone() && a.Kind != "Feeder" && a.Kind != "Annex store" {
-				w.Portfolio.Tools = append(slices.Clone(w.Portfolio.Tools), a.Kind)
+				w.Portfolio.Tools = append(slices.Clone(w.Portfolio.Tools), a.key())
 				w.discover()
 			}
-			w.pay("Install "+a.Kind, -a.Cost)
+			w.pay("Install "+a.key(), -a.Cost)
 			if p := w.Portfolio; p != nil && p.Grant > 0 {
 				grant := min(p.Grant, a.Cost)
 				p.Paid += grant
