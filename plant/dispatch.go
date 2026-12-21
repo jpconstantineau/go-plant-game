@@ -1,6 +1,8 @@
 package plant
 
 type DispatchTrial struct {
+	Terms, Remaining, LaborWait, PowerWait           int
+	TripPolicy                                       int
 	FIFO                                             bool
 	Spare, Repair, Trips, Cargo, Drop, Relief, Delay int
 	Log                                              []string

@@ -65,7 +65,13 @@ export function inspector($, call, current, scene) {
   $("#rule").onclick = () => {
     panel.hidden = true;
     if ($("#build").hidden && !$("#switch").hidden) $("#switch").click();
-    $("#staff").scrollIntoView({ block: "nearest" });
+    const target = current().World.Market
+      ? $("#WIP")
+      : current().World.Site
+        ? $("#team")
+        : $("#breaks");
+    target.scrollIntoView({ block: "nearest" });
+    target.focus();
   };
   function paint(v) {
     if (panel.hidden) return;

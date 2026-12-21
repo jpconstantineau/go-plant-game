@@ -54,6 +54,11 @@ func (s *Session) Apply(a Action) (View, error) {
 		}
 	}
 	switch a.Kind {
+	case "Closure":
+		if w.Mode != "Works" {
+			return View{}, errors.New("no audit hall")
+		}
+		w.AisleClosed = a.Value == 1
 	case "Strategy":
 		if w.Attempt == nil || a.Value < 0 || a.Value > 2 {
 			return View{}, errors.New("invalid rescue strategy")
@@ -76,6 +81,17 @@ func (s *Session) Apply(a Action) (View, error) {
 			return View{}, err
 		}
 		return s.snapshot(), nil
+	case "Terms":
+		if w.Mode != "Order42" || w.Time != 0 || a.Value < 0 || a.Value > 2 {
+			return View{}, errors.New("invalid order terms")
+		}
+		w.Market.Trial.Terms = a.Value
+		w.Market.Orders[0].Whole = a.Value == 2
+	case "TripPolicy":
+		if w.Mode != "Trip" || w.Time != 0 || a.Value < 0 || a.Value > 4 {
+			return View{}, errors.New("trip already planned")
+		}
+		w.Market.Trial.TripPolicy = a.Value
 	case "FIFO", "Relief", "CartDelay":
 		if w.Mode != "Priority" || a.Value < 0 || a.Value > 2 {
 			return View{}, errors.New("invalid transport policy")
@@ -120,7 +136,8 @@ func (s *Session) Apply(a Action) (View, error) {
 		case "Pack":
 			b.Pack = max(2, a.Value)
 		case "Delay":
-			b.Delay = a.Value == 1
+			b.Delays = min(2, a.Value)
+			b.Delay = a.Value > 0
 		case "Reserve":
 			b.Reserve = a.Value
 		case "Express":
@@ -299,7 +316,36 @@ func (w *World) schedule() {
 			}
 			continue
 		}
-		if w.Site != nil && duty != "Break" && duty != "Off shift" {
+		if p.Role == "Stock auditor" {
+			if !w.OffShift && !w.onBreak(i) {
+				col, row := i%10, i/10
+				origin := 2 + col*11
+				if p.X == 0 {
+					p.X = origin
+					p.Z = 18 + row
+				}
+				phase := (t + i*7) % 90
+				goal := origin
+				duty = "Count stock"
+				if phase >= 45 {
+					goal += 8
+					duty = "Verify bin"
+				}
+				if w.AisleClosed && col == 9 {
+					duty = "Waiting for aisle"
+				} else if p.X != goal {
+					duty = "Walk to bin"
+					if p.NextWalk <= w.Time {
+						p.NextWalk = w.Time + 1 + p.Fatigue/12000
+						if p.X < goal {
+							p.X++
+						} else {
+							p.X--
+						}
+					}
+				}
+			}
+		} else if w.Site != nil && duty != "Break" && duty != "Off shift" {
 			duty = p.Duty
 			if duty == "" || duty == "Break" || duty == "Off shift" {
 				duty = "Available"

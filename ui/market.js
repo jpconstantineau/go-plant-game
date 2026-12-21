@@ -1,4 +1,16 @@
 const options = {
+  Trip: {
+    TripPolicy: [
+      "Shafts first",
+      "Housings first",
+      "Housings first · full rack",
+      "Wrong grade · shafts first",
+      "Wrong grade · housings first",
+    ],
+  },
+  Order42: {
+    Terms: ["Partial loads", "Late power restoration", "Whole loads only"],
+  },
   Priority: {
     FIFO: ["Earliest deadline", "Receipt sequence"],
     Relief: { 0: "Continuous repair", 2: "Relief after 2 min" },
@@ -6,7 +18,7 @@ const options = {
   },
   Packs: {
     Pack: { 2: "Packs of 2", 12: "Packs of 12" },
-    Delay: ["On schedule", "Slip by 8 min"],
+    Delay: ["On schedule", "Slip by 8 min", "Two slips · 8 min each"],
     Reserve: { 0: "No reserve", 2: "Hold 2 extra" },
     Express: ["Standard freight", "Express freight"],
   },
@@ -39,19 +51,23 @@ export function marketControls(w, act, guard) {
         Growth: m.Project.Allow,
         Exposure: m.Project.Cap / 100,
         CartDelay: m.Trial.Delay,
+        Delay: m.Buyer.Delays || Number(m.Buyer.Delay),
       }[k] ??
       m.Trial[k] ??
       m.Buyer[k] ??
       m.Project[k];
     el.value = Number(v);
     el.disabled =
-      w.Time > 0 && ["Priority", "Growth", "Cover"].includes(w.Mode);
+      w.Time > 0 &&
+      ["Priority", "Growth", "Cover", "Trip", "Order42"].includes(w.Mode);
   }
   for (const k of ["WIP", "Stock", "Kit"])
     document.getElementById(k).hidden = [
       "Priority",
       "Cover",
       "Rescue",
+      "Trip",
+      "Order42",
     ].includes(w.Mode);
 }
 const money = (n) => "$" + (n / 100).toFixed(2);
@@ -80,6 +96,25 @@ export function marketReport(panel, w) {
   const p = m.Project,
     f = m.Finance,
     b = m.Buyer;
+  if (w.Mode === "Trip") {
+    add("h3", "Assembled · " + m.Jobs.filter((j) => j.Ready).length + " / 3");
+    add("div", m.Trial.Trips + " trips · " + (m.Trial.Log || []).join(" · "));
+  }
+  if (w.Mode === "Order42") {
+    const x = m.Trial;
+    add("h3", "Test · " + x.Remaining + " min left");
+    add("div", "Mira · " + w.People[5].Duty + " · Leon · " + w.People[2].Duty);
+    add(
+      "div",
+      "Labor wait " + x.LaborWait + " min · power wait " + x.PowerWait + " min",
+    );
+    add(
+      "div",
+      "P → P1 + P2 · two units each · " +
+        m.Jobs.filter((j) => j.Depart).length +
+        " dispatched",
+    );
+  }
   if (w.Mode === "Priority") {
     add(
       "h3",
@@ -179,9 +214,9 @@ export function marketReport(panel, w) {
         " · requested " +
         o.Requested +
         " · quoted " +
-        o.Quoted +
+        (o.Quoted < 0 ? "unavailable" : o.Quoted) +
         " · current " +
-        o.Current +
+        (o.Current < 0 ? "blocked" : o.Current) +
         " " +
         o.Refusal,
     );

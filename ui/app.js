@@ -43,6 +43,9 @@ for (const id of [
   $("#" + id).onchange = guard((e) => act(id, Number(e.target.value)));
 for (const id of ["Research", "Focus"])
   $("#" + id).onchange = guard(() => act(id, Number($("#" + id).value)));
+$("#closure").onclick = guard(() =>
+  act("Closure", Number(!view.World.AisleClosed)),
+);
 $("#drain").onclick = guard(() => act("DrainBelt", 1));
 $("#upgrade").onclick = guard(() => act("Upgrade", 1));
 $("#lanes").onchange = guard((e) => act("Lanes", Number(e.target.value)));
@@ -118,6 +121,8 @@ const inspectorUI = inspector(
   () => scene,
 );
 import { rescueUI } from "./challenge.js";
+import { guide } from "./guide.js";
+const teach = guide($);
 const rescue = rescueUI($, act, guard);
 function paint(v) {
   view = v;
@@ -292,6 +297,9 @@ function paint(v) {
     $("#Missing").hidden = w.Mode !== "Fleet";
     $("#Missing").value = Number(w.Market.Missing);
     $("#Kit").value = Number(w.Market.Kit);
+    $("#Stock").options[1].textContent = w.Portfolio
+      ? "Stock 1 · " + w.Portfolio.Selected[0]
+      : "One spare pump";
     $("#Stock").value = w.Market.Stock;
     $("#WIP").value = w.Market.Limit;
   }
@@ -301,6 +309,11 @@ function paint(v) {
   }
   portfolio.paint(w);
   rescue(v);
+  teach(w);
+  $("#closure").hidden = w.Mode !== "Works";
+  $("#closure").textContent = w.AisleClosed
+    ? "Reopen audit aisle"
+    : "Close audit aisle";
   scene?.products(w);
   inspectorUI.paint(v);
   scene?.indicators(w.Line);
@@ -308,6 +321,8 @@ function paint(v) {
   $("#jump").hidden = !!w.Attempt?.Scored || (!w.Line && !w.Site && !w.Market);
   for (const b of document.querySelectorAll("#jump button")) {
     b.hidden =
+      (Number(b.textContent) === 25 && w.Mode !== "Trip") ||
+      (Number(b.textContent) === 29 && w.Mode !== "Order42") ||
       (!w.Market && [17, 28, 50, 110, 220].includes(Number(b.textContent))) ||
       (!w.Site && !w.Market && Number(b.textContent) > 120);
     b.disabled =
@@ -324,8 +339,8 @@ async function act(Kind, Value, fields = {}) {
   if (generation === token) paint(v);
 }
 for (const minute of [
-  1, 10, 17, 28, 30, 50, 60, 80, 90, 110, 120, 150, 200, 220, 240, 300, 360,
-  420, 480,
+  1, 10, 17, 25, 28, 29, 30, 50, 60, 80, 90, 110, 120, 150, 200, 220, 240, 300,
+  360, 420, 480,
 ])
   button("#jump", minute, () => act("Advance", minute * 60)).id = "to" + minute;
 for (const k of [0, 1, 10, 60])

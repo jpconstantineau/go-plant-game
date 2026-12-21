@@ -227,3 +227,60 @@ func TestOrderForecast(t *testing.T) {
 		t.Fatal(a, b)
 	}
 }
+func TestAssemblyTrip(t *testing.T) {
+	for i, n := range []int{3, 1, 3, 0, 0} {
+		s := market(t, "Trip")
+		command(t, s, "TripPolicy", i)
+		w := command(t, s, "Advance", 1500)
+		if w.Observation.Current.Completed != n || w.Market.Trial.Trips != 2 {
+			t.Fatal(i, w.Observation.Current)
+		}
+	}
+}
+func TestMixedCutoff(t *testing.T) {
+	for choice := range 3 {
+		s := market(t, "Order42")
+		command(t, s, "Terms", choice)
+		w := command(t, s, "Advance", 1740)
+		expected := int64(70000)
+		if choice == 2 {
+			expected = 50000
+		}
+		if w.Cash != expected || w.Market.Trial.Remaining != 6 || w.Market.Trial.LaborWait != 3 {
+			t.Fatal(w.Cash, w.Market.Trial)
+		}
+		s.Close()
+		if _, err := s.Open(w.ID); err != nil {
+			t.Fatal(err)
+		}
+		w = command(t, s, "Advance", 3600)
+		if choice == 1 {
+			if w.Cash != 90000 || w.Market.Orders[0].Received != 4 || !w.Market.Orders[0].Missed {
+				t.Fatal("missed pickup")
+			}
+			continue
+		}
+		if w.Cash != 108000 || w.Market.Orders[0].Received != 5 || w.Market.Trial.PowerWait != 3 || w.Market.Orders[0].Missed {
+			t.Fatal(w.Cash, w.Market.Trial)
+		}
+		if choice == 0 && len(w.Market.Ledger) != 3 {
+			t.Fatal("payment count")
+		}
+	}
+}
+func TestTwoDelays(t *testing.T) {
+	s := market(t, "Packs")
+	command(t, s, "Delay", 2)
+	w := command(t, s, "Advance", 5*60)
+	if w.Market.Buyer.ETA != 18 {
+		t.Fatal(w.Market.Buyer.ETA)
+	}
+	cash := w.Cash
+	quantity := w.Market.Buyer.Open
+	s.Close()
+	s.Open(w.ID)
+	w = command(t, s, "Advance", 15*60)
+	if w.Cash != cash || w.Market.Buyer.Open != quantity || w.Market.Buyer.ETA != 26 {
+		t.Fatal(w.Market.Buyer)
+	}
+}

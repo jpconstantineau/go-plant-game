@@ -12,6 +12,8 @@ type Product struct {
 	Slots, Lead int
 }
 type Estimate struct {
+	CapacityNote                          string
+	Minutes                               map[string]int
 	Products                              []string
 	Families, Tools                       []string
 	Build, Inputs, Payroll, Reserve, Cash int64
@@ -67,7 +69,9 @@ func validateRecipe(p Product) error {
 	return nil
 }
 func (s *Session) Estimate(selection []string) (Estimate, error) {
-	q := Estimate{Build: 300000}
+	q := Estimate{Build: 300000, Minutes: map[string]int{}}
+	var maxLoad, total, lead int
+	var critical string
 	catalog := s.Catalog()
 	for _, code := range selection {
 		found := false
@@ -103,7 +107,18 @@ func (s *Session) Estimate(selection []string) (Estimate, error) {
 				}
 			}
 		}
+		lead = max(lead, p.Lead)
 		for _, step := range r.Steps {
+			setup := 0
+			if q.Minutes[step.Tool] > 0 {
+				setup = 2
+			}
+			total += step.Minutes + setup
+			q.Minutes[step.Tool] += step.Minutes + setup
+			if q.Minutes[step.Tool] > maxLoad {
+				critical = step.Tool
+				maxLoad = q.Minutes[step.Tool]
+			}
 			if !slices.Contains(q.Tools, step.Tool) {
 				q.Tools = append(q.Tools, step.Tool)
 			}
@@ -111,6 +126,10 @@ func (s *Session) Estimate(selection []string) (Estimate, error) {
 	}
 	if len(q.Products) == 0 {
 		return q, fmt.Errorf("choose at least one product")
+	}
+	q.CapacityNote = fmt.Sprintf("First batch · %s %d min · %d machine-minutes total · longest supply lead %d min.", critical, maxLoad, total, lead)
+	if maxLoad+lead > 150 || total > 360 {
+		q.CapacityNote += " Phase the launch or expect later pickups. Shared capacity is tight."
 	}
 	q.Payroll = 30000 + int64(len(q.Families))*10000
 	base := q.Build + q.Inputs + q.Payroll

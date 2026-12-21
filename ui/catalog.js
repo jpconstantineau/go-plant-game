@@ -45,7 +45,9 @@ export function catalog($, call, act, guard, current) {
           ? "Opening estimate only. Expansion invoices determine grant eligibility."
           : "Opening cash $" + q.Cash / 100) +
         "\n" +
-        q.Tools.join(" · ");
+        q.Tools.join(" · ") +
+        "\n" +
+        q.CapacityNote;
     });
   }
   async function open() {

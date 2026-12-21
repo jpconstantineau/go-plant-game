@@ -44,7 +44,7 @@ func (w *World) release(t int) {
 	m := w.Market
 	for i := range m.Lots {
 		lot := &m.Lots[i]
-		if lot.Place == "Inbound" && lot.Arrive <= t {
+		if w.Portfolio == nil && lot.Place == "Inbound" && lot.Arrive <= t {
 			lot.Place = "Store"
 		}
 	}
@@ -55,17 +55,25 @@ func (w *World) release(t int) {
 		}
 	}
 	r := pumps()
-	if w.Portfolio != nil {
+	var spec Product
+	if w.Portfolio != nil && count < m.Stock {
 		for _, p := range Library("").Catalog() {
 			if p.Recipe.Code == w.Portfolio.Selected[0] {
 				r = p.Recipe
+				spec = p
 				break
 			}
 		}
 	}
 	for count < m.Stock && w.Cash >= r.Cost {
 		m.addJob(r, 0)
-		w.buy(&m.Jobs[len(m.Jobs)-1])
+		j := &m.Jobs[len(m.Jobs)-1]
+		if w.Portfolio != nil {
+			j.Slots = spec.Slots
+			w.orderMaterials(j, spec, t)
+		} else {
+			w.buy(j)
+		}
 		count++
 	}
 	m.Backlog = ""
@@ -88,6 +96,7 @@ func (w *World) release(t int) {
 }
 
 type Buyer struct {
+	Delays, Slips                                                                           int
 	Pack, Reserve, Received, Held, Stock, Peak, Open, ETA, Used, Shortage, Backlog, Release int
 	Freight                                                                                 int64
 	Delay, Express, Slipped                                                                 bool
@@ -97,7 +106,8 @@ type Buyer struct {
 
 func (w *World) replenish(t int) {
 	b := &w.Market.Buyer
-	if b.Delay && !b.Slipped && b.Open > 0 && t == 4 {
+	if b.Delay && b.Open > 0 && (t == 4 && !b.Slipped || t == 12 && b.Delays == 2 && b.Slips == 1) {
+		b.Slips++
 		b.ETA += 8
 		b.Slipped = true
 	}

@@ -31,6 +31,7 @@ func drives() Recipe {
 }
 
 type Operation struct {
+	Suspended                 bool
 	Start, End, Output, Setup int
 	Inputs                    []int
 }
@@ -77,7 +78,7 @@ type Market struct {
 }
 
 func marketMode(mode string) bool {
-	return mode == "Mixed" || mode == "Fleet" || mode == "Packs" || mode == "Rescue" || mode == "Growth" || mode == "Cover" || mode == "Priority" || mode == "Release" || mode == "Scarcity"
+	return mode == "Order42" || mode == "Trip" || mode == "Mixed" || mode == "Fleet" || mode == "Packs" || mode == "Rescue" || mode == "Growth" || mode == "Cover" || mode == "Priority" || mode == "Release" || mode == "Scarcity"
 }
 func (m *Market) clone() *Market {
 	data, _ := json.Marshal(m)
@@ -138,11 +139,18 @@ func (w *World) openMarket() {
 			m.addJob(r, 1)
 		}
 	}
+
+	if w.Mode == "Trip" {
+		w.tripSetup()
+	}
 	if w.Mode == "Priority" {
 		w.priorityTrial()
 	}
 	for i, k := range []string{"Saw", "Grinder", "Gear cutter", "Assembly", "Test", "Cart"} {
 		w.People = append(w.People, Person{ID: i + 2, Role: k, Name: []string{"Sam", "Ren", "Lee", "Ali", "Kim", "Pat"}[i], X: 7 + i*4, Z: 11, Duty: "Available"})
+	}
+	if w.Mode == "Order42" {
+		w.mixedSetup()
 	}
 }
 func (m *Market) addJob(r Recipe, order int) {
@@ -173,6 +181,9 @@ func (m *Market) newLot(j *Job, item string, cost int64, parents []int) int {
 	return id
 }
 func (w *World) buy(j *Job) {
+	if j.Paid {
+		return
+	}
 	j.Paid = true
 	w.bookCash("Prepay "+j.Recipe.Name, -j.Recipe.Cost)
 	remaining := j.Recipe.Cost
@@ -244,8 +255,14 @@ func (w *World) work(t int) {
 		w.Site.Usage = [4]int{}
 	}
 	for _, j := range m.Jobs {
-		for _, op := range j.Operations {
-			if op.End > t {
+		for i, op := range j.Operations {
+			if op.End > t && !op.Suspended {
+				if w.Portfolio != nil {
+					w.Site.Usage[0] += 30
+					if j.Recipe.Steps[i].Tool == "Coater" {
+						w.Site.Usage[3] += 25
+					}
+				}
 				watts -= 30
 			}
 		}
@@ -254,6 +271,9 @@ func (w *World) work(t int) {
 		for i, op := range j.Operations {
 			if op.End > t {
 				busy[j.Recipe.Steps[i].Tool] = j.Recipe.Name
+				if op.Suspended {
+					busy[j.Recipe.Steps[i].Tool] = "Utility hold"
+				}
 			}
 		}
 	}
@@ -300,7 +320,7 @@ func (w *World) work(t int) {
 	}
 	for i := range w.People {
 		p := &w.People[i]
-		if (w.Mode == "Holiday" && i == 7) || w.Portfolio != nil && i < 10 {
+		if p.Role == "Stock auditor" || (w.Mode == "Holiday" && i == 7) || w.Portfolio != nil && i < 10 {
 			continue
 		}
 		p.Duty = busy[p.Role]
@@ -348,6 +368,9 @@ func (w *World) ship(t int) {
 			credit += j.Recipe.Price
 			j.Depart = t
 			j.Arrival = t + 10
+			if w.Mode == "Order42" && t >= 40 {
+				j.Arrival += 10
+			}
 			m.Lots[j.Operations[len(j.Operations)-1].Output-1].Place = "Carrier"
 		}
 		if credit > 0 {
@@ -362,6 +385,14 @@ func (w *World) trade() {
 		return
 	}
 	m.Next = t + 1
+	if w.Mode == "Order42" {
+		w.attendedTest(t)
+		return
+	}
+	if w.Mode == "Trip" {
+		w.trip(t)
+		return
+	}
 	if w.Mode == "Priority" {
 		w.routeTrial(t)
 		return

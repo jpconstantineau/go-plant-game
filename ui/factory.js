@@ -34,6 +34,8 @@ export function factory(host, pick) {
   controls.minZoom = 0.12;
   controls.maxZoom = 4;
   function resize() {
+    if (renderer.getPixelRatio() !== Math.min(devicePixelRatio, 1.5))
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.setSize(innerWidth, innerHeight);
     cam.right = (9 * innerWidth) / innerHeight;
     cam.left = -cam.right;
@@ -95,13 +97,47 @@ export function factory(host, pick) {
       [yellow, 0x358cc1, teal, steel][i],
       "Service cabinet",
     );
+  const racks = new T.Group();
+  scene.add(racks);
+  for (let k = 0; k < 10; k++) {
+    const x = 1 + k * 11;
+    for (const h of [0.4, 1.3, 2.2])
+      box(racks, x, h, 43, 0.85, 0.15, 54, yellow, "Stock lanes");
+    for (let z = 17; z < 70; z += 6) {
+      box(racks, x, 1.3, z, 0.77, 2.6, 0.14, steel, "Audit rack");
+      box(racks, x, 0.86, z + 1.8, 0.67, 0.75, 3.4, 0xb78351, "Receiving bins");
+    }
+  }
+  const barrier = box(
+    racks,
+    104,
+    0.18,
+    43,
+    9,
+    0.12,
+    52,
+    0xc65726,
+    "Closed aisle",
+  );
   const lamps = [];
+  const heads = new Map();
+  function carriage(group, tool) {
+    const head = new T.Group();
+    group.add(head);
+    head.position.set(0, 1.56, 1.41);
+    box(head, 0, 0.14, 0, 0.24, 0.41, 0.13, light, tool);
+    box(head, 0, -0.15, 0, 0.07, 0.18, 0.1, yellow, tool);
+    box(group, -0.05, 1.24, 1.415, 1.5, 0.1, 0.12, teal, tool);
+    box(group, -0.05, 1.34, 1.415, 0.93, 0.12, 0.12, light, tool);
+    heads.set(tool, head);
+  }
   for (let i = 0; i < 4; i++) {
     const g = new T.Group();
     bay.add(g);
     g.position.set(7 + i * 6, 0, 9);
     const name = ["Saw", "Surface grinder", "Assembly", "Inspection cell"][i];
     const b = (...a) => box(g, ...a, name);
+    carriage(g, ["Saw", "Grinder", "Assembly", "Test"][i]);
     b(0, 0.19, 0, 4.3, 0.38, 2.6, black);
     b(0, 1.4, 0, 4.15, 2.1, 2.48, light);
     b(-1.51, 1.46, 0.06, 0.95, 2.18, 2.55, teal);
@@ -192,6 +228,12 @@ export function factory(host, pick) {
     if (key === lastLayout) return;
     lastLayout = key;
     site.clear();
+    heads.clear();
+    for (let i = 0; i < 4; i++)
+      heads.set(
+        ["Saw", "Grinder", "Assembly", "Test"][i],
+        bay.children[i].children[0],
+      );
     for (const a of assets) {
       if (a.State === "Drained") continue;
       const x = a.X * 2 + a.Width,
@@ -216,12 +258,44 @@ export function factory(host, pick) {
         );
         continue;
       }
+      if (
+        live &&
+        ["Raw", "Finished", "WIP", "Hold", "Annex store"].includes(a.Kind)
+      ) {
+        for (const side of [-1, 1])
+          box(site, x + side * 0.85, 1.15, z, 0.09, 2.3, 1.65, steel, name);
+        for (const h of [0.16, 1.05, 1.94]) {
+          box(site, x, h, z, 1.8, 0.1, 1.58, yellow, name);
+          for (const side of [-1, 1])
+            box(
+              site,
+              x + side * 0.4,
+              h + 0.33,
+              z,
+              0.71,
+              0.56,
+              1.31,
+              a.Kind === "Hold" ? 0xbb6944 : 0xb08458,
+              name,
+            );
+        }
+        continue;
+      }
+      if (live && ["Shipping", "Receiving"].includes(a.Kind)) {
+        box(site, x, 0.24, z, 1.84, 0.42, 1.86, steel, name);
+        for (let i = -3; i <= 3; i++)
+          box(site, x + i * 0.25, 0.48, z, 0.19, 0.1, 1.64, light, name);
+        for (const i of [-1, 1])
+          box(site, x + i * 0.92, 0.56, z, 0.08, 1.1, 1.83, yellow, name);
+        continue;
+      }
       const c = live ? teal : a.State === "Draft" ? 0x347fad : yellow;
       if (live && ["Saw", "Grinder", "Assembly", "Test"].includes(a.Kind)) {
         const model =
           bay.children[
             ["Saw", "Grinder", "Assembly", "Test"].indexOf(a.Kind)
           ].clone();
+        heads.set(a.Kind, model.children[0]);
         model.position.set(x, 0, z);
         model.scale.set(0.8, 0.8, 0.68);
         model.rotation.y = (-Math.PI / 2) * a.Turn;
@@ -307,8 +381,18 @@ export function factory(host, pick) {
     });
   }
   const parts = [];
+  const limb = new T.CylinderGeometry(0.47, 0.5, 1, 9);
+  const dome = new T.SphereGeometry(0.5, 12, 8);
+  const torso = new T.CylinderGeometry(0.53, 0.48, 1, 10);
   for (const [x, y, z, w, h, d, c] of [
     [0, 1.1, 0, 0.48, 0.69, 0.32, 0xf67a22],
+    [0, 0.91, 0, 0.49, 0.06, 0.33, 0xcdd4d6],
+    [-0.135, 0.085, 0.035, 0.21, 0.17, 0.32, black],
+    [0.135, 0.085, 0.035, 0.21, 0.17, 0.32, black],
+    [-0.32, 0.81, 0, 0.16, 0.19, 0.19, 0xa59572],
+    [0.32, 0.81, 0, 0.16, 0.19, 0.19, 0xa59572],
+    [0, 1.72, 0.046, 0.41, 0.044, 0.43, yellow],
+    [0, 1.58, 0.098, 0.28, 0.082, 0.106, steel],
     [0, 1.2, 0, 0.5, 0.09, 0.34, 0xffea82],
     [0, 1.56, 0, 0.29, 0.31, 0.29, 0xbb8666],
     [0, 1.76, 0, 0.38, 0.17, 0.4, yellow],
@@ -317,7 +401,15 @@ export function factory(host, pick) {
     [-0.32, 1.11, 0, 0.13, 0.62, 0.22, steel],
     [0.32, 1.11, 0, 0.13, 0.62, 0.22, steel],
   ]) {
-    const m = new T.InstancedMesh(cube, mat(c), 500);
+    const geometry =
+      y === 1.56 || y === 1.76 || y === 0.81
+        ? dome
+        : y === 1.58 || y === 0.085
+          ? cube
+          : y === 1.1
+            ? torso
+            : limb;
+    const m = new T.InstancedMesh(geometry, mat(c), 500);
     m.count = 0;
     m.castShadow = true;
     m.frustumCulled = false;
@@ -350,8 +442,10 @@ export function factory(host, pick) {
               y,
               p.Z +
                 z +
-                (y === 0.4 && p.Duty?.includes("Walk")
-                  ? Math.sign(x) * 0.16 * Math.cos(p.X * 2.2)
+                (x !== 0 && p.Duty?.includes("Walk")
+                  ? (y > 0.7 ? -0.1 : 0.15) *
+                    Math.sign(x) *
+                    Math.cos((p.X + p.Z) * 2.2)
                   : 0),
             ),
         ),
@@ -391,7 +485,7 @@ export function factory(host, pick) {
       cam.position.set(25, 21, 29);
       cam.zoom = 0.45;
     }
-    if (mode === "Hall") {
+    if (mode === "Hall" || mode === "Works") {
       controls.target.set(58, 0, 34);
       cam.position.set(72, 28, 58);
       cam.zoom = 0.18;
@@ -452,7 +546,7 @@ export function factory(host, pick) {
   const labels = document.createElement("div");
   labels.id = "signs";
   host.append(labels);
-  const badges = lamps.map(() => {
+  const badges = Array.from({ length: 38 }, () => {
     const span = document.createElement("span");
     labels.append(span);
     return span;
@@ -460,43 +554,101 @@ export function factory(host, pick) {
   let reading = null;
   function signs(w) {
     reading = w;
-    badges.forEach((b, i) => {
-      const c = w?.Line?.Cells[i];
-      b.hidden = !c;
-      if (!c) return;
-      const asset = w.Site?.Layout.find((a) => a.Kind === c.Name);
+    barrier.visible = !!w?.AisleClosed;
+    for (const head of heads.values()) head.userData.busy = false;
+    for (const b of badges) {
+      b.hidden = true;
+      b.at = null;
+    }
+    if (!w) return;
+    const sites = w.Site?.Layout || [];
+    const ops = new Map();
+    for (const job of w.Market?.Jobs || []) {
+      for (const [i, op] of job.Operations.entries())
+        if (op.Start * 60 <= w.Time && op.End * 60 > w.Time) {
+          ops.set(job.Recipe.Steps[i].Tool, {
+            Active: job.ID,
+            End: op.End,
+            Reason: op.Suspended ? "Utility hold" : "",
+          });
+        }
+    }
+    const names = w.Portfolio?.Tools || ["Saw", "Grinder", "Assembly", "Test"];
+    names.forEach((k, i) => {
+      const b = badges[i],
+        asset = sites.find((a) => a.Kind === k && a.State === "Live");
+      if (!b || (w.Site && !asset)) return;
+      const c = w.Line?.Cells[i] || ops.get(k);
+      const head = heads.get(k);
+      if (head) head.userData.busy = !!c?.Active && !c?.Reason;
+      if (!w.Line && !w.Portfolio && !c) return;
       b.at = asset
-        ? new T.Vector3(asset.X * 2 + 2, 2.7, asset.Z * 2 + 1)
+        ? new T.Vector3(asset.X * 2 + asset.Width, 2.7, asset.Z * 2 + 1)
         : new T.Vector3(7 + i * 6, 3.1, 9);
-      const active = c.Active
-        ? " · #" +
-          c.Active +
-          " · " +
-          (w.Site
-            ? c.End + "s"
-            : Math.max(0, c.End - Math.floor(w.Time / 60)) + "m")
-        : "";
-      b.textContent =
-        c.Name +
+      const ready =
+        w.Line?.Ready ??
+        (w.Market?.Jobs || []).filter((j) => j.Ready && !j.Depart).length;
+      const operator = (
+        w.Line
+          ? w.People[i + (w.Site ? 2 : 1)]
+          : w.People.find((p) => p.Role === k)
+      )?.Name;
+      const remaining = w.Line && w.Site ? c?.End : (c?.End || 0) * 60 - w.Time;
+      b.short =
+        k +
         " · " +
-        (c.Reason || (c.Active ? "Run" : "Free")) +
-        active +
+        (c?.Reason || (c?.Active ? "Run" : "Free")) +
+        (k === "Test" ? " · " + ready + " ready" : "");
+      b.full =
+        b.short +
         (asset?.Port ? " · port " + asset.Port.X + "," + asset.Port.Z : "") +
-        (c.Active
-          ? " · " + (w.People.find((p) => p.Role === c.Name)?.Name || "Crew")
-          : "") +
-        (i === 3 ? " · " + w.Line.Ready + " ready" : "");
+        (c?.Active
+          ? " · #" +
+            c.Active +
+            " · " +
+            remaining +
+            "s · " +
+            (operator || "Crew")
+          : "");
+      b.priority = c?.Reason ? 3 : c?.Active ? 2 : k === "Test" ? 1 : 0;
     });
+    badges.sort((a, b) => (b.priority || 0) - (a.priority || 0));
   }
   const vec = new T.Vector3();
   renderer.setAnimationLoop(() => {
+    for (const head of heads.values()) {
+      head.position.x = head.userData.busy
+        ? Math.sin(reading.Time * 0.7) * 0.52
+        : 0;
+    }
     renderer.render(scene, cam);
-    if (!reading?.Line) return;
-    badges.forEach((b) => {
+    if (!reading) return;
+    const used = [];
+    for (const b of badges) {
+      if (!b.at) continue;
       vec.copy(b.at).project(cam);
-      b.style.left = (vec.x + 1) * 50 + "%";
-      b.style.top = (1 - vec.y) * 50 + "%";
-    });
+      const x = ((vec.x + 1) * innerWidth) / 2;
+      let y = ((1 - vec.y) * innerHeight) / 2;
+      const caption = cam.zoom > 0.89 ? b.full : b.short;
+      const half = caption.length * 3.1 + 6;
+      b.hidden =
+        x < 0 ||
+        x > innerWidth ||
+        y < 0 ||
+        y > innerHeight ||
+        (cam.zoom < 0.4 && !b.priority);
+      if (b.hidden) continue;
+      while (
+        used.some(
+          (q) => Math.abs(q.y - y) < 23 && Math.abs(q.x - x) < q.half + half,
+        )
+      )
+        y -= 24;
+      used.push({ x, y, half });
+      if (b.textContent !== caption) b.textContent = caption;
+      b.style.left = x + "px";
+      b.style.top = y + "px";
+    }
   });
   return {
     plan,
@@ -548,6 +700,7 @@ export function factory(host, pick) {
     },
     load(site) {
       mode = site;
+      racks.visible = site === "Works";
       signs(null);
       access(null);
       layout([]);
@@ -560,6 +713,7 @@ export function factory(host, pick) {
         "Restart",
         "Scrap",
         "Defects",
+        "Works",
         "Portfolio",
       ].includes(mode);
       update([], 0);

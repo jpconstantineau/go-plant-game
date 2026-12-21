@@ -1,0 +1,36 @@
+[
+  {
+    "site": "Shell",
+    "width": 1920,
+    "height": 1080,
+    "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Ti (0x00002D04) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "runtime": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "workers": 10,
+    "samples": 248,
+    "fps": 57,
+    "p50": 17.4,
+    "p95": 18.1,
+    "pick95": 15.8,
+    "workingMiB": 42,
+    "jsMiB": 14,
+    "overdue": 0,
+    "speed": 57.5
+  },
+  {
+    "site": "Works",
+    "width": 1920,
+    "height": 1080,
+    "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Ti (0x00002D04) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "runtime": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "workers": 500,
+    "samples": 248,
+    "fps": 57.6,
+    "p50": 17.3,
+    "p95": 18.1,
+    "pick95": 17.7,
+    "workingMiB": 44,
+    "jsMiB": 24,
+    "overdue": 0,
+    "speed": 57.3
+  }
+]

@@ -10,6 +10,7 @@ Ryzen 7 5700G, 32 GB system memory, RTX 5060 Ti 16 GB installed, driver 610.88. 
 - Followed worker 500, returned to full view and sampled 20 clicks. At 275 simulated seconds, every person matched headless replay including the duty history digest. Across 282 frame intervals, median 16.7 ms, p95 17.0 ms. Pointer release to next animation callback p95 16.4 ms. About 58.6 simulated seconds per second including UI overhead at 60×. Each full JSON snapshot was about 73.5 kB at a nominal 150 ms interval. A dropped view update is replaced by the next full snapshot.
 - First run found the test driver generated invalid pointer capture events. Switched to native browser input and enforced JavaScript error checks. The forced graphics failure logs a Three.js error by design. The Wails runtime probes an absent optional custom.js.
 - This small geometry set uses repeated equipment and walking routes. Full snapshots and per-frame shadow rendering are early costs to remeasure. Production, collisions, realistic movement, and the combined 1080p acceptance benchmark remain later work.
+
 ## M2 · Standard pump reference line
 
 The Go tests exercise a commissioned four-cell line with dedicated one-minute transfers and zero transit. Operators are supplied for the trial. There is no manual dispatch. All quantities, ledger postings and dates use the simulated clock. The **Run to minute** buttons use the same second-by-second transitions while the plant is paused between inspections.
@@ -28,6 +29,7 @@ The Go tests exercise a commissioned four-cell line with dedicated one-minute tr
 | One-slot queue | 8 | Upstream blocking, transfer and recovery without duplicate shafts. |
 
 Playwright inspected the flow, orders, cash and lots views in each case and traced a source through final products. The first automation run targeted a hidden title instead of the save list. Scoped the selection to the library and reran. Go tests additionally cover a 10 → 4 + 6 split, custody across save/load, payment once per pickup, inclusive delivery and incompatible cell rejection. These are reproducible diagnostic plants. The empty shell still needs its construction and operations systems.
+
 ## M3 · Build to payment
 
 Two Windows scenarios started with the founding manager and an empty hall. Harbor Works placed and rotated a saw, undid the placement, cleared and redrafted a $6,200 line, approved before hiring, chose a crew with relief and reopened during construction. By 200 minutes all 12 pumps were delivered on time. The bank entry and delivery are separate. Dock Trial started with an installer, added a line crew, queued an inbound truck behind a 10-slot bay, opened 36 slots, removed all power and inspected the waiting saw. Restored electricity, changed water, air and waste limits and enabled two lanes. The second run also delivered 12/12.
@@ -35,6 +37,7 @@ Two Windows scenarios started with the founding manager and an empty hall. Harbo
 The first run exposed an unreadably long cash history and a case-sensitive test against a capitalized heading. Grouped charges in the player report, kept time-stamped Go records, and reran both sites and all ten reference lines. Go tests include an initially disconnected saw, installation retry, preserving an in-flight cart, 20 / 40 second crossing arbitration, 60 + 30 kW under a 100 kW limit, all-or-nothing utility grants, break coverage, shift pay and cash reconciliation. The last replay matched all 500 people at second 276. Sample p95 frame interval was 18 ms.
 
 The initial material model counts input and pump units as individual slots. Service corridors carry four utility types. The starting two-way aisle includes a crossing at 7,4. These are first-line tuning choices. The original pump trials still isolate capacity with fixed transfers.
+
 ## M4 · Disruption and expansion
 
 - Tested 240 operating seconds on a worn six-minute grinder. Resume left 120 seconds, restart left 360 and scrap posted one loss and replacement. Compared matched preventive and reactive runs. The cross-trained installer services one machine at a time. A held spare blocked repair. A saved repair resumed and repeated verification used no extra spare.
@@ -42,6 +45,7 @@ The initial material model counts input and pump units as individual slots. Serv
 - Tested three occupied belt slots against a blocked exit, one-position advancement, lost power, retained progress and 12 belt transfers. A powered three-position conveyor currently connects the standard saw and grinder.
 - Relocated a draining saw to cell 1,3, with an overlap rejection, cancellation and retained wear. Reopened an east-hall build before commissioning and verified the one-time raw capacity increase from 48 to 96. Reran the line with the receiving bypass.
 - Five additional Windows runs reached 12/12 delivered under resume with a spare hold, preventive service with a move, scrap, a quality defect, and a conveyor with expansion and bypass. Reran prior scenarios, Go tests, vet and production build. The fixed wear and defect onsets are diagnostic options. Ordinary starts use separate deterministic wear and quality streams.
+
 ## M5 · Competing orders
 
 Go checks cover mixed assembly, the parallel gear path, setup penalties, partial commitments, physical locks, staged versus full-kit release, WIP limits, individual forecasts, late fees, supplier packs, rescue funding and temporary cover. A new forecast test caught aggregate arrival dates masking one customer's unaffected pickup. Separate contract forecasts now distinguish a quoted 100 from the revised 130 and retain 100 for the second contract.
@@ -49,6 +53,7 @@ Go checks cover mixed assembly, the parallel gear path, setup penalties, partial
 Windows coverage includes the two-job grinder run, delayed housing, scarce seals, missing and present second trucks, supplier delay, reserve and expedited purchasing, ordinary and growth quotes, exposure refusal, subcontractor availability, two dispatch priorities, late technical relief, delayed loaded travel and the two-cycle rescue. The trials use their own commissioned layouts and simplified calendars. The forecast replays scheduled work on an isolated copy. The supply comparison shows open claims apart from the physical kit stock.
 
 At minute 28 the earliest-deadline policy has $196 and the receipt policy has $96. Both have $376 at 50, with two and one timely contracts respectively. The separate rescue test draws $248 with a $12.40 fee. At minute 110 the next cycle retains $948 and principal is $8.40. At minute 220 cash is $1,191.60 without another draw.
+
 ## M6 · Product launch matrix
 
 For each row the Go run creates a fresh site, funds a crew and layout, saves and reopens at 90 minutes, and verifies the shipped recipe steps, source costs and ledger by 180 minutes. Each independent Windows run founds the site through the catalog picker, plays to minute 60, then checks the order at minute 150.
@@ -79,6 +84,7 @@ For each row the Go run creates a fresh site, funds a crew and layout, saves and
 Other checks include the $12,094 example, all 20 products sharing one hall, delayed light driver, waste saturation, rotor recheck time, staging and vehicle limits, retirement at a safe stop and a restricted expansion grant. The shared grinder formula gives 510 minutes for trial C against 450 available and 450 minutes for the three-product example. The first catalog test run needed a selector correction after the form gained a second button.
 
 The multi-product scheduler uses minute-level work, shared equipment and simplified movement. Each second-by-second handling stress test uses the separate pump sandbox. Family geometry is procedural and intentionally simplified at this stage.
+
 ## M7 · Inspection, research and investments
 
 Replayed the Windows suite with reports, camera location and return, a $5 pilot followed by a $30 authorization, qualification and installation. The simulated loopback endpoint selected a permitted greeting. Muting and disconnecting restored authored text. Go tests cover slow and invalid output, off-machine rejection and unaffected operations, cash and evidence. No real language model was used.
@@ -86,6 +92,7 @@ Replayed the Windows suite with reports, camera location and return, a $5 pilot 
 * Missed pickup at minute 80 showed 10 of 12 received. Wrong-grade material retained its wait on reload. Over 120 minutes the original line accumulated 408 piece-minutes for 12 jobs (34 minutes per completed unit). The grinder ran 72 minutes. The next window retained the previous 28,800 seconds.
 * Mixed orders took 70 minutes to final delivery, separate from both shop residence times. The $5 pilot stopped after 300 seconds and resumed from SQLite to 1,080 seconds for $18 total. Both improvements retained the previous jobs. The different setup and test durations still caught the same pickup at minute 247, with four units delivered by minute 257. A comparison test caught a test-cell upgrade also improving the grinder. The correction limits that change to the grinder project.
 * A powered conveyor was stopped with occupied slots. The recovery crew drained the line and all twelve units were delivered. Camera and status-label checks are automated interactions. The procedural models remain a visual prototype and need art review for industrial realism.
+
 ## M8 · Five seeded rescue scenarios
 
 Each row was played in the Windows application with three different policies. Each new game draws a seed and stores the event series. Comparing a strategy with its baseline uses the same draw within one game. Independently started games will have different quantities and timing.
@@ -101,3 +108,54 @@ Each row was played in the Windows application with three different policies. Ea
 The five-shift queue test integrates waiting units each minute. Missing kits uses one shared cart with a timed crossing reservation. The two-cycle cash minimum includes the projected prepaid debit and committed payroll before rescue credit. The second hall earns work on its additional grinder only after commissioning. Expansion capital and principal movements are excluded from operating result. These are compact contract simulations with scheduled crossing, service and installation events, independent of the layout editor.
 
 Go replay checks cover a saved missed pickup, three-minute repair verification, different seeds, identical replay, immutable scores and continuation. The Windows run reopens a missed pickup and advances a separate sandbox through day six. A test selector originally matched the hidden plant title as well as the library entry. Restricting the selector to the library fixes that ambiguity.
+
+## M9 · Windows preview candidate
+
+**Release decision — keep first-playable acceptance open.** The package is suitable for a playtest. The ordinary scene missed 60 fps, the exact 8 GB configuration is untested and an independent first-time player has yet to report a result. See [performance](https://github.com/jpconstantineau/go-plant-game/issues/69), [first shift](https://github.com/jpconstantineau/go-plant-game/issues/70) and [acceptance](https://github.com/jpconstantineau/go-plant-game/issues/72).
+
+### Reproduction
+
+Run the commands in [README](README.md). The test build uses the production simulation and renderer with a temporary WebView2 connection. The installer exercise uses the ordinary executable with a self-test on a separate empty profile. There is no automation port in the shipped binary. All desktop runs are automated on this Windows computer.
+
+### End-to-end checks
+
+| Trial | Observed result |
+|---|---|
+| A and B | Original pickup 10 of 12, then 12 at 120. Cash $3,852 then $4,052. Faster cutting still delivered ten at 80. Faster grinding delivered twelve. |
+| C | 510 grinder minutes against 450, a gap of 60. The three-product comparison requires 450. This is a planning calculation with 30-minute setups. The catalog uses its own shorter per-job setups. |
+| D | At minute 25, three assemblies when matching shafts go first, one when extra housings go first. A full rack forces shafts first. Wrong-grade shafts yield zero under either priority. |
+| E | Checked contested stock, saturated buffers, restart and resume, quality disposition, route protection, duplicate payment prevention, two successive inbound slips on one purchase, saved work, camera-independent replay and new-format rejection. |
+| F | [Order 42](evidence/order42.png) reopened paused at 29 with six minutes remaining. Labor and power each accounted for three minutes. Partial dispatch credits of $200 and $380 produced $1,080 with final arrival exactly at 60. Whole loads achieved the same balance in one departure. Late power left the drive behind with four pumps delivered and $900 cash at 60. |
+| G | Deadline priority delivered 2/2 on time. Receipt priority delivered 1/2. Both ended at $376. Also exercised delayed relief and a delayed cart. |
+| Portfolio | Repeated the 20 individual launches listed under M6, a [mixed opening](evidence/portfolio-mix.png), all twenty in one operating plant, staffing freeze, both release rules, setup changes, stock replacement, retirement and one-time grants. Pump plus compact drive opens with $12,094. The finance exercise ends with $1,191.60. |
+| Challenges | Repeated all 15 scenario-policy pairs above. See [busy plant score](evidence/rescue-Busy.png). Each strategy is evaluated against a baseline simulated with its own saved sequence. |
+| Recovery | Forked active plant saves during installation, transport and research. Restored and uninterrupted plant structures matched after normalizing the copy's ID and name. Verified old-format backup, unsupported-version refusal, simulated write failure, lost acknowledgement, prior generation and stale command rejection. |
+| Reporting | Tested the optional loopback selector with a simulated endpoint, timeout, invalid reply and disconnection. Authored evidence remains available offline. The connection test uses a local stub, without running a third-party model. |
+
+The M9 portfolio simulations now include physical cart and forklift travel including service contention. An active job retains progress during a utility hold. A five-product quote test originally predicted arrival at minute 88 for a heavy drive that arrived at minute 148. Forecasting now runs a separate copy of the scheduler. The two research comparisons still deliver four units, with the drive now arriving at 257 or 317 depending on the selected change. The exact M7 pickup comparison describes that earlier build.
+
+### Performance
+
+Windows 11 Pro 10.0.26300, AMD Ryzen 7 5700G, 32 GB RAM, GeForce RTX 5060 Ti **16 GB**, NVIDIA 610.88, WebView2 159.0.4402.72, ANGLE D3D11, 59 Hz display. Go 1.26.2, Wails 3.1.0, production and playtest tags. The WebView canvas measured 1920 × 1080. [Measurement data](evidence/qualification.json) contains user agent and GPU strings.
+
+| Scene | Samples | fps | Frame p50 / p95 | Pick p95 | App / JS MiB | Sim seconds per second | Overdue events |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| [10-person pump plant](evidence/near-Shell.png) | 248 | 57.0 | 17.4 / 18.1 ms | 15.8 ms | 42 / 14 | 57.5 | 0 |
+| [500-person operating plant](evidence/wide-Works.png) | 248 | 57.6 | 17.3 / 18.1 ms | 17.7 ms | 44 / 24 | 57.3 | 0 |
+
+These short interactive samples include orbit, close following, click selection, a slow optional endpoint and saving. Pick latency measures pointer release to the next animation callback. Memory is a sampled application process working set and JS heap, excluding total WebView subprocess and GPU memory. The rate includes UI and pause overhead at 60×. The closed aisle, mid-shift reload, reopened path and full first shift matched headless people, orders, inventory, cash and future events. The operating benchmark uses individual auditors performing repeated warehouse duties alongside the production staff. It is not a measurement of 500 concurrent machining operators.
+
+### Remaining limits
+
+- The ordinary target is 60 fps and the stress target is 30. The latter passed here. Recheck both on an 8 GB dedicated GPU with a display capable of exceeding 60 Hz.
+- A guide, warning navigation and policy links were exercised through automated controls. A fresh player still needs to attempt a shipment, investigate a delay and change a policy. Record the first place they get stuck and retest after any changes.
+- The 3D assets are original procedural models. Visual fidelity remains provisional. Dedicated trials exercise detailed breakdowns, conveyor recovery, protected sales and rescues. Some of those controls operate only in their respective starting sites. The product sandbox simulates intermediate manufacturing steps at minute resolution.
+- The package is unsigned. The installation check uses isolated folders on an existing Windows account with WebView2. The missing-runtime diagnostic is tested at its preflight boundary.
+### Installed build
+
+Installed the extracted package into a new per-test folder, opened an empty WebView2 profile and completed a shipment, export and paused reopen using the ordinary executable. Replaced an older executable with this candidate using Setup. Verified both SQLite files were byte-identical after upgrade and removal. The initial attempt to drive a normal build using browser debugging failed because Wails clears those environment flags. The production self-test now exercises the bundled UI in its own profile without a debugging connection.
+
+- Windows executable SHA-256 `57405652F355AB8B9BD6421C0F559DE1C81C232CABDDD6E10DE49EC45E088FBD`
+- Local ZIP SHA-256 `6B469951E010D288CA8EDD08D97AD390F0DC38094D773A881F773A6411BB18D4`
+
+These hashes identify the pre-commit test build. Rebuilding with a different Git revision or archive timestamp can change the hashes.

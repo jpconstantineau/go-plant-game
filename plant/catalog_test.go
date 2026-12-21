@@ -158,3 +158,78 @@ func TestCombined(t *testing.T) {
 		}
 	}
 }
+func TestSharedQuote(t *testing.T) {
+	s := market(t, "Plant:pump,drive,heavy-drive,desk,workstation")
+	command(t, s, "Template", 0)
+	command(t, s, "Staff", 9)
+	command(t, s, "Approve", 0)
+	w := command(t, s, "Advance", 7200)
+	w = command(t, s, "Advance", 11400)
+	for i, j := range w.Market.Jobs[:5] {
+		o := w.Market.Orders[i]
+		if j.Arrival == 0 || o.Quoted != j.Arrival || o.Quoted > o.Due {
+			t.Fatal(i, j.Arrival, o)
+		}
+	}
+}
+func TestLaunchForecast(t *testing.T) {
+	s := plant.Library("")
+	q, err := s.Estimate([]string{"Pumps", "Geared drives", "Metal cabinets", "Tool carts", "Office furniture", "Light fixtures", "Ventilation fans", "Packing equipment", "Bicycle wheels", "Storage systems"})
+	if err != nil || q.CapacityNote == "" || q.Minutes["Grinder"] < 43 || q.Cash < q.Build+q.Inputs+q.Payroll {
+		t.Fatal(err, q)
+	}
+}
+func TestCarrierPath(t *testing.T) {
+	s := market(t, "Plant:pump,drive")
+	command(t, s, "Template", 0)
+	command(t, s, "Staff", 9)
+	command(t, s, "Approve", 0)
+	w := command(t, s, "Advance", 2100)
+	if len(w.Site.Fleet) != 2 || w.Site.Fleet[1].Trips == 0 {
+		t.Fatal("inbound kits did not travel")
+	}
+	command(t, s, "Staff", 0)
+	w = command(t, s, "Advance", 7200)
+	if w.Site.Fleet[0].Trips != 2 || w.Market.Orders[0].Received != 1 {
+		t.Fatal("freeze hiring interrupted current work")
+	}
+}
+func TestActiveUtility(t *testing.T) {
+	s := market(t, "Plant:pump")
+	command(t, s, "Staff", 9)
+	command(t, s, "Template", 0)
+	command(t, s, "Approve", 0)
+	w := command(t, s, "Advance", 1200)
+	for w.Time < 3000 && w.Market.Jobs[0].Operations[0].End == 0 {
+		w = command(t, s, "Advance", w.Time+60)
+	}
+	j := w.Market.Jobs[0]
+	end := j.Operations[0].End
+	command(t, s, "Power", 0)
+	w = command(t, s, "Advance", w.Time+300)
+	op := w.Market.Jobs[0].Operations[0]
+	if op.Output != 0 || op.End != end+5 || w.Site.Usage[0] != 0 {
+		t.Fatal("unpowered progress", op)
+	}
+	command(t, s, "Power", 100)
+	w = command(t, s, "Advance", 7200)
+	if w.Market.Orders[0].Received != 1 {
+		t.Fatal("did not recover")
+	}
+}
+func TestReplenishment(t *testing.T) {
+	s := market(t, "Plant:pump")
+	command(t, s, "Staff", 9)
+	command(t, s, "Template", 0)
+	command(t, s, "Approve", 0)
+	command(t, s, "Advance", 1800)
+	command(t, s, "Stock", 1)
+	a := command(t, s, "Advance", 7200)
+	if len(a.Market.Jobs) != 2 || a.Market.Jobs[1].Ready == 0 {
+		t.Fatal("missing safety stock")
+	}
+	w := command(t, s, "Advance", 14400)
+	if len(w.Market.Jobs) != 3 || w.Market.Jobs[1].Order != 2 || w.Market.Jobs[2].Order != 0 || w.Market.Jobs[1].Ready != a.Market.Jobs[1].Ready {
+		t.Fatal("did not use existing stock")
+	}
+}

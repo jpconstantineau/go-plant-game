@@ -25,11 +25,35 @@ func (w *World) forecasts(t int, quoted bool) []int {
 	}
 	sim := *w
 	sim.Market = w.Market.clone()
+	horizon := 1440
+	if w.Portfolio != nil {
+		p := *w.Portfolio
+		sim.Portfolio = &p
+		sim.Site = w.Site.clone()
+		horizon = 365
+
+	}
 	if quoted {
 		sim.Market.Missing = false
 	}
 	sim.People = append([]Person(nil), w.People...)
-	for minute := t; minute <= t+1440; minute++ {
+	if sim.Portfolio != nil {
+		for i := 10; i < len(sim.People); i++ {
+			p := &sim.People[i]
+			if a := sim.Site.asset(p.Role); a != nil {
+				p.X = a.Port.X*2 + 1
+				p.Z = a.Port.Z*2 + 1
+			}
+		}
+	}
+	for minute := t; minute <= t+horizon; minute++ {
+		if sim.Portfolio != nil {
+			for sim.Time < minute*60 {
+				sim.Time++
+				sim.OffShift = sim.Time%86400 >= 28800
+				sim.pallets()
+			}
+		}
 		sim.Time = minute * 60
 		sim.process(minute)
 		all := true
@@ -53,6 +77,30 @@ func (w *World) process(t int) {
 	}
 	if w.Mode == "Cover" && t == 0 {
 		w.cover()
+	}
+	if w.Portfolio != nil {
+		power, waste := w.Site.Supply[0], w.Site.Supply[3]
+		for i := range m.Jobs {
+			j := &m.Jobs[i]
+			for k := range j.Operations {
+				op := &j.Operations[k]
+				if op.End == 0 || op.Output != 0 {
+					continue
+				}
+				drain := 0
+				if j.Recipe.Steps[k].Tool == "Coater" {
+					drain = 25
+				}
+				op.Suspended = power < 30 || waste < drain
+				if op.Suspended {
+					op.End++
+					w.Portfolio.Wait = j.Recipe.Steps[k].Tool + " · utility hold"
+				} else {
+					power -= 30
+					waste -= drain
+				}
+			}
+		}
 	}
 	m.complete(t)
 	w.release(t)

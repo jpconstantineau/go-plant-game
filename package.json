@@ -5,6 +5,7 @@
   "scripts": {
     "assets": "esbuild ui/app.js --bundle --external:/wails/* --format=esm --minify --outfile=dist/app.js",
     "build": "npm run assets && go build -tags production -ldflags=-H=windowsgui -o bin/PlantFloor.exe .",
+    "qualify": "set QUALIFY=1&& npm run playtest",
     "playtest": "npm run assets && go build -tags production,playtest -o bin/Playtest.exe . && node tests/play.mjs"
   },
   "dependencies": {

@@ -377,3 +377,39 @@ tr:first-child {
   margin: 0 0 8px;
   max-width: 100%;
 }
+#build {
+  white-space: normal;
+}
+#build :is(#stores, #fleet, #maintenance, #expenses, #yield) {
+  white-space: pre-line;
+}
+#lesson {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #d8e6ed;
+  padding-bottom: 12px;
+}
+#lessonTitle,
+#focusLesson {
+  color: var(--a);
+}
+#exposure {
+  color: #aac4cb;
+  font-size: 13px;
+}
+#clock,
+nav {
+  white-space: nowrap;
+}
+@media (max-width: 1080px) {
+  header {
+    font-size: 13px;
+    padding: 6px;
+  }
+  nav button {
+    min-width: 26px;
+  }
+  #title {
+    max-width: 93px;
+  }
+}

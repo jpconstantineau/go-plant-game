@@ -22,11 +22,17 @@ type Vehicle struct {
 	Lot, Due, Trips, Wait, Capacity  int
 }
 
+func (w *World) loadLot(id int) *Lot {
+	if w.Line != nil {
+		return &w.Line.Lots[id-1]
+	}
+	return &w.Market.Lots[id-1]
+}
 func (w *World) book(v *Vehicle, id int, from, to, destination string) bool {
 	s := w.Site
-	l := w.Line
+	lot := w.loadLot(id)
 	a, b := s.asset(from), s.asset(to)
-	if a == nil || b == nil || l.Lots[id-1].Qty > v.Capacity {
+	if a == nil || b == nil || lot.Qty > v.Capacity {
 		return false
 	}
 	path := s.path("Aisle", v.At, a.Port, true)
@@ -41,7 +47,7 @@ func (w *World) book(v *Vehicle, id int, from, to, destination string) bool {
 	v.Destination = destination
 	v.Stage = "Approach"
 	v.Due = w.Time + 2
-	l.Lots[id-1].Place = "Reserved"
+	lot.Place = "Reserved"
 	return true
 }
 func (w *World) transport() {
@@ -64,7 +70,7 @@ func (w *World) transport() {
 	}
 }
 func (w *World) drive(v *Vehicle) {
-	lot := &w.Line.Lots[v.Lot-1]
+	lot := w.loadLot(v.Lot)
 	v.Reason = ""
 	if len(v.Path) > 0 {
 		next := v.Path[0]
@@ -124,6 +130,19 @@ func (w *World) drive(v *Vehicle) {
 		v.Due = w.Time + 10
 	case "Load":
 		path := w.Site.path("Aisle", v.At, v.End, true)
+		if w.Portfolio != nil && v.Destination == "Carrier staging" {
+			via := w.Site.asset("Finished")
+			if via == nil {
+				return
+			}
+			first := w.Site.path("Aisle", v.At, via.Port, true)
+			second := w.Site.path("Aisle", via.Port, v.End, true)
+			if len(first) > 0 && len(second) > 0 {
+				path = append(first, second[1:]...)
+			} else {
+				path = nil
+			}
+		}
 		if len(path) == 0 {
 			v.Reason = "Disconnected"
 			return
@@ -142,6 +161,18 @@ func (w *World) drive(v *Vehicle) {
 				return
 			}
 			w.Site.Belt.Slots[0] = lot.ID
+		}
+		if w.Portfolio != nil {
+			if v.Destination == "Carrier staging" {
+				w.Market.Jobs[lot.Claim-1].Loaded = (w.Time + 59) / 60
+			} else {
+				for i := range w.Market.Lots {
+					l := &w.Market.Lots[i]
+					if l.Claim == lot.Claim && l.Place == "Pallet" {
+						l.Place = "Store"
+					}
+				}
+			}
 		}
 		lot.Place = v.Destination
 		lot.Arrive = w.Time

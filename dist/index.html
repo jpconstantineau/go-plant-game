@@ -46,6 +46,8 @@
           <option value="Grade">Pump line · Wrong seal grade</option>
           <option value="Tight">Pump line · One-slot queues</option>
           <option value="Delayed">Pump line · Late supplier</option>
+          <option value="Trip">Assembly · Two cart trips</option>
+          <option value="Order42">Order 42 · Power and relief</option>
           <option value="Priority">Two customers · One cart</option>
           <option value="Growth">Sales against future capacity</option>
           <option value="Cover">Subcontract shortfall</option>
@@ -56,6 +58,7 @@
           <option value="Mixed">Pumps and compact drives</option>
           <option value="Scarcity">Scarce supply · Deadline priority</option>
           <option value="Quote">Pump line · Fresh quotes</option>
+          <option value="Works">Operating plant · 500 people</option>
           <option value="Hall">Shift trial · 500 people</option>
         </select>
         <button type="button" id="choose">Choose products</button>
@@ -78,6 +81,7 @@
         <small>Construction · 2 m grid</small>
         <h2 id="price"></h2>
         <div id="remaining"></div>
+        <p id="exposure"></p>
         <button id="template">Pump line plan</button
         ><button id="undo">Undo</button><button id="clear">Clear</button>
         <select id="tool" aria-label="Layout tool"></select
@@ -201,6 +205,11 @@
       </article>
       <aside>
         <small id="mode"></small>
+        <section id="lesson" hidden>
+          <h3 id="lessonTitle"></h3>
+          <div id="steps"></div>
+          <button id="focusLesson"></button>
+        </section>
         <h2 id="person"></h2>
         <div id="duty"></div>
         <select aria-label="Follow worker" id="follow" hidden></select>
@@ -216,6 +225,7 @@
             <p id="history"></p>
           </details>
         </section>
+        <button id="closure" hidden>Close audit aisle</button>
         <div id="jump" hidden><h3>Run to minute</h3></div>
         <div id="staff" hidden>
           <h3>Staffing · $25 per hire</h3>
@@ -259,8 +269,9 @@
         <div id="services"></div>
       </aside>
       <footer>
-        <button id="home">Center</button><button id="plan">Plan</button
-        ><button id="walls">Walls</button><span id="picked">Select a cell</span
+        <button id="help">Guide</button><button id="home">Center</button
+        ><button id="plan">Plan</button><button id="walls">Walls</button
+        ><span id="picked">Select a cell</span
         ><small>Drag to orbit · Right drag to pan · Scroll to zoom</small>
       </footer>
     </section>

@@ -114,11 +114,11 @@ func (w *World) selectProducts(text string) error {
 func (w *World) runPortfolio() {
 	s := w.Site
 	p := w.Portfolio
-	if s.asset("Shipping") == nil || s.Target < 8 {
+	if s.asset("Shipping") == nil || (s.Target < 8 && w.Market == nil) {
 		return
 	}
 	if w.Market == nil {
-		w.Market = &Market{Limit: 4, Repeat: 100, Last: map[string]string{}}
+		w.Market = &Market{Jobs: []Job{}, Orders: []Contract{}, Limit: 4, Repeat: 100, Last: map[string]string{}}
 	}
 	m := w.Market
 	for i, tool := range p.Tools {
@@ -133,7 +133,7 @@ func (w *World) runPortfolio() {
 			}
 			continue
 		}
-		if len(w.People) == id && w.Time%10 == 0 {
+		if len(w.People) == id && w.Time%10 == 0 && s.Target >= 8 && !w.OffShift && w.Cash-s.Reserved >= 2500 {
 			w.People = append(w.People, Person{ID: id + 1, Name: fmt.Sprintf("Operator %02d", i+1), Role: tool, Duty: "Available", X: 1, Z: 9})
 			w.pay("Skilled recruitment", -2500)
 		}
@@ -141,6 +141,7 @@ func (w *World) runPortfolio() {
 			w.walk(&w.People[id], a.Port)
 		}
 	}
+	w.pallets()
 	if w.Time%60 != 0 || m.Next > w.Time/60 {
 		return
 	}
@@ -154,6 +155,16 @@ func (w *World) runPortfolio() {
 	p.Wait = ""
 	w.retire(t)
 	w.process(t)
+	s.Stored = 0
+	s.Bay = 0
+	for _, l := range m.Lots {
+		if l.Place == "Store" && len(l.Sources) == 0 {
+			s.Stored++
+		}
+		if l.Place == "Inbound" && l.Arrive <= t {
+			s.Bay++
+		}
+	}
 	for i, n := range s.Usage {
 		s.Consumed[i] += n * 59
 	}
@@ -162,12 +173,22 @@ func (w *World) runPortfolio() {
 func (w *World) orders(t int) {
 	p := w.Portfolio
 	m := w.Market
+	first := len(m.Orders)
 	for _, product := range Library("").Catalog() {
 		r := product.Recipe
-		if !slices.Contains(p.Selected, r.Code) || w.Cash < r.Cost {
+		if !slices.Contains(p.Selected, r.Code) {
 			continue
 		}
-		m.Orders = append(m.Orders, Contract{AcceptedAt: t, Customer: r.Name, Qty: 1, Due: t + 180, Requested: t + 180, Quoted: t + 70, Current: t + 70})
+		spare := slices.IndexFunc(m.Jobs, func(j Job) bool { return j.Order == 0 && j.Recipe.Code == r.Code && !j.Cancelled && j.Depart == 0 })
+		if spare < 0 && w.Cash < r.Cost {
+			continue
+		}
+		m.Orders = append(m.Orders, Contract{AcceptedAt: t, Customer: r.Name, Qty: 1, Due: t + 180, Requested: t + 180, Quoted: -1, Current: -1})
+		if spare >= 0 {
+			m.Jobs[spare].Order = len(m.Orders)
+			m.Jobs[spare].Slots = product.Slots
+			continue
+		}
 		if w.Site.Lab.Installed {
 			for i, step := range r.Steps {
 				if step.Tool == w.Site.Lab.tool() {
@@ -182,20 +203,19 @@ func (w *World) orders(t int) {
 		j := &m.Jobs[len(m.Jobs)-1]
 		j.FastSetup = r.Revision >= 2 && w.Site.Lab.Focus == 0
 		j.Slots = product.Slots
-		w.buy(j)
-		for i := range m.Lots {
-			lot := &m.Lots[i]
-			if lot.Claim == j.ID {
-				lot.Place = "Inbound"
-				lot.Arrive = t + product.Lead
-				if strings.HasSuffix(lot.Item, " Driver") {
-					lot.Arrive += p.Driver
-				}
-			}
-		}
+		w.orderMaterials(j, product, t)
 	}
 	for _, delay := range []int{60, 120, 170, 230, 290, 350} {
 		m.Pickups = append(m.Pickups, t+delay)
+	}
+	if first < len(m.Orders) {
+		for i, eta := range w.forecasts(t, true) {
+			o := &m.Orders[i]
+			o.Current = eta
+			if i >= first {
+				o.Quoted = eta
+			}
+		}
 	}
 }
 
@@ -280,6 +300,9 @@ func (w *World) chargeStep(st Step, j *Job, op *Operation, t int) {
 func (w *World) outbound(j *Job, t int) int {
 	p := w.Portfolio
 	s := w.Site
+	if len(s.Fleet) < 2 || s.Fleet[0].Lot != 0 || w.OffShift || w.onBreak(6) {
+		return 0
+	}
 	if j.Slots > p.Vehicle {
 		p.Wait = "Vehicle cannot carry " + j.Recipe.Name
 		return 0
@@ -308,7 +331,9 @@ func (w *World) outbound(j *Job, t int) int {
 	}
 	extra := (len(path) + len(leg) - 2) / 12
 	p.ExtraTrips += extra
-	return 4 + extra
+	id := j.Operations[len(j.Operations)-1].Output
+	w.book(&s.Fleet[0], id, last.Kind, "Shipping", "Carrier staging")
+	return 0
 }
 func (w *World) retire(t int) {
 	p := w.Portfolio
@@ -344,6 +369,66 @@ func (w *World) retire(t int) {
 					l.Place = "Retirement scrap"
 				}
 			}
+		}
+	}
+}
+
+// Consolidate ready inputs per job. A delayed component needs a separate trip.
+// Vehicles advance along the same aisle graph as the dedicated pump line.
+func (w *World) pallets() {
+	s := w.Site
+	m := w.Market
+	if len(w.People) < 9 || w.OffShift || w.onBreak(6) {
+		return
+	}
+	if len(s.Fleet) == 0 {
+		cart, fork := s.asset("Cart"), s.asset("Forklift")
+		if cart == nil || fork == nil {
+			return
+		}
+		s.Fleet = []Vehicle{{Kind: "Cart", At: cart.Port, Capacity: 1}, {Kind: "Forklift", At: fork.Port, Capacity: 12}}
+	}
+	for i := range s.Fleet {
+		v := &s.Fleet[i]
+		if v.Lot > 0 && v.Due <= w.Time {
+			w.drive(v)
+		}
+		if i == 1 && v.Lot == 0 && s.BayLimit > 0 {
+			for k := range m.Lots {
+				lot := &m.Lots[k]
+				if lot.Place != "Inbound" || lot.Arrive*60 > w.Time {
+					continue
+				}
+				if w.book(v, lot.ID, "Receiving", "Raw", "Store") {
+					n := 1
+					for j := range m.Lots {
+						next := &m.Lots[j]
+						if next.Place == "Inbound" && next.Claim == lot.Claim && next.Arrive*60 <= w.Time && n < min(s.BayLimit, v.Capacity) {
+							next.Place = "Pallet"
+							n++
+						}
+					}
+				}
+				break
+			}
+		}
+		driver := &w.People[6+i]
+		driver.X = v.At.X*2 + 1
+		driver.Z = v.At.Z*2 + 1
+		driver.Duty = v.Kind + " · " + v.Stage
+	}
+}
+func (w *World) orderMaterials(j *Job, product Product, t int) {
+	w.buy(j)
+	for i := range w.Market.Lots {
+		lot := &w.Market.Lots[i]
+		if lot.Claim != j.ID {
+			continue
+		}
+		lot.Place = "Inbound"
+		lot.Arrive = t + product.Lead
+		if strings.HasSuffix(lot.Item, " Driver") {
+			lot.Arrive += w.Portfolio.Driver
 		}
 	}
 }

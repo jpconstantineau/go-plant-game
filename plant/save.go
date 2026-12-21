@@ -25,6 +25,7 @@ type Person struct {
 	History               uint64 `json:",string"`
 }
 type World struct {
+	AisleClosed                                bool
 	Attempt                                    *Attempt
 	Observation                                Observation
 	Portfolio                                  *Portfolio
@@ -121,6 +122,14 @@ func (s *Session) Create(name, mode string) (View, error) {
 	defer s.mu.Unlock()
 	name = strings.TrimSpace(name)
 	var portfolio *Portfolio
+	stress := mode == "Works"
+	if stress {
+		codes := []string{}
+		for _, p := range s.Catalog() {
+			codes = append(codes, p.Recipe.Code)
+		}
+		mode = "Plant:" + strings.Join(codes, ",")
+	}
 	if strings.HasPrefix(mode, "Plant:") {
 		q, err := s.Estimate(strings.Split(strings.TrimPrefix(mode, "Plant:"), ","))
 		if err != nil {
@@ -171,6 +180,26 @@ func (s *Session) Create(name, mode string) (View, error) {
 	s.lastSave = 0
 	s.view.World.Events.Schedule(Event{At: 28800, Phase: Availability})
 	s.view.World.schedule()
+	if stress {
+		w := &s.view.World
+		w.Mode = "Works"
+		if err := w.blueprint(w.Portfolio.Estimate); err != nil {
+			s.db = nil
+			db.Close()
+			return View{}, err
+		}
+		w.Site.Target = 9
+		w.Site.Approved = true
+		w.decide()
+		for w.Time < 1800 {
+			w.step()
+		}
+		w.pay("Warehouse budget", 10000000)
+		for id := len(w.People) + 1; id <= 500; id++ {
+			w.People = append(w.People, Person{ID: id, Name: fmt.Sprintf("Auditor %03d", id), Role: "Stock auditor"})
+		}
+		w.schedule()
+	}
 	s.last = time.Time{}
 	s.remainder = 0
 	if err = s.save(); err != nil {
@@ -181,7 +210,7 @@ func (s *Session) Create(name, mode string) (View, error) {
 	return s.snapshot(), nil
 }
 
-const schema = "CREATE TABLE saves(revision INTEGER PRIMARY KEY, name TEXT NOT NULL, payload BLOB NOT NULL, digest BLOB NOT NULL); PRAGMA user_version=1"
+const schema = "CREATE TABLE saves(revision INTEGER PRIMARY KEY, name TEXT NOT NULL, payload BLOB NOT NULL, digest BLOB NOT NULL); PRAGMA user_version=2"
 
 func (s *Session) Save() error { s.mu.Lock(); defer s.mu.Unlock(); return s.save() }
 func (s *Session) save() error {
@@ -289,7 +318,7 @@ func (s *Session) load(id string, recoverOlder bool) (View, error) {
 	}()
 	var format, broken int
 	var ok string
-	if db.QueryRow("PRAGMA user_version").Scan(&format) != nil || format != 1 {
+	if db.QueryRow("PRAGMA user_version").Scan(&format) != nil || (format != 1 && format != 2) {
 		return View{}, errors.New("unsupported format, file left intact")
 	}
 	if db.QueryRow("PRAGMA quick_check").Scan(&ok) != nil || ok != "ok" || db.QueryRow("SELECT COUNT(*) FROM pragma_foreign_key_check").Scan(&broken) != nil || broken != 0 {
@@ -312,6 +341,21 @@ func (s *Session) load(id string, recoverOlder bool) (View, error) {
 		}
 		if i > 0 && !recoverOlder {
 			return View{}, fmt.Errorf("Latest save damaged. Recover checkpoint at %d seconds?", w.Time)
+		}
+		if format == 1 {
+			if err = rows.Close(); err != nil {
+				return View{}, err
+			}
+			backup := filepath.Join(s.dir, id+".sqlite.v1.bak")
+			if _, stat := os.Stat(backup); !os.IsNotExist(stat) {
+				backup += "." + uuid.NewString()
+			}
+			if _, err = db.Exec("VACUUM INTO ?", backup); err != nil {
+				return View{}, fmt.Errorf("legacy backup failed, original unchanged: %w", err)
+			}
+			if _, err = db.Exec("PRAGMA user_version=2"); err != nil {
+				return View{}, err
+			}
 		}
 		s.db = db
 		s.last = time.Time{}
