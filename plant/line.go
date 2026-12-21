@@ -435,7 +435,7 @@ func (w World) Validate() error {
 		return fmt.Errorf("invalid plant")
 	}
 	l := w.Line
-	if w.Market != nil {
+	if w.Market != nil && w.Site == nil {
 		var balance int64
 		for _, e := range w.Market.Ledger {
 			balance += e.Cents

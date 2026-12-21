@@ -35,6 +35,8 @@ type Operation struct {
 	Inputs                    []int
 }
 type Job struct {
+	Slots                                       int
+	Cancelled                                   bool
 	Released, Paid                              bool
 	ReleaseAt                                   int
 	Loaded                                      int
@@ -156,7 +158,11 @@ func (m *Market) Load(tool string) int {
 	return n
 }
 func (w *World) bookCash(reason string, delta int64) {
-	w.Cash += delta
+	if w.Portfolio != nil {
+		w.pay(reason, delta)
+	} else {
+		w.Cash += delta
+	}
 	w.Market.Ledger = append(w.Market.Ledger, EntryCash{w.Time, reason, delta})
 }
 func (m *Market) newLot(j *Job, item string, cost int64, parents []int) int {
@@ -222,9 +228,19 @@ func (w *World) work(t int) {
 	busy := map[string]string{}
 	available := map[string]bool{}
 	for _, p := range w.People {
+		if w.Portfolio != nil {
+			a := w.Site.asset(p.Role)
+			if a == nil || a.Port != (Point{p.X / 2, p.Z / 2}) {
+				continue
+			}
+		}
 		available[p.Role] = true
 	}
 	watts := 100
+	if w.Portfolio != nil {
+		watts = w.Site.Supply[0]
+		w.Site.Usage = [4]int{}
+	}
 	for _, j := range m.Jobs {
 		for _, op := range j.Operations {
 			if op.End > t {
@@ -241,7 +257,7 @@ func (w *World) work(t int) {
 	}
 	for ji := range m.Jobs {
 		j := &m.Jobs[ji]
-		if !j.Released {
+		if !j.Released || j.Cancelled {
 			continue
 		}
 		for i, step := range j.Recipe.Steps {
@@ -256,6 +272,9 @@ func (w *World) work(t int) {
 			if ids == nil {
 				continue
 			}
+			if w.Portfolio != nil && !w.checkStep(step, j, t, busy) {
+				continue
+			}
 			if prev := m.Last[step.Tool]; w.Mode != "Priority" && prev != "" && prev != j.Recipe.Code {
 				op.Setup = 2
 				m.Setups++
@@ -264,6 +283,9 @@ func (w *World) work(t int) {
 			watts -= 30
 			op.Start = t
 			op.End = t + step.Minutes + op.Setup
+			if w.Portfolio != nil {
+				w.chargeStep(step, j, op, t)
+			}
 			op.Inputs = ids
 			for _, id := range ids {
 				m.Lots[id-1].Place = step.Tool
@@ -273,6 +295,9 @@ func (w *World) work(t int) {
 	}
 	for i := range w.People {
 		p := &w.People[i]
+		if w.Portfolio != nil && i < 10 {
+			continue
+		}
 		p.Duty = busy[p.Role]
 		if p.Duty == "" {
 			p.Duty = "Available"

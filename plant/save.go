@@ -25,6 +25,7 @@ type Person struct {
 	History               uint64 `json:",string"`
 }
 type World struct {
+	Portfolio                                  *Portfolio
 	Market                                     *Market
 	Site                                       *Site
 	Line                                       *Line
@@ -116,7 +117,16 @@ func (s *Session) Create(name, mode string) (View, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	name = strings.TrimSpace(name)
-	if s.db != nil || name == "" || len([]rune(name)) > 40 || (!siteMode(mode) && mode != "Bay" && mode != "Hall" && !lineMode(mode) && !marketMode(mode)) {
+	var portfolio *Portfolio
+	if strings.HasPrefix(mode, "Plant:") {
+		q, err := s.Estimate(strings.Split(strings.TrimPrefix(mode, "Plant:"), ","))
+		if err != nil {
+			return View{}, err
+		}
+		portfolio = &Portfolio{Vehicle: 2, Staging: 12, Technicians: 1, Estimate: q, Funded: q.Families, Selected: q.Products, NextOrder: 0}
+		mode = "Portfolio"
+	}
+	if s.db != nil || name == "" || len([]rune(name)) > 40 || (portfolio == nil && !siteMode(mode) && mode != "Bay" && mode != "Hall" && !lineMode(mode) && !marketMode(mode)) {
 		return View{}, errors.New("close the current plant or check name and site")
 	}
 	id := uuid.NewString()
@@ -135,6 +145,12 @@ func (s *Session) Create(name, mode string) (View, error) {
 		for id := 2; id <= 500; id++ {
 			s.view.World.People = append(s.view.World.People, Person{ID: id, Name: fmt.Sprintf("Operator %03d", id), Role: "Operator"})
 		}
+	}
+	if portfolio != nil {
+		s.view.World.Portfolio = portfolio
+		s.view.World.Cash = portfolio.Cash
+		s.view.World.Site = newSite(portfolio.Cash)
+		s.view.World.Site.equip("Shell")
 	}
 	if siteMode(mode) {
 		s.view.World.Site = newSite(s.view.World.Cash)

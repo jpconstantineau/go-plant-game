@@ -59,7 +59,14 @@ func (w *World) process(t int) {
 	for i := range m.Jobs {
 		j := &m.Jobs[i]
 		if j.Order > 0 && j.Ready > 0 && j.Loaded == 0 && m.CartFree <= t {
-			j.Loaded = t + 4
+			travel := 4
+			if w.Portfolio != nil {
+				travel = w.outbound(j, t)
+				if travel == 0 {
+					continue
+				}
+			}
+			j.Loaded = t + travel
 			m.CartFree = j.Loaded
 		}
 	}

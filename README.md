@@ -41,3 +41,8 @@ Start a worn-grinder or defect site and follow the empty-hall steps. Build inclu
 ## Commercial trials
 
 Choose **Two customers · One cart**. Compare earliest-deadline and receipt-sequence policy on separate runs at minutes 17, 28 and 50. Try a delayed cart or delayed relief during a repair. Other starting sites exercise purchase packs, scarce seals, a delayed housing, a mixed order, split vehicle capacity, late fees, a protected installation, temporary cover and finance. These are commissioned experiments with controlled demand, transport assumptions and starting cash.
+## Choose products
+
+Use the **Choose products** starting site. Select families or products together and review the budget. Found the hall, select **Plan selected lines**, hire **Crew with relief**, and approve. Try minutes 60 and 150, then inspect Production. Each catalog item follows a recipe with purchased inputs, configured machines, assembly and inspection or packing. Each 3D workpiece changes with production.
+
+Change the selection from Build after initial commissioning. Additions draft incremental equipment. Review the restricted grant and approve before commissioning. Prior orders keep their recipes. The portfolio scheduler uses minute operations and storage-to-dock route costs. The dedicated empty-hall pump exercise has the more detailed second-by-second vehicle and interruption model.

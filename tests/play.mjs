@@ -50,11 +50,97 @@ try {
   async function create(name, site = "Shell") {
     await p.fill("#name", name);
     await p.selectOption("#site", site);
-    await click("form button");
+    await click("form .primary");
     await p.waitForSelector("#title");
     assert.equal(await p.innerText("#title"), name);
   }
   await p.waitForSelector("#name");
+  const portfolioCases = [
+    "pump",
+    "heavy-pump",
+    "drive",
+    "heavy-drive",
+    "wall",
+    "floor",
+    "service",
+    "bench",
+    "desk",
+    "workstation",
+    "strip",
+    "panel",
+    "table",
+    "pedestal",
+    "sealer",
+    "labeler",
+    "commuter",
+    "cargo",
+    "shelf",
+    "rack",
+  ];
+  for (const code of [...portfolioCases, "mix"]) {
+    await p.fill("#name", "Plant " + code);
+    await p.selectOption("#site", "Portfolio");
+    await click("#choose");
+    await p.waitForSelector("#catalog[open]");
+    for (const el of await p
+      .locator("#products input[data-product]:checked")
+      .all())
+      await el.uncheck();
+    if (code === "mix") {
+      await p.locator('#products input[value="Pumps"]').check();
+      await p.locator('#products input[value="drive"]').check();
+    } else await p.locator('#products input[value="' + code + '"]').check();
+    await p.waitForFunction(() =>
+      document.querySelector("#estimate").textContent.includes("Opening cash"),
+    );
+    await click("#confirm");
+    await click("form .primary");
+    await p.waitForSelector("#title");
+    await click("#template");
+    await p.waitForFunction(
+      () => !document.querySelector("#price").textContent.startsWith("$0.00"),
+    );
+    await p.selectOption("#team", "9");
+    await p.waitForTimeout(180);
+    await click("#approve");
+    await p.waitForFunction(() =>
+      document.querySelector("#progress").textContent.includes("Approved"),
+    );
+    for (const n of [60, 150]) {
+      await click("#to" + n);
+      await p.waitForFunction(
+        (i) => document.querySelector("#to" + i).disabled,
+        n,
+      );
+      if (n === 60 && ["wall", "table", "rack"].includes(code))
+        await shot(code);
+    }
+    await click("#switch");
+    await p.waitForSelector("#line h2");
+    console.log(code, await p.innerText("#line h2"));
+    if (code === "mix") {
+      assert.match(await p.innerText("#line h2"), /3 \/ 3 on time/);
+      await click("#switch");
+      await click("#revise");
+      await p.locator('#products input[value="wall"]').check();
+      await click("#confirm");
+      await p.waitForFunction(() =>
+        document
+          .querySelector("#grant")
+          .textContent.includes("3600 restricted"),
+      );
+      await click("#approve");
+      await p.waitForFunction(() =>
+        document.querySelector("#progress").textContent.includes("Approved"),
+      );
+      await click("#to200");
+      await p.waitForFunction(() =>
+        document.querySelector("#grant").textContent.includes("3600 applied"),
+      );
+    } else assert.match(await p.innerText("#line h2"), /1 \/ 1 on time/);
+    await click("#leave");
+    await p.waitForSelector("#library");
+  }
   for (const name of ["Orion", "River & Co."]) {
     await create(name);
     await click("#leave");

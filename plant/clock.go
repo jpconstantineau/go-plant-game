@@ -15,6 +15,10 @@ type Action struct {
 
 func (s *Session) snapshot() View {
 	v := s.view
+	if v.World.Portfolio != nil {
+		p := *v.World.Portfolio
+		v.World.Portfolio = &p
+	}
 	if v.World.Market != nil {
 		v.World.Market = v.World.Market.clone()
 	}
@@ -201,7 +205,7 @@ func (w *World) step() {
 	w.schedule()
 }
 func (w *World) decide() {
-	if w.Market != nil && w.Time%60 == 0 {
+	if w.Portfolio == nil && w.Market != nil && w.Time%60 == 0 {
 		w.trade()
 	}
 	if w.Site != nil {
@@ -240,7 +244,7 @@ func (w *World) schedule() {
 		} else if phase >= 72 {
 			duty = "Review schedule"
 		}
-		if w.Market != nil {
+		if w.Market != nil && w.Portfolio == nil {
 			continue
 		}
 		if w.Site != nil && duty != "Break" && duty != "Off shift" {

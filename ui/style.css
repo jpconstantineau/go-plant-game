@@ -263,3 +263,51 @@ button:disabled {
   line-height: 1.6;
   color: #afc7cc;
 }
+
+dialog {
+  color: inherit;
+  background: #17272e;
+  border: 1px solid #52717a;
+  border-radius: 18px;
+  width: min(850px, 94vw);
+  padding: 25px;
+}
+dialog::backdrop {
+  background: #071316a8;
+}
+#products {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 3px;
+  margin: 18px 0;
+}
+#products label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: #26383e;
+  padding: 5px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 14px;
+  cursor: pointer;
+}
+#products label:nth-child(3n + 1) {
+  color: var(--a);
+}
+#products input {
+  min-height: 18px;
+  accent-color: var(--a);
+}
+#estimate {
+  white-space: pre-line;
+  line-height: 1.65;
+  margin-bottom: 15px;
+}
+#choose {
+  color: var(--a);
+}
+#portfolio {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+}

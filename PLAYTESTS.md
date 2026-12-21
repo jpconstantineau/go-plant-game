@@ -49,3 +49,33 @@ Go checks cover mixed assembly, the parallel gear path, setup penalties, partial
 Windows coverage includes the two-job grinder run, delayed housing, scarce seals, missing and present second trucks, supplier delay, reserve and expedited purchasing, ordinary and growth quotes, exposure refusal, subcontractor availability, two dispatch priorities, late technical relief, delayed loaded travel and the two-cycle rescue. The trials use their own commissioned layouts and simplified calendars. The forecast replays scheduled work on an isolated copy. The supply comparison shows open claims apart from the physical kit stock.
 
 At minute 28 the earliest-deadline policy has $196 and the receipt policy has $96. Both have $376 at 50, with two and one timely contracts respectively. The separate rescue test draws $248 with a $12.40 fee. At minute 110 the next cycle retains $948 and principal is $8.40. At minute 220 cash is $1,191.60 without another draw.
+## M6 · Product launch matrix
+
+For each row the Go run creates a fresh site, funds a crew and layout, saves and reopens at 90 minutes, and verifies the shipped recipe steps, source costs and ledger by 180 minutes. Each independent Windows run founds the site through the catalog picker, plays to minute 60, then checks the order at minute 150.
+
+| Family | Product | Go | Windows |
+|---|---|---|---|
+| Pumps | Standard pump | Passed | 1/1 on time |
+| Pumps | High-duty pump | Passed | 1/1 on time |
+| Geared drives | Compact drive | Passed | 1/1 on time |
+| Geared drives | Heavy drive | Passed | 1/1 on time |
+| Metal cabinets | Wall cabinet | Passed | 1/1 on time |
+| Metal cabinets | Floor cabinet | Passed | 1/1 on time |
+| Tool carts | Service cart | Passed | 1/1 on time |
+| Tool carts | Mobile bench | Passed | 1/1 on time |
+| Office furniture | Desk | Passed | 1/1 on time |
+| Office furniture | Workstation | Passed | 1/1 on time |
+| Light fixtures | Strip light | Passed | 1/1 on time |
+| Light fixtures | Panel light | Passed | 1/1 on time |
+| Ventilation fans | Tabletop fan | Passed | 1/1 on time |
+| Ventilation fans | Pedestal fan | Passed | 1/1 on time |
+| Packing equipment | Sealer | Passed | 1/1 on time |
+| Packing equipment | Labeler | Passed | 1/1 on time |
+| Bicycle wheels | Commuter wheel | Passed | 1/1 on time |
+| Bicycle wheels | Cargo wheel | Passed | 1/1 on time |
+| Storage systems | Shelf | Passed | 1/1 on time |
+| Storage systems | Bin rack | Passed | 1/1 on time |
+
+Other checks include the $12,094 example, all 20 products sharing one hall, delayed light driver, waste saturation, rotor recheck time, staging and vehicle limits, retirement at a safe stop and a restricted expansion grant. The shared grinder formula gives 510 minutes for trial C against 450 available and 450 minutes for the three-product example. The first catalog test run needed a selector correction after the form gained a second button.
+
+The multi-product scheduler uses minute-level work, shared equipment and simplified movement. Each second-by-second handling stress test uses the separate pump sandbox. Family geometry is procedural and intentionally simplified at this stage.

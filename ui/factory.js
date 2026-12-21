@@ -1,3 +1,4 @@
+import { workpieces } from "./products.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
@@ -371,7 +372,11 @@ export function factory(host, pick) {
       cam.position.set(30, 16, 29);
       cam.zoom = 0.65;
     }
-    if (["Shell", "Resume", "Restart", "Scrap", "Defects"].includes(mode)) {
+    if (
+      ["Shell", "Resume", "Restart", "Scrap", "Defects", "Portfolio"].includes(
+        mode,
+      )
+    ) {
       controls.target.set(16, 0, 9);
       cam.position.set(25, 21, 29);
       cam.zoom = 0.45;
@@ -439,6 +444,7 @@ export function factory(host, pick) {
     plan,
     layout,
     access,
+    products: workpieces(scene, box, mat),
     traffic,
     home,
     update,
@@ -471,6 +477,7 @@ export function factory(host, pick) {
         "Restart",
         "Scrap",
         "Defects",
+        "Portfolio",
       ].includes(mode);
       update([], 0);
       home();

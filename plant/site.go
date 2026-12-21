@@ -69,6 +69,20 @@ func (w *World) pay(reason string, amount int64) {
 	w.Site.Ledger = append(w.Site.Ledger, EntryCash{w.Time, reason, amount})
 }
 func (w *World) plan(a Action) error {
+	if w.Portfolio != nil {
+		switch a.Kind {
+		case "Vehicle", "Staging", "Driver", "Balance", "Technicians", "Retire":
+			return w.Portfolio.policy(a)
+		case "Template":
+			return w.blueprint(w.Portfolio.Estimate)
+		case "Products":
+			return w.selectProducts(a.Tool)
+		case "Clear", "Undo":
+			if !w.Site.Approved {
+				w.Portfolio.Grant = 0
+			}
+		}
+	}
 	switch a.Kind {
 	case "Bypass":
 		return w.Site.bypass()
@@ -136,6 +150,9 @@ var names = []string{"June Park", "Lee Chen", "Joe Singh", "Liv Moore", "Ana Tor
 
 func (w *World) manage() {
 	site := w.Site
+	if w.Portfolio != nil {
+		defer w.runPortfolio()
+	}
 	if site.BypassPlan && !site.Approved && site.Quote == 0 {
 		site.drain()
 	}
@@ -157,7 +174,11 @@ func (w *World) manage() {
 		}
 	}()
 	if site.Approved && site.Reserved == 0 {
-		if site.Quote > w.Cash || site.inspect() != "" {
+		funds := w.Cash
+		if w.Portfolio != nil {
+			funds += w.Portfolio.Grant
+		}
+		if site.Quote > funds || site.inspect() != "" {
 			site.Approved = false
 			site.Warning = "Approval failed · check funds and access"
 		} else {
@@ -197,6 +218,9 @@ func (w *World) manage() {
 		} else {
 			w.install()
 		}
+	}
+	if w.Portfolio != nil {
+		return
 	}
 	w.positionCrew()
 	w.receive()
@@ -257,6 +281,12 @@ func (w *World) install() {
 			}
 			a.State = "Live"
 			w.pay("Install "+a.Kind, -a.Cost)
+			if p := w.Portfolio; p != nil && p.Grant > 0 {
+				grant := min(p.Grant, a.Cost)
+				p.Paid += grant
+				p.Grant -= grant
+				w.pay("Expansion grant", grant)
+			}
 			s.Reserved -= a.Cost
 			s.Quote -= a.Cost
 			if s.Belt.Planned && s.Reserved == 35000 {

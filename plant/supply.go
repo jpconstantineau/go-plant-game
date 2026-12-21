@@ -34,7 +34,7 @@ func Allocate(claims []Need, onHand, inbound int) []Need {
 func (m *Market) WIP() int {
 	n := 0
 	for _, j := range m.Jobs {
-		if j.Released && j.Ready == 0 {
+		if !j.Cancelled && j.Released && j.Ready == 0 {
 			n++
 		}
 	}
@@ -50,19 +50,28 @@ func (w *World) release(t int) {
 	}
 	count := 0
 	for _, j := range m.Jobs {
-		if j.Order == 0 {
+		if j.Order == 0 && !j.Cancelled {
 			count++
 		}
 	}
-	for count < m.Stock && w.Cash >= 6400 {
-		m.addJob(pumps(), 0)
+	r := pumps()
+	if w.Portfolio != nil {
+		for _, p := range Library("").Catalog() {
+			if p.Recipe.Code == w.Portfolio.Selected[0] {
+				r = p.Recipe
+				break
+			}
+		}
+	}
+	for count < m.Stock && w.Cash >= r.Cost {
+		m.addJob(r, 0)
 		w.buy(&m.Jobs[len(m.Jobs)-1])
 		count++
 	}
 	m.Backlog = ""
 	for i := range m.Jobs {
 		j := &m.Jobs[i]
-		if j.Released || !j.Paid {
+		if j.Cancelled || j.Released || !j.Paid {
 			continue
 		}
 		if m.WIP() >= m.Limit {

@@ -16,6 +16,7 @@ function resetScene(site) {
   try {
     scene ??= factory($("#scene"), pick);
     scene.load(site);
+    scene.products({});
   } catch (e) {
     message(
       "WebGL 2 unavailable. Check graphics drivers and restart. Your saves are intact. " +
@@ -141,7 +142,7 @@ function paint(v) {
     currency: "USD",
   });
   report($("#line"), w.Site && !showLine ? { ...w, Line: null } : w);
-  $("#switch").hidden = !(w.Site && w.Line);
+  $("#switch").hidden = !(w.Site && (w.Line || w.Market));
   $("#switch").textContent = showLine ? "Build" : "Production";
   $("#build").hidden = !w.Site || showLine;
   if (w.Site) {
@@ -271,9 +272,11 @@ function paint(v) {
     $("#WIP").value = w.Market.Limit;
   }
   if (w.Market) {
-    marketReport($("#line"), w);
+    if (!w.Site || showLine) marketReport($("#line"), w);
     marketControls(w, act, guard);
   }
+  portfolio.paint(w);
+  scene?.products(w);
   scene?.indicators(w.Line);
   $("#jump").hidden = !w.Line && !w.Site && !w.Market;
   for (const b of document.querySelectorAll("#jump button")) {
@@ -413,7 +416,7 @@ function enter(v) {
   paint(v);
 }
 $("form").onsubmit = guard(async () =>
-  enter(await call("Create", $("#name").value, $("#site").value)),
+  enter(await call("Create", $("#name").value, portfolio.mode())),
 );
 $("#leave").onclick = guard(async () => {
   await call("Close");
@@ -427,4 +430,6 @@ $("#export").onclick = guard(async () => {
   const id = await call("Export");
   message("Independent copy saved · " + id + ".sqlite");
 });
+import { catalog } from "./catalog.js";
+const portfolio = catalog($, call, act, guard, () => view);
 guard(library)();
