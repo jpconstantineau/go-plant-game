@@ -14,6 +14,7 @@ type Portfolio struct {
 	Funded, Selected []string
 	Grant, Paid      int64
 	NextOrder, Round int
+	RepeatPolicy     int
 }
 
 func (w *World) blueprint(q Estimate) error {
@@ -171,23 +172,18 @@ func (w *World) runPortfolio() {
 	w.meter()
 }
 func (w *World) orders(t int) {
-	p := w.Portfolio
 	m := w.Market
 	first := len(m.Orders)
-	for _, product := range Library("").Catalog() {
+	for _, offer := range w.outlook(t) {
+		if offer.Qty == 0 {
+			continue
+		}
+		product := offer.product
 		r := product.Recipe
-		if !slices.Contains(p.Selected, r.Code) {
-			continue
-		}
-		spare := slices.IndexFunc(m.Jobs, func(j Job) bool { return j.Order == 0 && j.Recipe.Code == r.Code && !j.Cancelled && j.Depart == 0 })
-		if spare < 0 && w.Cash < r.Cost {
-			continue
-		}
-		m.Orders = append(m.Orders, Contract{AcceptedAt: t, Customer: r.Name, Qty: 1, Due: t + 180, Requested: t + 180, Quoted: -1, Current: -1})
-		if spare >= 0 {
-			m.Jobs[spare].Order = len(m.Orders)
-			m.Jobs[spare].Slots = product.Slots
-			continue
+		m.Orders = append(m.Orders, Contract{AcceptedAt: t, Customer: r.Name, Qty: offer.Qty, Due: t + 180, Requested: t + 180, Quoted: -1, Current: -1})
+		for _, i := range offer.stock {
+			m.Jobs[i].Order = len(m.Orders)
+			m.Jobs[i].Slots = product.Slots
 		}
 		if w.Site.Lab.Installed {
 			for i, step := range r.Steps {
@@ -199,11 +195,13 @@ func (w *World) orders(t int) {
 				}
 			}
 		}
-		m.addJob(r, len(m.Orders))
-		j := &m.Jobs[len(m.Jobs)-1]
-		j.FastSetup = r.Revision >= 2 && w.Site.Lab.Focus == 0
-		j.Slots = product.Slots
-		w.orderMaterials(j, product, t)
+		for n := len(offer.stock); n < offer.Qty; n++ {
+			m.addJob(r, len(m.Orders))
+			j := &m.Jobs[len(m.Jobs)-1]
+			j.FastSetup = r.Revision >= 2 && w.Site.Lab.Focus == 0
+			j.Slots = product.Slots
+			w.orderMaterials(j, product, t)
+		}
 	}
 	for _, delay := range []int{60, 120, 170, 230, 290, 350} {
 		m.Pickups = append(m.Pickups, t+delay)
@@ -224,6 +222,11 @@ func (p *Portfolio) policy(a Action) error {
 		return errors.New("outside policy range")
 	}
 	switch a.Kind {
+	case "RepeatPolicy":
+		if a.Value > 2 {
+			return errors.New("unknown repeat order policy")
+		}
+		p.RepeatPolicy = a.Value
 	case "Vehicle":
 		p.Vehicle = a.Value
 	case "Staging":

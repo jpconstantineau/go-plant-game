@@ -47,6 +47,7 @@ type Job struct {
 	Operations                                  []Operation
 }
 type Contract struct {
+	SetupPaid                  bool
 	AcceptedAt                 int
 	Whole, Missed              bool
 	Fee                        int64
@@ -375,6 +376,9 @@ func (w *World) ship(t int) {
 		}
 		if credit > 0 {
 			w.bookCash("Dispatch "+o.Customer, credit)
+			if w.Mode == "Portfolio" && t+10 <= o.Due {
+				w.paySetup(oi)
+			}
 		}
 	}
 }

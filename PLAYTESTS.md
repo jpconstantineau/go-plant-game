@@ -159,3 +159,16 @@ Installed the extracted package into a new per-test folder, opened an empty WebV
 - Local ZIP SHA-256 `6B469951E010D288CA8EDD08D97AD390F0DC38094D773A881F773A6411BB18D4`
 
 These hashes identify the pre-commit test build. Rebuilding with a different Git revision or archive timestamp can change the hashes.
+
+## Repeat business and rescue comparisons · issues 73–75
+
+Windows 11, WebView2, RTX 5060 Ti 16 GB. Automated runs in isolated saves. The [design](docs/engagement.md) and [study plan](docs/research/player-motivation.md) separate mechanics from human enjoyment.
+
+- Before changing the economics, the default pump line delivered two orders, then had zero cash at minute 400. The regression now reaches a third order under all three limits. The volume run crosses into day two with four bookings and no emergency draws. The $800 shared fee is provisional.
+- Go tested same-minute receipts, construction reserves, prepaid stock, scope of policy changes, out-of-range values, no payment before departure, one fee across two products, a vehicle too small for heavy pumps, the missed order and later recovery. Standard pumps in that same plant earned four while heavy pumps returned to one.
+- The first Windows check expected the second batch to arrive together. Only one staging slot was available. The revised check follows both dispatches and receipts. At 1/2, demand remained two. At 2/2 it rose to four with a $256 prepayment preview. The plant was saved and reopened paused before dispatch. [Order inspection](evidence/repeat-order.png) · [Customer receipt](evidence/repeat-delivery.png)
+- Ran five rescue sites with three policies each. Each original policy matched the same-seed baseline through every shift. Each alternative produced its expected verdict. In [one busy-plant example](evidence/comparison.png) the capped line shipped the same 40 and eliminated 766 queue piece-minutes relative to its baseline. Other seeds can differ.
+- All 20 product openings and a three-product mix delivered on time. Replayed the existing scenario suite, full hall comparison, save and graphics recovery. The forced WebGL failure and optional Wails custom.js request produced the expected diagnostics. Go vet, Go tests, production build, qualification, WebView2 playthroughs and the isolated install, upgrade, removal and save-preservation tests passed their automated checks.
+- At 1920 × 1080 the ordinary scene averaged 57.1 fps across 245 samples and the 500-worker scene averaged 57.5 fps across 247. Ordinary performance remains below 60. Verification on an 8 GB GPU and independent player observation remain open.
+- Tested Windows executable SHA-256 `4CA01592A5B9064F19FD2AD97EEF967BAD30FA1FA17FA4DB5E8469E3EFB1E212`
+- Tested local ZIP SHA-256 `5F5F07FB68DEBB113971840AB7918074DA438CFBBFF1F6BF5A8903320BDB6660`

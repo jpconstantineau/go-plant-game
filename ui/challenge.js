@@ -52,12 +52,40 @@ export function rescueUI($, act, guard) {
       m.Queue +
       " queue min · $" +
       (m.Profit / 100).toFixed(2);
+    const i = a.Finished - 1;
+    const matched = a.BaseHistory?.[i]?.Due > 0;
+    const delta = (n) => (n > 0 ? "+" : "") + n;
+    const current = a.History[i],
+      base = a.BaseHistory?.[i];
+    $("#comparison").textContent = matched
+      ? "Through shift " +
+        (i + 1) +
+        " · vs original\n" +
+        delta(current.Shipped - base.Shipped) +
+        " shipped · " +
+        delta(current.Queue - base.Queue) +
+        " queue min\n" +
+        delta(current.Timely - base.Timely) +
+        " on time · " +
+        delta((current.Profit - base.Profit) / 100) +
+        " USD"
+      : "";
     $("#history").textContent = [
       "Seed " + a.Seed,
       "No expansion grants",
-      "Baseline · " + score(a.Base),
+      "Original · all " + a.Length + " shifts · " + score(a.Base),
       ...a.History.slice(0, a.Finished).map(
-        (h, i) => "Through shift " + (i + 1) + " · " + score(h),
+        (h, i) =>
+          "Through shift " +
+          (i + 1) +
+          " · " +
+          score(h) +
+          (a.BaseHistory?.[i]?.Due
+            ? "\nOriginal · " +
+              score(a.BaseHistory[i]) +
+              "\nClosing policy · " +
+              strategies[w.Mode][a.ClosingPolicy[i]]
+            : ""),
       ),
     ].join("\n");
   };

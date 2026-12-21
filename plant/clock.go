@@ -16,6 +16,9 @@ type Action struct {
 func (s *Session) snapshot() View {
 	v := s.view
 	v.Report = v.World.Report()
+	if v.World.Mode == "Portfolio" && v.World.Market != nil {
+		v.Outlook = v.World.outlook(v.World.Time / 60)
+	}
 	if v.World.Attempt != nil {
 		c := *v.World.Attempt
 		v.World.Attempt = &c
@@ -160,6 +163,30 @@ func (s *Session) Apply(a Action) (View, error) {
 		case "WIP":
 			w.Market.Limit = a.Value
 		}
+	case "NextChange":
+		if w.Mode != "Portfolio" || s.view.Speed != 0 || s.view.SaveError != "" {
+			return View{}, errors.New("pause a saved product plant first")
+		}
+		w.Revision++
+		w.decide()
+		start := w.OffShift
+		// One shift boundary is always within 16 hours. Bound damaged event queues too.
+		end := w.Time + 57600
+		for w.Time < end {
+			w.step()
+			if w.OffShift != start || w.orderChanged() {
+				break
+			}
+			if w.Time-s.lastSave >= 900 {
+				if err := s.save(); err != nil {
+					return View{}, err
+				}
+			}
+		}
+		if err := s.save(); err != nil {
+			return View{}, err
+		}
+		return s.snapshot(), nil
 	case "Advance":
 		if s.view.Speed != 0 || s.view.SaveError != "" || a.Value <= w.Time || a.Value > w.Time+7200 {
 			return View{}, errors.New("pause and choose a future time within two hours")

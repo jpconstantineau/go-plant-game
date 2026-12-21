@@ -6,6 +6,10 @@ Windows 11 manufacturing simulation in Go, Wails v3, SQLite and Three.js. Work i
 
 Choose **Choose products · Empty hall**. Try the pumps family with a compact drive. Use **Plan selected lines**, choose a crew with relief, then approve and run to minutes 60 and 150. Select **Production** to see the orders and cash. Compare that plant with **Missed truck · Original line** at minute 80 to investigate a late shipment.
 
+After approval, use **Next event** while paused to follow a job through dispatch and customer receipt. Set **Repeat orders** to **Grow** or **Volume** if you want larger orders. Try two pumps with one staging slot and watch the second pickup. In a rescue, **Finish shift** compares your result with the original policy over the same period.
+
+[Design and rules](docs/engagement.md) · [Why these changes](docs/research/city-builder-engagement.md) · [Repeat delivery](evidence/repeat-delivery.png) · [Matched rescue](evidence/comparison.png)
+
 [Mixed-product example](evidence/portfolio-mix.png) · [Operating plant](evidence/near-Shell.png) · [Rescue score](evidence/rescue-Busy.png) · [500 workers](evidence/wide-Works.png)
 
 ## Build and play

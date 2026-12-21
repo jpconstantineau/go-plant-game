@@ -72,7 +72,7 @@ func (w *World) pay(reason string, amount int64) {
 func (w *World) plan(a Action) error {
 	if w.Portfolio != nil {
 		switch a.Kind {
-		case "Vehicle", "Staging", "Driver", "Balance", "Technicians", "Retire":
+		case "RepeatPolicy", "Vehicle", "Staging", "Driver", "Balance", "Technicians", "Retire":
 			return w.Portfolio.policy(a)
 		case "Template":
 			return w.blueprint(w.Portfolio.Estimate)

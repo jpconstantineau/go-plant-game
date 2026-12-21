@@ -92,7 +92,15 @@ export function marketReport(panel, w) {
       m.Orders.length +
       " on time",
   );
-  add("div", "Repeat demand " + m.Repeat + "% · " + m.Backlog);
+  add(
+    "div",
+    w.Mode === "Portfolio"
+      ? "Setup fees earned · " +
+          money(80000 * m.Orders.filter((o) => o.SetupPaid).length) +
+          " " +
+          m.Backlog
+      : "Repeat demand " + m.Repeat + "% · " + m.Backlog,
+  );
   const p = m.Project,
     f = m.Finance,
     b = m.Buyer;

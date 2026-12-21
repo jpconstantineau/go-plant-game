@@ -76,6 +76,15 @@ try {
         for (let shift = 1; shift <= length; shift++) {
           await click("#nextShift");
           await p.waitForSelector('#period[data-count="' + shift + '"]');
+          assert.match(
+            await p.innerText("#comparison"),
+            new RegExp("Through shift " + shift + " · vs original"),
+          );
+          if (policy === 0)
+            assert.match(
+              await p.innerText("#comparison"),
+              /0 shipped · 0 queue min/,
+            );
           if (shift === 1 && site === "Kits" && policy === 0) {
             await click("#leave");
             await p.waitForSelector("#library");
@@ -211,6 +220,54 @@ try {
           document.querySelector("#grant").textContent.includes("3600 applied"),
         );
       } else assert.match(await p.innerText("#line h2"), /1 \/ 1 on time/);
+      if (code === "pump") {
+        assert.match(await p.innerText("#nextOffer"), /1 unit .*\$64.00/);
+        for (const val of ["1", "2"]) {
+          await p.selectOption("#RepeatPolicy", val);
+          await p.waitForFunction(
+            (v) => document.querySelector("#RepeatPolicy").value === v,
+            val,
+          );
+          await delay(210);
+          assert.match(await p.innerText("#nextOffer"), /2 units .*\$128.00/);
+        }
+        await click("#nextChange");
+        await p.waitForFunction(() =>
+          document.querySelector("#promise").innerText.includes("0/2"),
+        );
+        await click("#locateOrder");
+        await shot("repeat-order");
+        await click("#leave");
+        await p.waitForSelector("#library");
+        await p
+          .locator("#list")
+          .getByText("Plant pump", { exact: true })
+          .click();
+        await p.waitForSelector("#title");
+        assert.equal(await p.inputValue("#RepeatPolicy"), "2");
+        assert.match(await p.innerText("#promise"), /0\/2/);
+        await click("#nextChange");
+        await p.waitForFunction(() =>
+          document.querySelector("#promise").innerText.includes("In transit"),
+        );
+        await click("#nextChange");
+        await p.waitForFunction(() =>
+          document.querySelector("#promise").innerText.includes("1/2"),
+        );
+        assert.match(await p.innerText("#nextOffer"), /2 units/);
+        assert.doesNotMatch(await p.innerText("#promise"), /fee earned/);
+        await click("#nextChange");
+        await p.waitForFunction(() =>
+          document.querySelector("#promise").innerText.includes("In transit"),
+        );
+        await click("#nextChange");
+        await p.waitForFunction(() =>
+          document.querySelector("#promise").innerText.includes("2/2"),
+        );
+        assert.match(await p.innerText("#nextOffer"), /4 units .*\$256.00/);
+        assert.match(await p.innerText("#promise"), /fee earned/);
+        await shot("repeat-delivery");
+      }
       await click("#leave");
       await p.waitForSelector("#library");
     }

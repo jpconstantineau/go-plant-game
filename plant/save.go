@@ -41,6 +41,7 @@ type World struct {
 	OffShift                                   bool
 }
 type View struct {
+	Outlook   []Offer
 	Report    Diagnosis
 	World     World
 	Speed     int

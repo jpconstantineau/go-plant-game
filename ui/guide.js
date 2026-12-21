@@ -107,12 +107,24 @@ export function guide($) {
       );
       return;
     }
+    if (w.Mode === "Portfolio" && m?.Orders?.length) {
+      const active = m.Orders.some((o) => o.Received < o.Qty);
+      show(
+        active ? "Track a promise" : "Choose the next batch",
+        active
+          ? "Find the order on the floor. Next event pauses at dispatch, receipt or a new commitment."
+          : "Larger orders share the same deadline. Check the prepayment and staging space before increasing the limit.",
+        active ? "#nextChange" : "#RepeatPolicy",
+        active ? "Find next event" : "Review demand",
+      );
+      return;
+    }
     if (m?.Orders?.some((o) => o.Received > 0) || w.Line?.Delivered) {
       show(
         "Delivery recorded",
-        "Open Production for the order and dispatch credit. Compare lead time and shop time in Shift report. Adjust WIP to control the next batch.",
-        m ? "#WIP" : "#insights",
-        m ? "WIP policy" : "Shift report",
+        "Open Production for the order and dispatch credit. Compare lead time and shop time in Shift report.",
+        "#insights",
+        "Shift report",
       );
       return;
     }

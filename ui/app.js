@@ -122,6 +122,8 @@ const inspectorUI = inspector(
 );
 import { rescueUI } from "./challenge.js";
 import { guide } from "./guide.js";
+import { customers } from "./customers.js";
+const showCustomers = customers($, act, guard, () => scene);
 const teach = guide($);
 const rescue = rescueUI($, act, guard);
 function paint(v) {
@@ -310,6 +312,7 @@ function paint(v) {
   portfolio.paint(w);
   rescue(v);
   teach(w);
+  showCustomers(v);
   $("#closure").hidden = w.Mode !== "Works";
   $("#closure").textContent = w.AisleClosed
     ? "Reopen audit aisle"

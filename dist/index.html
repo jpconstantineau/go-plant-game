@@ -30,36 +30,44 @@
             <option value="Holiday">The maintenance holiday</option>
             <option value="Second">The second hall</option>
           </optgroup>
-          <option value="Shell">Empty hall</option>
-          <option value="Defects">Quality trial · Defect</option>
-          <option value="Resume">Worn grinder · Resume</option>
-          <option value="Restart">Worn grinder · Restart</option>
-          <option value="Scrap">Worn grinder · Scrap</option>
+          <optgroup label="Construction and maintenance">
+            <option value="Shell">Empty hall</option>
+            <option value="Defects">Quality trial · Defect</option>
+            <option value="Resume">Worn grinder · Resume</option>
+            <option value="Restart">Worn grinder · Restart</option>
+            <option value="Scrap">Worn grinder · Scrap</option>
 
-          <option value="Bay">Machining bay</option>
-          <option value="Hold">Pump line · Quality hold</option>
-          <option value="Truck">Missed truck · Original line</option>
-          <option value="Paced">Missed truck · Paced release</option>
-          <option value="FastSaw">Missed truck · Faster saw</option>
-          <option value="FastGrinder">Missed truck · Faster grinder</option>
-          <option value="Whole">Missed truck · No partial loads</option>
-          <option value="Grade">Pump line · Wrong seal grade</option>
-          <option value="Tight">Pump line · One-slot queues</option>
-          <option value="Delayed">Pump line · Late supplier</option>
-          <option value="Trip">Assembly · Two cart trips</option>
-          <option value="Order42">Order 42 · Power and relief</option>
-          <option value="Priority">Two customers · One cart</option>
-          <option value="Growth">Sales against future capacity</option>
-          <option value="Cover">Subcontract shortfall</option>
-          <option value="Packs">Supplier packs and reserves</option>
-          <option value="Rescue">Finance · Two-cycle rescue</option>
-          <option value="Fleet">Carrier trial · Synchronized loads</option>
-          <option value="Release">Delayed housing · Release policies</option>
-          <option value="Mixed">Pumps and compact drives</option>
-          <option value="Scarcity">Scarce supply · Deadline priority</option>
-          <option value="Quote">Pump line · Fresh quotes</option>
-          <option value="Works">Operating plant · 500 people</option>
-          <option value="Hall">Shift trial · 500 people</option>
+            <option value="Bay">Machining bay</option>
+            <option value="Hold">Pump line · Quality hold</option>
+          </optgroup>
+          <optgroup label="Pump line experiments">
+            <option value="Truck">Missed truck · Original line</option>
+            <option value="Paced">Missed truck · Paced release</option>
+            <option value="FastSaw">Missed truck · Faster saw</option>
+            <option value="FastGrinder">Missed truck · Faster grinder</option>
+            <option value="Whole">Missed truck · No partial loads</option>
+            <option value="Grade">Pump line · Wrong seal grade</option>
+            <option value="Tight">Pump line · One-slot queues</option>
+            <option value="Delayed">Pump line · Late supplier</option>
+          </optgroup>
+          <optgroup label="Orders, supply and finance">
+            <option value="Trip">Assembly · Two cart trips</option>
+            <option value="Order42">Order 42 · Power and relief</option>
+            <option value="Priority">Two customers · One cart</option>
+            <option value="Growth">Sales against future capacity</option>
+            <option value="Cover">Subcontract shortfall</option>
+            <option value="Packs">Supplier packs and reserves</option>
+            <option value="Rescue">Finance · Two-cycle rescue</option>
+            <option value="Fleet">Carrier trial · Synchronized loads</option>
+            <option value="Release">Delayed housing · Release policies</option>
+            <option value="Mixed">Pumps and compact drives</option>
+            <option value="Scarcity">Scarce supply · Deadline priority</option>
+            <option value="Quote">Pump line · Fresh quotes</option>
+          </optgroup>
+          <optgroup label="Large plants">
+            <option value="Works">Operating plant · 500 people</option>
+            <option value="Hall">Shift trial · 500 people</option>
+          </optgroup>
         </select>
         <button type="button" id="choose">Choose products</button>
         <button class="primary">Found plant &nbsp; →</button>
@@ -210,6 +218,33 @@
           <div id="steps"></div>
           <button id="focusLesson"></button>
         </section>
+        <section id="customers" hidden>
+          <small id="customerTitle"></small>
+          <div id="promise"></div>
+          <button id="locateOrder"></button>
+          <button class="primary" id="nextChange">Next event</button>
+          <h3>Repeat orders</h3>
+          <select id="RepeatPolicy" aria-label="Repeat order limit per product">
+            <option value="0">Steady · 1 per product</option>
+            <option value="1">Grow · up to 2</option>
+            <option value="2">Volume · up to 4</option>
+          </select>
+          <div id="nextOffer"></div>
+          <details>
+            <summary>Terms and product mix</summary>
+            <div id="offerMix"></div>
+            <p>
+              Each full order delivered on time raises demand for that product
+              from 1 to 2, then 4. A miss resets it to 1. Limits only affect
+              future orders.
+            </p>
+            <p>
+              Customers share an $800 setup fee per 180-minute booking window.
+              Earn it when the first complete order ships with at least 10
+              minutes left for transit.
+            </p>
+          </details>
+        </section>
         <h2 id="person"></h2>
         <div id="duty"></div>
         <select aria-label="Follow worker" id="follow" hidden></select>
@@ -220,6 +255,7 @@
           <button class="primary" id="nextShift">Finish shift</button>
           <p id="verdict"></p>
           <div id="draw"></div>
+          <div id="comparison"></div>
           <details>
             <summary>Baseline and history</summary>
             <p id="history"></p>

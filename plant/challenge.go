@@ -19,7 +19,8 @@ type Attempt struct {
 	Debt, Verify, Spares, Repair, Wear, Unpaid int
 	Seed, Goal, Result, Status                 string
 	Draw                                       [5]ShiftDraw
-	History                                    [5]Score
+	History, BaseHistory                       [5]Score
+	ClosingPolicy                              [5]int
 	Strategy, Length, Finished                 int
 	Scored, Free                               bool
 	Base                                       Score
@@ -79,6 +80,7 @@ func (w *World) startRescue() {
 		}
 	}
 	a.Base = base.Score
+	a.BaseHistory = base.History
 	a.Status = fmt.Sprintf("Opening obligations · %d units over %d shifts", a.Base.Offered, a.Length)
 }
 func (w *World) batch(t, n int, d ShiftDraw) {
@@ -323,6 +325,7 @@ func (w *World) rescueMinute(t int) {
 			a.Profit += e.Cents
 		}
 		a.History[day] = a.Score
+		a.ClosingPolicy[day] = a.Strategy
 		if a.Finished == a.Length {
 			a.evaluate(w.Mode)
 		}

@@ -413,3 +413,37 @@ nav {
     max-width: 93px;
   }
 }
+#customers,
+#comparison {
+  font-size: 14px;
+  line-height: 1.45;
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+#comparison:empty {
+  display: none;
+}
+#customerTitle,
+#customers summary,
+#comparison {
+  color: var(--a);
+}
+#customers h3 {
+  margin: 12px 0 0;
+}
+#customers summary {
+  cursor: pointer;
+}
+#promise,
+#nextOffer,
+#offerMix,
+#comparison {
+  white-space: pre-line;
+}
+#nextOffer,
+#offerMix {
+  margin: 7px 0;
+  color: #bdd4d5;
+}
