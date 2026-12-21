@@ -1,0 +1,292 @@
+package plant
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/google/uuid"
+	_ "modernc.org/sqlite"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+type Person struct {
+	ID                    int
+	Name, Role, Duty      string
+	X, Z, Changes, Worked int
+	History               uint64 `json:",string"`
+}
+type World struct {
+	ID, Name, Mode                             string
+	Time, Revision, BreakMinutes, PendingBreak int
+	Cash                                       int64 // cents
+	Services                                   []string
+	People                                     []Person
+	Events                                     Timeline
+	OffShift                                   bool
+}
+type View struct {
+	World     World
+	Speed     int
+	SaveError string
+}
+type Session struct {
+	last     time.Time
+	lastSave int
+
+	beforeWrite, afterWrite func() error
+	remainder               time.Duration
+	mu                      sync.Mutex
+	dir                     string
+	db                      *sql.DB
+	view                    View
+}
+type Entry struct{ ID, Name string }
+
+func Library(dir string) *Session { return &Session{dir: dir} }
+func (s *Session) List() ([]Entry, error) {
+	files, err := os.ReadDir(s.dir)
+	rows := []Entry{}
+	if os.IsNotExist(err) {
+		return rows, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range files {
+		id := strings.TrimSuffix(f.Name(), ".sqlite")
+		if f.IsDir() || id == f.Name() || uuid.Validate(id) != nil {
+			continue
+		}
+		db, err := sql.Open("sqlite", filepath.Join(s.dir, f.Name()))
+		if err != nil {
+			return nil, err
+		}
+		var name string
+		if db.QueryRow("SELECT name FROM saves ORDER BY revision DESC LIMIT 1").Scan(&name) != nil {
+			name = "Unavailable · " + id[:8]
+		}
+		db.Close()
+		rows = append(rows, Entry{id, name})
+	}
+	return rows, nil
+}
+func connect(dir, id string, create bool) (*sql.DB, error) {
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return nil, err
+	}
+	if len(id) != 36 || uuid.Validate(id) != nil {
+		return nil, errors.New("invalid plant ID")
+	}
+	path := filepath.Join(dir, id+".sqlite")
+	if !create {
+		if _, err := os.Stat(path); err != nil {
+			return nil, err
+		}
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+	_, err = db.Exec("PRAGMA foreign_keys=ON; PRAGMA locking_mode=EXCLUSIVE; BEGIN EXCLUSIVE; COMMIT;")
+	if err != nil {
+		db.Close()
+		return nil, fmt.Errorf("plant is busy or unavailable: %w", err)
+	}
+	var enabled int
+	if db.QueryRow("PRAGMA foreign_keys").Scan(&enabled) != nil || enabled != 1 {
+		db.Close()
+		return nil, errors.New("SQLite foreign keys disabled")
+	}
+	return db, nil
+}
+func (s *Session) Create(name, mode string) (View, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	name = strings.TrimSpace(name)
+	if s.db != nil || name == "" || len([]rune(name)) > 40 || (mode != "Shell" && mode != "Bay" && mode != "Hall") {
+		return View{}, errors.New("close the current plant or check name and site")
+	}
+	id := uuid.NewString()
+	db, err := connect(s.dir, id, true)
+	if err != nil {
+		return View{}, err
+	}
+	_, err = db.Exec(schema)
+	if err != nil {
+		db.Close()
+		return View{}, err
+	}
+	s.db = db
+	s.view = View{World: World{ID: id, Name: name, Mode: mode, Cash: 1209400, Services: []string{"Electricity", "Water", "Compressed air", "Waste"}, BreakMinutes: 30, People: []Person{{ID: 1, Name: "Elena Silva", Role: "Manager"}}}}
+	if mode == "Hall" {
+		for id := 2; id <= 500; id++ {
+			s.view.World.People = append(s.view.World.People, Person{ID: id, Name: fmt.Sprintf("Operator %03d", id), Role: "Operator"})
+		}
+	}
+	s.lastSave = 0
+	s.view.World.Events.Schedule(Event{At: 28800, Phase: Availability})
+	s.view.World.schedule()
+	s.last = time.Time{}
+	s.remainder = 0
+	if err = s.save(); err != nil {
+		db.Close()
+		s.db = nil
+		return View{}, err
+	}
+	return s.snapshot(), nil
+}
+
+const schema = "CREATE TABLE saves(revision INTEGER PRIMARY KEY, name TEXT NOT NULL, payload BLOB NOT NULL, digest BLOB NOT NULL); PRAGMA user_version=1"
+
+func (s *Session) Save() error { s.mu.Lock(); defer s.mu.Unlock(); return s.save() }
+func (s *Session) save() error {
+	if s.db == nil {
+		return errors.New("no plant")
+	}
+	if err := s.commit(); err != nil {
+		s.view.Speed = 0
+		s.view.SaveError = err.Error()
+		return err
+	}
+	s.lastSave = s.view.World.Time
+	s.view.SaveError = ""
+	return nil
+}
+func (s *Session) commit() error {
+	data, err := json.Marshal(s.view.World)
+	if err != nil {
+		return err
+	}
+	hash := sha256.Sum256(data)
+	var previous []byte
+	if err = s.db.QueryRow("SELECT digest FROM saves ORDER BY revision DESC LIMIT 1").Scan(&previous); err != nil && err != sql.ErrNoRows {
+		return err
+	}
+	if bytes.Equal(hash[:], previous) {
+		return nil
+	}
+	if s.beforeWrite != nil {
+		if err = s.beforeWrite(); err != nil {
+			return err
+		}
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err = tx.Exec("INSERT INTO saves(name,payload,digest) VALUES(?,?,?)", s.view.World.Name, data, hash[:]); err != nil {
+		return err
+	}
+	if _, err = tx.Exec("DELETE FROM saves WHERE revision <= (SELECT MAX(revision)-3 FROM saves)"); err != nil {
+		return err
+	}
+	if err = tx.Commit(); err == nil && s.afterWrite != nil {
+		err = s.afterWrite()
+	}
+	if err != nil {
+		var actual []byte
+		if s.db.QueryRow("SELECT digest FROM saves ORDER BY revision DESC LIMIT 1").Scan(&actual) == nil && bytes.Equal(actual, hash[:]) {
+			return nil
+		}
+	}
+	return err
+}
+func (s *Session) Export() (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.db == nil {
+		return "", errors.New("no plant")
+	}
+	id := uuid.NewString()
+	db, err := connect(s.dir, id, true)
+	if err != nil {
+		return "", err
+	}
+	defer db.Close()
+	if _, err = db.Exec(schema); err != nil {
+		return "", err
+	}
+	fork := Session{db: db, view: s.view}
+	fork.view.World.ID = id
+	fork.view.World.Name += " · Copy"
+	if err = fork.save(); err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
+func (s *Session) Open(id string) (View, error)    { return s.load(id, false) }
+func (s *Session) Recover(id string) (View, error) { return s.load(id, true) }
+func (s *Session) load(id string, recoverOlder bool) (View, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.db != nil {
+		return View{}, errors.New("close current plant first")
+	}
+	db, err := connect(s.dir, id, false)
+	if err != nil {
+		return View{}, err
+	}
+	defer func() {
+		if s.db == nil {
+			db.Close()
+		}
+	}()
+	var format, broken int
+	var ok string
+	if db.QueryRow("PRAGMA user_version").Scan(&format) != nil || format != 1 {
+		return View{}, errors.New("unsupported format, file left intact")
+	}
+	if db.QueryRow("PRAGMA quick_check").Scan(&ok) != nil || ok != "ok" || db.QueryRow("SELECT COUNT(*) FROM pragma_foreign_key_check").Scan(&broken) != nil || broken != 0 {
+		return View{}, errors.New("database damaged, use a backup")
+	}
+	rows, err := db.Query("SELECT payload,digest FROM saves ORDER BY revision DESC")
+	if err != nil {
+		return View{}, err
+	}
+	defer rows.Close()
+	for i := 0; rows.Next(); i++ {
+		var b, digest []byte
+		var w World
+		if err = rows.Scan(&b, &digest); err != nil {
+			return View{}, err
+		}
+		hash := sha256.Sum256(b)
+		if !bytes.Equal(hash[:], digest) || json.Unmarshal(b, &w) != nil || w.ID != id || len(w.People) < 1 || w.Time < 0 || len(w.People) > 500 {
+			continue
+		}
+		if i > 0 && !recoverOlder {
+			return View{}, fmt.Errorf("Latest save damaged. Recover checkpoint at %d seconds?", w.Time)
+		}
+		s.db = db
+		s.last = time.Time{}
+		s.remainder = 0
+		s.lastSave = w.Time
+		s.view = View{World: w}
+		return s.snapshot(), nil
+	}
+	return View{}, errors.New("no valid checkpoint")
+}
+func (s *Session) Close() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.db == nil {
+		return nil
+	}
+	if err := s.save(); err != nil {
+		return err
+	}
+	err := s.db.Close()
+	s.db = nil
+	s.view = View{}
+	return err
+}

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plant Floor</title>
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <div id="scene"></div>
+    <main id="library">
+      <small>INDUSTRIAL SIMULATION &nbsp; / &nbsp; 01</small>
+      <h1>Plant Floor<span>.</span></h1>
+      <form>
+        <label for="name">Plant name</label>
+        <input
+          id="name"
+          placeholder="Riverside Works"
+          maxlength="40"
+          required
+          autocomplete="off"
+        />
+        <label for="site">Starting site</label
+        ><select id="site">
+          <option value="Shell">Empty hall</option>
+          <option value="Bay">Machining bay</option>
+          <option value="Hall">Shift trial · 500 people</option>
+        </select>
+        <button class="primary">Found plant &nbsp; →</button>
+      </form>
+      <h3>Saved plants</h3>
+      <div id="list"></div>
+    </main>
+    <section id="floor" hidden>
+      <header>
+        <button id="leave">← Plants</button><strong id="title"></strong
+        ><span id="cash"></span>
+        <div id="clock">Paused</div>
+        <nav></nav>
+        <button id="save">Save</button><button id="export">Save copy</button>
+      </header>
+      <aside>
+        <small id="mode"></small>
+        <h2 id="person"></h2>
+        <div id="duty"></div>
+        <select aria-label="Follow worker" id="follow" hidden></select>
+        <div id="tools">
+          <h3>Shift break · noon</h3>
+          <select id="breaks">
+            <option value="30">30 minutes</option>
+            <option value="15">15 minutes</option>
+          </select>
+        </div>
+        <h3>Boundary services</h3>
+        <div id="services"></div>
+      </aside>
+      <footer>
+        <button id="home">Center</button><button id="plan">Plan</button
+        ><button id="walls">Walls</button><span id="picked">Select a cell</span
+        ><small>Drag to orbit · Right drag to pan · Scroll to zoom</small>
+      </footer>
+    </section>
+    <output hidden></output>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,146 @@
+package plant
+
+import (
+	"errors"
+	"slices"
+	"time"
+)
+
+type Action struct {
+	ID, Kind        string
+	Revision, Value int
+}
+
+func (s *Session) snapshot() View {
+	v := s.view
+	v.World.Events = slices.Clone(v.World.Events)
+	v.World.People = slices.Clone(v.World.People)
+	return v
+}
+func (s *Session) Snapshot() View { s.mu.Lock(); defer s.mu.Unlock(); return s.snapshot() }
+func (s *Session) Apply(a Action) (View, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	w := &s.view.World
+	if s.db == nil || a.ID != w.ID || a.Revision != w.Revision {
+		return View{}, errors.New("outdated action, refresh the plant")
+	}
+	switch a.Kind {
+	case "Speed":
+		if !slices.Contains([]int{0, 1, 10, 60}, a.Value) {
+			return View{}, errors.New("invalid speed")
+		}
+		if a.Value != 0 && s.view.SaveError != "" {
+			return View{}, errors.New("retry save before resuming")
+		}
+		s.view.Speed = a.Value
+	case "Break":
+		if a.Value != 15 && a.Value != 30 {
+			return View{}, errors.New("invalid break")
+		}
+		w.PendingBreak = a.Value
+	default:
+		return View{}, errors.New("unknown action")
+	}
+	w.Revision++
+	if s.view.Speed != 0 {
+		w.decide()
+	}
+	return s.snapshot(), nil
+}
+
+func Suspend(s *Session) { s.mu.Lock(); defer s.mu.Unlock(); s.view.Speed = 0; s.last = time.Time{} }
+
+func Tick(s *Session, now time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	last := s.last
+	s.last = now
+	if last.IsZero() || s.view.Speed == 0 {
+		return
+	}
+	elapsed := now.Sub(last)
+	if elapsed > 2*time.Second || elapsed < 0 {
+		s.view.Speed = 0
+		return
+	}
+	s.remainder += elapsed * time.Duration(s.view.Speed)
+	for s.remainder >= time.Second {
+		s.remainder -= time.Second
+		s.view.World.step()
+		if s.view.World.Time-s.lastSave >= 900 {
+			if s.save() != nil {
+				return
+			}
+		}
+	}
+}
+func (w *World) step() {
+	w.Time++
+	for i := range w.People {
+		p := &w.People[i]
+		if p.Duty != "Off shift" && p.Duty != "Break" {
+			p.Worked++
+		}
+	}
+	w.Events.Resolve(w.Time, func(e Event) {
+		if e.Phase == Availability {
+			w.OffShift = !w.OffShift
+			delay := 28800
+			if w.OffShift {
+				delay = 57600
+			}
+			w.Events.Schedule(Event{At: w.Time + delay, Phase: Availability})
+		}
+	})
+	w.schedule()
+	w.decide()
+}
+func (w *World) decide() {
+	if w.PendingBreak != 0 {
+		w.BreakMinutes = w.PendingBreak
+		w.PendingBreak = 0
+		w.schedule()
+	}
+}
+
+// Index order is the stable staff identity order. Coordinates are metres.
+func (w *World) schedule() {
+	for i := range w.People {
+		p := &w.People[i]
+		t := w.Time % 86400
+		phase := t % 120
+		if w.Mode == "Hall" {
+			phase = (t + i*37) % 120
+		}
+		duty := "Inspect bay"
+		if w.OffShift {
+			duty = "Off shift"
+		} else if t >= 14400 && t < 14400+w.BreakMinutes*60 {
+			duty = "Break"
+		} else if phase < 12 {
+			duty = "Walk to station"
+		} else if phase >= 60 && phase < 72 {
+			duty = "Return to aisle"
+		} else if phase >= 72 {
+			duty = "Review schedule"
+		}
+		if duty != p.Duty {
+			p.Duty = duty
+			p.Changes++
+			p.History = p.History*1099511628211 + uint64(w.Time*31+p.ID)
+			for _, c := range duty {
+				p.History = p.History*33 + uint64(c)
+			}
+		}
+		p.X = 4 + i%25*4
+		p.Z = 4 + i/25*3
+		if w.Mode == "Hall" {
+			p.X = 3 + i%8*14
+			p.Z = 3 + i/8
+		}
+		if duty != "Off shift" && duty != "Break" {
+			p.X += min(phase, 12) - min(max(phase-60, 0), 12)
+		}
+	}
+}

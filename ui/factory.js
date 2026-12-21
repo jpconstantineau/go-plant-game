@@ -1,0 +1,293 @@
+import * as T from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+// Dimensions are in metres. All meshes are built here, including the reference CNC.
+export function factory(host, pick) {
+  const renderer = new T.WebGLRenderer({ antialias: true });
+  const canvas = renderer.domElement;
+  host.append(canvas);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  const scene = new T.Scene();
+  scene.background = new T.Color(0x53636a);
+  const sky = new T.HemisphereLight(0xfffaff, 0x8fa8ac, 2.1);
+  const sun = new T.DirectionalLight(0xffefd4, 3.1);
+  sun.position.set(5, 28, 16);
+  sun.target.position.set(13, 0, 8);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {
+    left: -20,
+    right: 20,
+    top: 20,
+    bottom: -20,
+    near: 0.1,
+    far: 80,
+  });
+  sun.shadow.normalBias = 0.018;
+  scene.add(sky, sun, sun.target);
+  const cam = new T.OrthographicCamera(-14, 14, 9, -9, 0.1, 500);
+  const controls = new OrbitControls(cam, canvas);
+  controls.maxPolarAngle = Math.PI * 0.46;
+  controls.minZoom = 0.12;
+  controls.maxZoom = 4;
+  function resize() {
+    renderer.setSize(innerWidth, innerHeight);
+    cam.right = (9 * innerWidth) / innerHeight;
+    cam.left = -cam.right;
+    cam.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener("resize", resize);
+  const floor = new T.Group(),
+    walls = new T.Group(),
+    bay = new T.Group();
+  scene.add(floor, walls, bay);
+  const cube = new T.BoxGeometry(),
+    materials = new Map();
+  function mat(color) {
+    if (!materials.has(color))
+      materials.set(
+        color,
+        new T.MeshStandardMaterial({ color, metalness: 0.24, roughness: 0.62 }),
+      );
+    return materials.get(color);
+  }
+  function box(parent, x, y, z, w, h, d, color, name = "") {
+    const m = new T.Mesh(cube, mat(color));
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    m.name = name;
+    m.castShadow = h > 0.08;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+  const steel = 0x304552,
+    yellow = 0xffb334,
+    light = 0xbac9d0,
+    teal = 0x16777e,
+    black = 0x172631;
+  box(floor, 60, -0.15, 40, 120, 0.3, 80, 0x899398, "Slab");
+  const grid = new T.GridHelper(120, 60, 0x76858a, 0x76858a);
+  grid.position.set(60, 0.01, 60);
+  floor.add(grid);
+  for (let x = 0; x < 120; x += 6) {
+    box(walls, x + 3, 2.8, -0.18, 6, 5.6, 0.25, light);
+    box(walls, x + 0.15, 2.9, 0.1, 0.3, 5.8, 0.35, steel);
+    for (let i = 0; i < 5; i++)
+      box(walls, x + 1 + i, 4.3, 0.02, 0.96, 1.55, 0.1, 0x6996a4);
+    box(walls, x + 3, 1, 0.03, 6, 0.12, 0.12, teal);
+  }
+  for (let z = 0; z < 80; z += 8)
+    box(walls, 0, 2.5, z + 4, 0.15, 5, 7.9, light);
+  for (let i = 0; i < 4; i++)
+    box(
+      floor,
+      0.55,
+      1,
+      1 + i * 1.1,
+      0.8,
+      2,
+      0.94,
+      [yellow, 0x358cc1, teal, steel][i],
+      "Service cabinet",
+    );
+  for (let i = 0; i < 3; i++) {
+    const g = new T.Group();
+    bay.add(g);
+    g.position.set(7 + i * 6, 0, 9);
+    const name = ["CNC lathe", "Surface grinder", "Inspection cell"][i];
+    const b = (...a) => box(g, ...a, name);
+    b(0, 0.19, 0, 4.3, 0.38, 2.6, black);
+    b(0, 1.4, 0, 4.15, 2.1, 2.48, light);
+    b(-1.51, 1.46, 0.06, 0.95, 2.18, 2.55, teal);
+    b(-0.02, 1.51, 1.28, 1.93, 1.91, 0.14, steel);
+    b(-0.02, 1.59, 1.36, 1.68, 1.04, 0.05, 0x10333e);
+    b(0.91, 1.4, 1.41, 0.07, 0.84, 0.12, yellow);
+    b(1.53, 1.45, 1.42, 0.7, 1.1, 0.4, black);
+    b(1.53, 1.65, 1.64, 0.54, 0.39, 0.05, 0x69c5d0);
+    for (let j = 0; j < 4; j++)
+      b(
+        1.32 + j * 0.14,
+        1.2,
+        1.64,
+        0.08,
+        0.08,
+        0.05,
+        j === 0 ? 0xe34826 : light,
+      );
+    b(1.65, 2.65, 0.8, 0.08, 0.5, 0.08, black);
+    b(1.65, 2.94, 0.8, 0.16, 0.22, 0.16, 0x6ad977);
+    for (let j = 0; j < 6; j++)
+      b(-1.5, 0.62 + j * 0.08, 1.35, 0.64, 0.03, 0.03, black);
+    for (const side of [-1, 1]) {
+      b(0, 0.023, side * 2, 5.3, 0.025, 0.07, yellow);
+      b(side * 2.65, 0.023, 0, 0.07, 0.025, 4, yellow);
+      box(
+        g,
+        side * 2.23,
+        0.82,
+        0,
+        0.38,
+        0.35,
+        0.6,
+        side < 0 ? 0x33baff : yellow,
+        side < 0 ? "Infeed" : "Outfeed",
+      );
+    }
+  }
+  for (const z of [3, 5.6])
+    box(bay, 15, 0.024, z, 28, 0.024, 0.09, yellow, "Aisle");
+  for (let i = 0; i < 5; i++) {
+    box(bay, 4 + i * 3, 0.6, 14, 2.5, 1.2, 1.4, steel, "Work bench");
+    box(bay, 4 + i * 3, 1.22, 14, 2.7, 0.1, 1.6, 0xcd9759, "Work bench");
+    for (let j = 0; j < 3; j++)
+      box(
+        bay,
+        3.4 + i * 3 + j * 0.56,
+        1.46,
+        14,
+        0.5,
+        0.4,
+        0.72,
+        teal,
+        "Parts bin",
+      );
+  }
+  const parts = [];
+  for (const [x, y, z, w, h, d, c] of [
+    [0, 1.1, 0, 0.48, 0.69, 0.32, 0xf67a22],
+    [0, 1.2, 0, 0.5, 0.09, 0.34, 0xffea82],
+    [0, 1.56, 0, 0.29, 0.31, 0.29, 0xbb8666],
+    [0, 1.76, 0, 0.38, 0.17, 0.4, yellow],
+    [-0.14, 0.4, 0, 0.21, 0.8, 0.25, black],
+    [0.14, 0.4, 0, 0.21, 0.8, 0.25, black],
+    [-0.32, 1.11, 0, 0.13, 0.62, 0.22, steel],
+    [0.32, 1.11, 0, 0.13, 0.62, 0.22, steel],
+  ]) {
+    const m = new T.InstancedMesh(cube, mat(c), 500);
+    m.count = 0;
+    m.castShadow = true;
+    m.frustumCulled = false;
+    scene.add(m);
+    parts.push({ m, x, y, z, w, h, d });
+  }
+  const ring = new T.Mesh(
+    new T.RingGeometry(0.55, 0.66, 32),
+    new T.MeshBasicMaterial({ color: 0xffcc32 }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  scene.add(ring);
+  let people = [],
+    top = false,
+    angle,
+    mode,
+    following = false;
+  const matrix = new T.Matrix4();
+  function update(list, idx) {
+    people = list;
+    for (const { m, x, y, z, w, h, d } of parts) {
+      m.count = list.length;
+      list.forEach((p, i) =>
+        m.setMatrixAt(
+          i,
+          matrix.makeScale(w, h, d).setPosition(p.X + x, y, p.Z + z),
+        ),
+      );
+      m.instanceMatrix.needsUpdate = true;
+      m.boundingSphere = null;
+    }
+    if (following && list[idx]) {
+      const delta = new T.Vector3(list[idx].X, 0, list[idx].Z).sub(
+        controls.target,
+      );
+      controls.target.add(delta);
+      cam.position.add(delta);
+      controls.update();
+    }
+    ring.visible = !!list[idx];
+    if (list[idx]) ring.position.set(list[idx].X, 0.06, list[idx].Z);
+  }
+  function home() {
+    following = false;
+    top = false;
+    controls.enableRotate = true;
+    controls.target.set(13, 0, 8);
+    cam.position.set(27, 16, 28);
+    cam.zoom = 1;
+    if (mode === "Hall") {
+      controls.target.set(58, 0, 34);
+      cam.position.set(72, 28, 58);
+      cam.zoom = 0.18;
+    }
+    cam.updateProjectionMatrix();
+    controls.update();
+  }
+  function plan() {
+    top = !top;
+    controls.enableRotate = !top;
+    if (top) angle = cam.position.clone().sub(controls.target);
+    cam.position
+      .copy(controls.target)
+      .add(top ? new T.Vector3(0, 30, 0.001) : angle);
+    controls.update();
+    return top;
+  }
+  let start;
+  canvas.addEventListener(
+    "pointerdown",
+    (e) => (start = [e.clientX, e.clientY]),
+  );
+  canvas.addEventListener("pointerup", (e) => {
+    if (!start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 4)
+      return;
+    const ray = new T.Raycaster();
+    ray.setFromCamera(
+      {
+        x: (2 * e.clientX) / innerWidth - 1,
+        y: 1 - (2 * e.clientY) / innerHeight,
+      },
+      cam,
+    );
+    const hit = ray
+      .intersectObjects([
+        floor,
+        ...(bay.visible ? [bay] : []),
+        ...parts.map((p) => p.m),
+      ])
+      .find((h) => h.object.name || h.instanceId !== undefined);
+    if (!hit) return;
+    const i = hit.instanceId;
+    pick(
+      (i !== undefined ? people[i].Name : hit.object.name) +
+        " · " +
+        Math.floor(hit.point.x / 2) +
+        ", " +
+        Math.floor(hit.point.z / 2),
+      i,
+    );
+  });
+  renderer.setAnimationLoop(() => renderer.render(scene, cam));
+  return {
+    plan,
+    home,
+    update,
+    follow() {
+      following = true;
+      cam.zoom = 1;
+      cam.updateProjectionMatrix();
+    },
+    walls() {
+      walls.visible = !walls.visible;
+    },
+    load(site) {
+      mode = site;
+      walls.visible = true;
+      bay.visible = mode === "Bay";
+      update([], 0);
+      home();
+    },
+  };
+}
