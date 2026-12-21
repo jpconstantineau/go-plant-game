@@ -15,7 +15,7 @@ export function report(panel, w) {
   }
   const revision = [
     w.ID,
-    Math.floor(w.Time / 60),
+    w.Site ? w.Time : Math.floor(w.Time / 60),
     w.Revision,
     tab,
     selected,
@@ -69,7 +69,12 @@ export function report(panel, w) {
       add("strong", c.Name + "  ");
       add(
         "span",
-        c.Active ? "#" + c.Active + " until " + c.End : c.Reason || "Idle",
+        c.Reason ||
+          (c.Active
+            ? "#" +
+              c.Active +
+              (w.Site ? " · " + c.End + "s left" : " until " + c.End)
+            : "Idle"),
       );
       add(
         "div",
@@ -78,7 +83,8 @@ export function report(panel, w) {
           c.Starved +
           " idle · " +
           c.Blocked +
-          " blocked",
+          " blocked" +
+          (w.Site ? " (s)" : " (min)"),
       );
     }
     add("h3", "Grinding queue");
@@ -87,7 +93,7 @@ export function report(panel, w) {
       lots.filter((x) => x.Item === "Cut shaft" && x.Place === "Queue").length +
         " waiting · " +
         l.GrindingWait +
-        " piece-minutes waited",
+        (w.Site ? " piece-seconds waited" : " piece-minutes waited"),
     );
     add("h3", "Ready times · min");
     add("div", l.ReadyTimes?.join(" · ") || "Awaiting first piece");
@@ -134,9 +140,22 @@ export function report(panel, w) {
       );
   } else if (tab === "Cash") {
     let sum = 0;
-    for (const e of l.Ledger) {
+    const payments = w.Site?.Ledger || l.Ledger;
+    if (w.Site) {
+      const totals = new Map();
+      for (const e of payments)
+        totals.set(e.Reason, (totals.get(e.Reason) || 0) + e.Cents);
+      for (const [reason, value] of totals) {
+        add("h3", reason);
+        add("div", money(value));
+      }
+      add("h3", "Closing balance");
+      add("div", money(w.Cash));
+      return;
+    }
+    for (const e of payments) {
       sum += e.Cents;
-      add("h3", e.At / 60 + " min · " + e.Reason);
+      add("h3", Math.floor(e.At / 60) + " min · " + e.Reason);
       add("div", money(e.Cents) + "  →  " + money(sum));
     }
   } else {

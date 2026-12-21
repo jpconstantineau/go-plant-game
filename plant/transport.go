@@ -1,0 +1,210 @@
+package plant
+
+type Crossing struct {
+	Lanes int
+	Free  [2]int
+}
+
+func (c *Crossing) Reserve(now, duration int) int {
+	lane := 0
+	if c.Lanes == 2 && c.Free[1] < c.Free[0] {
+		lane = 1
+	}
+	c.Free[lane] = max(now, c.Free[lane]) + duration
+	return c.Free[lane]
+}
+
+type Vehicle struct {
+	Entering                         bool
+	Kind, Stage, Destination, Reason string
+	At, Origin, End                  Point
+	Path                             []Point
+	Lot, Due, Trips, Wait, Capacity  int
+}
+
+func (w *World) book(v *Vehicle, id int, from, to, destination string) bool {
+	s := w.Site
+	l := w.Line
+	a, b := s.asset(from), s.asset(to)
+	if a == nil || b == nil || l.Lots[id-1].Qty > v.Capacity {
+		return false
+	}
+	path := s.path("Aisle", v.At, a.Port, true)
+	if len(path) == 0 || len(s.path("Aisle", a.Port, b.Port, true)) == 0 {
+		v.Reason = "Disconnected"
+		return false
+	}
+	v.Origin = a.Port
+	v.End = b.Port
+	v.Path = path[1:]
+	v.Lot = id
+	v.Destination = destination
+	v.Stage = "Approach"
+	v.Due = w.Time + 2
+	l.Lots[id-1].Place = "Reserved"
+	return true
+}
+func (w *World) transport() {
+	s := w.Site
+	if len(s.Fleet) == 0 {
+		s.Fleet = []Vehicle{{Kind: "Cart", At: s.asset("Cart").Port, Capacity: 1}, {Kind: "Forklift", At: s.asset("Forklift").Port, Capacity: 12}}
+	}
+	for i := range s.Fleet {
+		v := &s.Fleet[i]
+		p := &w.People[6+i]
+		if v.Lot > 0 && v.Due <= w.Time {
+			w.drive(v)
+		}
+		if v.Lot == 0 {
+			w.assignMove(v)
+		}
+		p.X = 2*v.At.X + 1
+		p.Z = 2*v.At.Z + 1
+		p.Duty = v.Kind + " · " + v.Stage
+	}
+}
+func (w *World) drive(v *Vehicle) {
+	lot := &w.Line.Lots[v.Lot-1]
+	v.Reason = ""
+	if len(v.Path) > 0 {
+		next := v.Path[0]
+		live := false
+		for _, a := range w.Site.Layout {
+			if a.Kind == "Aisle" && a.State == "Live" && a.Point == next {
+				live = true
+				break
+			}
+		}
+		if !live {
+			v.Reason = "Disconnected"
+			v.Wait++
+			return
+		}
+		if next == (Point{7, 4}) && !v.Entering {
+			if len(v.Path) > 1 && w.Site.Crossing.Lanes == 1 {
+				for _, other := range w.Site.Fleet {
+					if other.Kind == v.Kind || other.At != v.Path[1] || other.Lot == 0 {
+						continue
+					}
+					if v.Stage == "Travel" && other.Stage == "Travel" && len(other.Path) > 0 && other.Path[0] == next {
+						w.Site.Jam = "Circular wait · add a passing lane"
+						v.Reason = w.Site.Jam
+						v.Wait++
+						return
+					}
+				}
+			}
+			if len(v.Path) > 1 && v.Path[1] == v.At {
+				w.Site.Jam = "Circular wait · no exit"
+				return
+			}
+			end := w.Site.Crossing.Reserve(w.Time, 20)
+			v.Wait += end - w.Time - 20
+			v.Due = end
+			v.Entering = true
+			w.Site.Jam = ""
+			if end-w.Time > 20 {
+				v.Reason = "Queued at crossing"
+			} else {
+				v.Reason = "Crossing"
+			}
+			return
+		}
+		v.Entering = false
+		v.At = v.Path[0]
+		v.Path = v.Path[1:]
+		if len(v.Path) > 0 {
+			v.Due = w.Time + 2
+			return
+		}
+	}
+	switch v.Stage {
+	case "Approach":
+		v.Stage = "Load"
+		v.Due = w.Time + 10
+	case "Load":
+		path := w.Site.path("Aisle", v.At, v.End, true)
+		if len(path) == 0 {
+			v.Reason = "Disconnected"
+			return
+		}
+		v.Stage = "Travel"
+		lot.Place = v.Kind
+		v.Path = path[1:]
+		v.Due = w.Time + 2
+	case "Travel":
+		v.Stage = "Unload"
+		v.Due = w.Time + 10
+	case "Unload":
+		lot.Place = v.Destination
+		lot.Arrive = w.Time
+		if lot.Place == "Finished" {
+			w.Line.ReadyTimes = append(w.Line.ReadyTimes, w.Time/60)
+		}
+		if lot.Place == "Loaded" {
+			w.Line.Ready++
+		}
+		v.Stage = "Idle"
+		v.Trips++
+		v.Lot = 0
+	}
+}
+
+func (w *World) assignMove(v *Vehicle) {
+	l := w.Line
+	s := w.Site
+	for i := 3; i >= 0; i-- {
+		c := &l.Cells[i]
+		if c.BlockedLot == 0 {
+			continue
+		}
+		to := "Finished"
+		dest := "Finished"
+		if i < 3 {
+			to = equipment[i+1]
+			dest = "Queue"
+		}
+		if l.space(route[i+1]) && w.book(v, c.BlockedLot, c.Name, to, dest) {
+			c.BlockedLot = 0
+			return
+		}
+	}
+	for _, lot := range l.Lots {
+		if lot.Place == "Finished" && w.book(v, lot.ID, "Finished", "Shipping", "Loaded") {
+			return
+		}
+	}
+	// Keep at most one assembly kit waiting or in transit.
+	for _, item := range inputs[1:] {
+		if w.queued(item) > 0 || l.stock(item) == 0 || l.Released == 0 {
+			continue
+		}
+		id := l.issue(item, "Stores")
+		if w.book(v, id, "Raw", "Assembly", "Kit") {
+			s.Stored--
+			return
+		}
+	}
+	if l.Released < l.Accepted && w.queued("Blank") < 2 && l.stock("Blank") > 0 {
+		id := l.issue("Blank", "Stores")
+		if w.book(v, id, "Raw", "Saw", "Queue") {
+			l.Released++
+			s.Stored--
+		}
+	}
+	if v.Reason == "Disconnected" {
+		s.Jam = "No connected exit · verify aisle direction"
+	}
+}
+func (w *World) queued(item string) int {
+	n := 0
+	for _, lot := range w.Line.Lots {
+		if lot.Item == item {
+			switch lot.Place {
+			case "Kit", "Queue", "Cart", "Forklift", "Reserved":
+				n++
+			}
+		}
+	}
+	return n
+}

@@ -23,7 +23,49 @@ function resetScene(site) {
     );
   }
 }
-function pick(label, person) {
+let showLine = false;
+$("#switch").onclick = () => {
+  showLine = !showLine;
+  paint(view);
+};
+$("#lanes").onchange = guard((e) => act("Lanes", Number(e.target.value)));
+let turn = 0;
+const itemTool = $("#tool");
+for (const k of [
+  "Inspect",
+  "Aisle",
+  "Services",
+  "Saw",
+  "Grinder",
+  "Assembly",
+  "Test",
+  "Receiving",
+  "Shipping",
+  "Raw",
+  "WIP",
+  "Hold",
+  "Finished",
+  "Cart",
+  "Forklift",
+])
+  itemTool.add(new Option(k, k));
+$("#rotate").onclick = (e) => {
+  turn = (turn + 1) % 4;
+  e.target.textContent = "Rotate " + turn * 90 + "°";
+};
+for (const k of ["Template", "Undo", "Clear", "Approve", "Cancel"])
+  $("#" + k.toLowerCase()).onclick = guard(() => act(k, 0));
+function pick(label, person, point) {
+  if (view?.World.Site && itemTool.value !== "Inspect" && point) {
+    guard(() =>
+      act("Place", turn, {
+        Tool: itemTool.value,
+        X: Math.floor(point.x / 2),
+        Z: Math.floor(point.z / 2),
+      }),
+    )();
+    return;
+  }
   $("#picked").textContent = label;
   if (person !== undefined) {
     selected = person;
@@ -39,6 +81,12 @@ function paint(v) {
     message("Paused · " + v.SaveError + " · Retry save or save a copy");
   const w = v.World,
     p = w.People[selected] || w.People[0];
+  if ($("#follow").options.length !== w.People.length) {
+    $("#follow").replaceChildren(
+      ...w.People.map((p, i) => new Option(p.Name, i)),
+    );
+    $("#follow").hidden = w.People.length < 2;
+  }
   $("#person").textContent = p.Name;
   $("#duty").textContent =
     p.Role +
@@ -61,23 +109,112 @@ function paint(v) {
     style: "currency",
     currency: "USD",
   });
-  report($("#line"), w);
+  report($("#line"), w.Site && !showLine ? { ...w, Line: null } : w);
+  $("#switch").hidden = !(w.Site && w.Line);
+  $("#switch").textContent = showLine ? "Build" : "Production";
+  $("#build").hidden = !w.Site || showLine;
+  if (w.Site) {
+    const s = w.Site;
+    $("#price").textContent = "$" + (s.Quote / 100).toFixed(2) + " to build";
+    $("#remaining").textContent =
+      "$" +
+      ((w.Cash - s.Quote) / 100).toFixed(2) +
+      " after plan · $" +
+      s.Reserved / 100 +
+      " reserved";
+    $("#bayLimit").value = s.BayLimit;
+    $("#lanes").value = s.Crossing.Lanes;
+    $("#fleet").textContent =
+      (s.Fleet || [])
+        .map(
+          (v) =>
+            v.Kind +
+            " · " +
+            v.Stage +
+            (v.Lot ? " #" + v.Lot : "") +
+            " " +
+            v.Reason +
+            " · " +
+            v.Wait +
+            "s queued",
+        )
+        .join("\n") +
+      " " +
+      s.Jam;
+    $("#duty").textContent +=
+      " · $" +
+      (p.Wages / 100).toFixed(2) +
+      " paid · " +
+      Math.round(p.Fatigue / 180) +
+      "% fatigue";
+    scene?.traffic(s.Fleet || []);
+    s.Supply.forEach((v, i) => ($("#supply" + i).value = v));
+    $("#stores").textContent = [
+      s.Status,
+      "Receiving " +
+        s.Bay +
+        "/" +
+        s.BayLimit +
+        " · raw " +
+        s.Stored +
+        "/48 · " +
+        s.Bay +
+        " reserved",
+      "Use · " +
+        s.Usage.join(" / ") +
+        "  ($" +
+        (s.UtilityCost / 100).toFixed(2) +
+        ")",
+    ].join("\n");
+    $("#warning").textContent = s.Warning;
+    $("#progress").textContent =
+      s.Progress +
+      (s.Finish > w.Time ? " · " + (s.Finish - w.Time) + " s left" : "") +
+      (s.Approved ? " · Approved" : "");
+    $("#expenses").textContent = s.Ledger.slice(-4)
+      .map((e) => e.Reason + "  $" + e.Cents / 100)
+      .join("\n");
+    scene?.layout(s.Layout || []);
+  }
+  $("#staff").hidden = !w.Site;
+  if (w.Site) {
+    $("#staffing").textContent = w.Site.Staffing || "Manager available";
+    $("#team").value = w.Site.Target;
+  }
   scene?.indicators(w.Line);
-  $("#jump").hidden = !w.Line;
-  for (const b of document.querySelectorAll("#jump button"))
-    b.disabled = !!v.Speed || w.Time >= Number(b.textContent) * 60;
+  $("#jump").hidden = !w.Line && !w.Site;
+  for (const b of document.querySelectorAll("#jump button")) {
+    b.hidden = !w.Site && Number(b.textContent) > 120;
+    b.disabled =
+      !!v.Speed ||
+      w.Time >= Number(b.textContent) * 60 ||
+      Number(b.textContent) * 60 > w.Time + 7200;
+  }
   scene?.update(w.People, selected);
 }
-async function act(Kind, Value) {
+async function act(Kind, Value, fields = {}) {
   const { ID, Revision } = view.World,
     token = ++generation;
-  const v = await call("Apply", { ID, Revision, Kind, Value });
+  const v = await call("Apply", { ID, Revision, Kind, Value, ...fields });
   if (generation === token) paint(v);
 }
-for (const minute of [1, 10, 30, 60, 80, 90, 120])
+for (const minute of [
+  1, 10, 30, 60, 80, 90, 120, 150, 200, 240, 300, 360, 420, 480,
+])
   button("#jump", minute, () => act("Advance", minute * 60)).id = "to" + minute;
 for (const k of [0, 1, 10, 60])
   button("nav", k ? k + "×" : "Ⅱ", () => act("Speed", k)).id = "speed" + k;
+for (const [i, k] of ["Power", "Water", "Air", "Waste"].entries()) {
+  const el = document.createElement("select");
+  el.id = "supply" + i;
+  el.setAttribute("aria-label", k);
+  for (const n of [0, 10, 30, 45, 50, 60, 70, 100, 150])
+    el.add(new Option(k + " · " + n, n));
+  el.onchange = guard(() => act(k, Number(el.value)));
+  $("#utilities").append(el);
+}
+$("#bayLimit").onchange = guard((e) => act("BayLimit", Number(e.target.value)));
+$("#team").onchange = guard((e) => act("Staff", Number(e.target.value)));
 $("#breaks").onchange = guard((e) => act("Break", Number(e.target.value)));
 $("#plan").onclick = () => {
   $("#plan").classList.toggle("active", scene?.plan());
@@ -153,6 +290,8 @@ function enter(v) {
   $("#floor").hidden = false;
   $("#library").hidden = true;
   const w = v.World;
+  showLine = false;
+  itemTool.value = "Inspect";
   $("#title").textContent = w.Name;
   $("#mode").textContent = w.Mode;
   $("#cash").textContent = (w.Cash / 100).toLocaleString("en-US", {

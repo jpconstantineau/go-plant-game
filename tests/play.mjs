@@ -186,6 +186,116 @@ try {
       n,
     );
   };
+  await create("Harbor Works");
+  await click("#plan");
+  await p.selectOption("#tool", "Saw");
+  await click("#rotate");
+  await p.mouse.click(680, 427);
+  await p.waitForFunction(() =>
+    document.querySelector("#price").textContent.includes("600.00"),
+  );
+  await click("#undo");
+  await p.waitForFunction(() =>
+    document.querySelector("#price").textContent.startsWith("$0.00"),
+  );
+  await p.selectOption("#tool", "Inspect");
+  await click("#template");
+  await p.waitForFunction(() =>
+    document.querySelector("#price").textContent.includes("6200.00"),
+  );
+  await shot("draft");
+  await click("#clear");
+  await p.waitForFunction(() =>
+    document.querySelector("#price").textContent.startsWith("$0.00"),
+  );
+  await click("#template");
+  await p.waitForFunction(() =>
+    document.querySelector("#price").textContent.includes("6200.00"),
+  );
+  await click("#approve");
+  await p.waitForFunction(() =>
+    document.querySelector("#progress").textContent.includes("Approved"),
+  );
+  await advance(1);
+  assert.match(await p.innerText("#warning"), /installer/);
+  await p.selectOption("#team", "9");
+  await p.waitForTimeout(300);
+  await advance(10);
+  await click("#leave");
+  await p.locator("#list").getByText("Harbor Works", { exact: true }).click();
+  await p.waitForSelector("#title");
+  await advance(30);
+  await shot("commissioned");
+  await advance(60);
+  await click("#switch");
+  await shot("flow");
+  await advance(120);
+  await advance(200);
+  await p.waitForFunction(
+    () =>
+      document.querySelector("#line h2")?.textContent === "12 / 12 delivered",
+  );
+  await p.locator("#line button").getByText("Cash").click();
+  assert.match(await p.innerText("#line"), /Dispatch/i);
+  await click("#switch");
+  await click("#leave");
+  await p.waitForSelector("#library");
+  console.log(
+    "PASS empty shell through commissioning, restore, payroll and delivery",
+  );
+  await create("Dock Trial");
+  const policy = async (id, n) => {
+    const revision = () =>
+      p.evaluate(async () => {
+        const { Call } = await import("/wails/runtime.js");
+        return (
+          await Call.ByName(
+            "github.com/jpconstantineau/go-plant-game/plant.Session.Snapshot",
+          )
+        ).World.Revision;
+      });
+    const start = await revision();
+    await p.selectOption(id, String(n));
+    for (let i = 0; i < 50; i++) {
+      if ((await revision()) > start) return;
+      await delay(40);
+    }
+    assert.fail("Policy failed " + id);
+  };
+  await policy("#team", 1);
+  await policy("#bayLimit", 10);
+  await click("#template");
+  await p.waitForFunction(() =>
+    document.querySelector("#price").textContent.includes("6200.00"),
+  );
+  await click("#approve");
+  await p.waitForFunction(() =>
+    document.querySelector("#progress").textContent.includes("Approved"),
+  );
+  await advance(10);
+  await policy("#team", 8);
+  await advance(30);
+  assert.match(await p.innerText("#stores"), /queued/);
+  await policy("#bayLimit", 36);
+  await policy("#supply0", 0);
+  await advance(60);
+  await click("#switch");
+  assert.match(await p.innerText("#line"), /Electricity capacity/);
+  await click("#switch");
+  await policy("#supply0", 100);
+  await policy("#supply1", 30);
+  await policy("#supply2", 30);
+  await policy("#supply3", 30);
+  await policy("#lanes", 2);
+  await advance(120);
+  await advance(200);
+  await click("#switch");
+  assert.match(await p.innerText("#line h2"), /12 \/ 12 delivered/);
+  await click("#leave");
+  await p.waitForSelector("#library");
+  console.log(
+    "PASS limited bay, restored service, larger crossing and staffed line",
+  );
   for (const [mode, n] of Object.entries({
     Truck: 10,
     FastSaw: 10,

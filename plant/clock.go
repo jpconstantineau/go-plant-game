@@ -7,6 +7,8 @@ import (
 )
 
 type Action struct {
+	Tool            string
+	X, Z            int
 	ID, Kind        string
 	Revision, Value int
 }
@@ -15,6 +17,9 @@ func (s *Session) snapshot() View {
 	v := s.view
 	if v.World.Line != nil {
 		v.World.Line = v.World.Line.clone()
+	}
+	if v.World.Site != nil {
+		v.World.Site = v.World.Site.clone()
 	}
 	v.World.Events = slices.Clone(v.World.Events)
 	v.World.People = slices.Clone(v.World.People)
@@ -58,7 +63,12 @@ func (s *Session) Apply(a Action) (View, error) {
 		}
 		w.PendingBreak = a.Value
 	default:
-		return View{}, errors.New("unknown action")
+		if w.Site == nil {
+			return View{}, errors.New("unknown action")
+		}
+		if err := w.plan(a); err != nil {
+			return View{}, err
+		}
 	}
 	w.Revision++
 	if s.view.Speed != 0 {
@@ -99,7 +109,13 @@ func (w *World) step() {
 		p := &w.People[i]
 		if p.Duty != "Off shift" && p.Duty != "Break" {
 			p.Worked++
+			p.Fatigue = min(18000, p.Fatigue+1)
+		} else {
+			p.Fatigue = max(0, p.Fatigue-10)
 		}
+	}
+	if w.Site != nil && w.Time%60 == 0 {
+		w.payroll()
 	}
 	w.Events.Resolve(w.Time, func(e Event) {
 		if e.Phase == Availability {
@@ -115,7 +131,10 @@ func (w *World) step() {
 	w.schedule()
 }
 func (w *World) decide() {
-	if w.Line != nil {
+	if w.Site != nil {
+		w.manage()
+	}
+	if w.Site == nil && w.Line != nil {
 		w.Line.sell(w.Time)
 		w.procure()
 		w.produce()
@@ -139,7 +158,7 @@ func (w *World) schedule() {
 		duty := "Inspect bay"
 		if w.OffShift {
 			duty = "Off shift"
-		} else if t >= 14400 && t < 14400+w.BreakMinutes*60 {
+		} else if w.onBreak(i) {
 			duty = "Break"
 		} else if phase < 12 {
 			duty = "Walk to station"
@@ -148,7 +167,15 @@ func (w *World) schedule() {
 		} else if phase >= 72 {
 			duty = "Review schedule"
 		}
-		if w.Line != nil && i > 0 && duty != "Break" && duty != "Off shift" {
+		if w.Site != nil && duty != "Break" && duty != "Off shift" {
+			duty = p.Duty
+			if duty == "" || duty == "Break" || duty == "Off shift" {
+				duty = "Available"
+				if i == 0 {
+					duty = "Manage plant"
+				}
+			}
+		} else if w.Line != nil && i > 0 && duty != "Break" && duty != "Off shift" {
 			if i <= 4 {
 				c := w.Line.Cells[i-1]
 				duty = "Await work"
@@ -168,6 +195,13 @@ func (w *World) schedule() {
 			for _, c := range duty {
 				p.History = p.History*33 + uint64(c)
 			}
+		}
+		if w.Site != nil {
+			if p.X == 0 {
+				p.X = 1
+				p.Z = 9
+			}
+			continue
 		}
 		p.X = 4 + i%25*4
 		p.Z = 4 + i/25*3

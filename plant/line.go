@@ -400,7 +400,11 @@ func (w *World) collect(minute int) {
 		s := Shipment{Depart: minute, Arrive: minute + l.Transit}
 		for i := range l.Lots {
 			lot := &l.Lots[i]
-			if lot.Place != "Finished" || len(s.IDs) >= 12 {
+			required := "Finished"
+			if w.Site != nil {
+				required = "Loaded"
+			}
+			if lot.Place != required || len(s.IDs) >= 12 {
 				continue
 			}
 			s.IDs = append(s.IDs, lot.ID)
@@ -410,7 +414,11 @@ func (w *World) collect(minute int) {
 		l.Shipments = append(l.Shipments, s)
 		l.Ready -= n
 		l.Shipped += n
-		w.post(fmt.Sprintf("Dispatch %d pumps", n), int64(n)*l.Price)
+		post := w.post
+		if w.Site != nil {
+			post = w.pay
+		}
+		post(fmt.Sprintf("Dispatch %d pumps", n), int64(n)*l.Price)
 	}
 	for i := range l.Shipments {
 		s := &l.Shipments[i]
@@ -435,6 +443,15 @@ func (w World) Validate() error {
 		return fmt.Errorf("invalid plant")
 	}
 	l := w.Line
+	if w.Site != nil {
+		var ledger int64
+		for _, e := range w.Site.Ledger {
+			ledger += e.Cents
+		}
+		if ledger != w.Cash {
+			return fmt.Errorf("site cash mismatch")
+		}
+	}
 	if l == nil {
 		return nil
 	}
@@ -442,7 +459,7 @@ func (w World) Validate() error {
 	for _, e := range l.Ledger {
 		cash += e.Cents
 	}
-	if cash != w.Cash {
+	if w.Site == nil && cash != w.Cash {
 		return fmt.Errorf("unbalanced cash")
 	}
 	for i, c := range l.Cells {
@@ -467,6 +484,10 @@ func (w World) Validate() error {
 		}
 		switch lot.Place {
 		case "Finished":
+			if w.Site == nil {
+				ready += lot.Qty
+			}
+		case "Loaded":
 			ready += lot.Qty
 		case "Delivered":
 			delivered += lot.Qty

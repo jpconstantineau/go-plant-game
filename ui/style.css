@@ -214,3 +214,41 @@ button:disabled {
   cursor: default;
   opacity: 0.45;
 }
+#build select {
+  max-width: 100%;
+  margin: 4px 2px;
+  font-size: 13px;
+  padding: 7px;
+}
+#hint,
+#staffing,
+#progress,
+#stores,
+#fleet {
+  color: #aec5ca;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+#jump button {
+  min-width: 34px;
+}
+@media (max-width: 1180px) {
+  header,
+  footer {
+    gap: 5px;
+  }
+  header button,
+  footer button {
+    padding: 6px;
+  }
+  article {
+    width: 275px;
+  }
+  aside {
+    width: 224px;
+  }
+  footer small {
+    display: none;
+  }
+}

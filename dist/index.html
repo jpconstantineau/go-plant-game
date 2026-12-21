@@ -43,12 +43,45 @@
     </main>
     <section id="floor" hidden>
       <header>
-        <button id="leave">← Plants</button><strong id="title"></strong
-        ><span id="cash"></span>
+        <button id="leave">← Plants</button
+        ><button hidden id="switch">Production</button
+        ><strong id="title"></strong><span id="cash"></span>
         <div id="clock">Paused</div>
         <nav></nav>
         <button id="save">Save</button><button id="export">Save copy</button>
       </header>
+      <article hidden id="build">
+        <small>Construction · 2 m grid</small>
+        <h2 id="price"></h2>
+        <div id="remaining"></div>
+        <button id="template">Pump line plan</button
+        ><button id="undo">Undo</button><button id="clear">Clear</button>
+        <select id="tool" aria-label="Layout tool"></select
+        ><button id="rotate">Rotate 0°</button>
+        <div id="hint">
+          Choose a tool, then click the floor. Amber marks the service port.
+        </div>
+        <button id="approve" class="primary">Approve</button
+        ><button id="cancel">Cancel</button>
+        <div id="progress"></div>
+        <span id="warning"></span>
+        <h3>Supply limits</h3>
+        <div id="utilities"></div>
+        <h3>Receiving slots</h3>
+        <select id="bayLimit">
+          <option value="36">36 spaces</option>
+          <option value="10">10 spaces</option>
+        </select>
+        <div id="stores"></div>
+        <h3>Traffic · crossing at 7,4</h3>
+        <select id="lanes">
+          <option value="1">Single lane</option>
+          <option value="2">Two lanes</option>
+        </select>
+        <div id="fleet"></div>
+        <h3>Recent payments</h3>
+        <div id="expenses"></div>
+      </article>
       <article hidden id="line"></article>
       <aside>
         <small id="mode"></small>
@@ -56,6 +89,16 @@
         <div id="duty"></div>
         <select aria-label="Follow worker" id="follow" hidden></select>
         <div id="jump" hidden><h3>Run to minute</h3></div>
+        <div id="staff" hidden>
+          <h3>Staffing · $25 per hire</h3>
+          <select id="team">
+            <option value="0">Freeze hiring</option>
+            <option value="1">Installer</option>
+            <option value="8">Line crew</option>
+            <option value="9">Crew with relief</option>
+          </select>
+          <div id="staffing"></div>
+        </div>
         <div id="tools">
           <h3>Shift break · noon</h3>
           <select id="breaks">

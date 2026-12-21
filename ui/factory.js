@@ -157,6 +157,127 @@ export function factory(host, pick) {
         "Parts bin",
       );
   }
+  const site = new T.Group();
+  scene.add(site);
+  let lastLayout = "";
+  function layout(assets) {
+    const key = JSON.stringify(assets);
+    if (key === lastLayout) return;
+    lastLayout = key;
+    site.clear();
+    for (const a of assets) {
+      const x = a.X * 2 + a.Width,
+        z = a.Z * 2 + a.Depth;
+      const live = a.State === "Live";
+      const name = a.Kind + " · " + a.State;
+      if (a.Kind === "Aisle") {
+        box(site, x, 0.035, z, 2, 0.04, 2, live ? steel : 0x548193, name);
+        continue;
+      }
+      if (a.Kind === "Services") {
+        box(
+          site,
+          x,
+          0.1,
+          z - 0.72,
+          1.96,
+          0.11,
+          0.14,
+          live ? 0x4ddb93 : 0xa2e7fc,
+          name,
+        );
+        continue;
+      }
+      const c = live ? teal : a.State === "Draft" ? 0x347fad : yellow;
+      if (live && ["Saw", "Grinder", "Assembly", "Test"].includes(a.Kind)) {
+        const model =
+          bay.children[
+            ["Saw", "Grinder", "Assembly", "Test"].indexOf(a.Kind)
+          ].clone();
+        model.position.set(x, 0, z);
+        model.scale.set(0.8, 0.8, 0.68);
+        model.rotation.y = (-Math.PI / 2) * a.Turn;
+        site.add(model);
+        box(
+          site,
+          a.Port.X * 2 + 1,
+          0.12,
+          a.Port.Z * 2 + 1,
+          0.6,
+          0.15,
+          0.6,
+          yellow,
+          a.Kind + " port",
+        );
+        continue;
+      }
+      box(
+        site,
+        x,
+        0.15,
+        z,
+        2 * a.Width - 0.1,
+        0.3,
+        2 * a.Depth - 0.1,
+        steel,
+        name,
+      );
+      box(
+        site,
+        x,
+        0.94,
+        z,
+        2 * a.Width - 0.3,
+        1.44,
+        2 * a.Depth - 0.3,
+        c,
+        name,
+      );
+      box(
+        site,
+        x,
+        1.75,
+        z,
+        2 * a.Width - 0.45,
+        0.19,
+        2 * a.Depth - 0.45,
+        light,
+        name,
+      );
+      box(
+        site,
+        a.Port.X * 2 + 1,
+        0.12,
+        a.Port.Z * 2 + 1,
+        0.6,
+        0.15,
+        0.6,
+        yellow,
+        a.Kind + " port",
+      );
+    }
+  }
+  const movers = [0, 1].map((i) => {
+    const g = new T.Group();
+    scene.add(g);
+    box(g, 0, 0.35, 0, 1.5, 0.4, 1, i ? yellow : teal);
+    for (const x of [-0.55, 0.55])
+      for (const z of [-0.45, 0.45])
+        box(g, x, 0.22, z, 0.32, 0.44, 0.22, black);
+    if (i) box(g, 0.72, 0.9, 0, 0.1, 1.65, 0.9, steel);
+    const cargo = box(g, 0.32, 0.77, 0, 0.64, 0.5, 0.82, 0xca9464);
+    return { g, cargo };
+  });
+  function traffic(fleet) {
+    movers.forEach(({ g, cargo }, i) => {
+      const v = fleet[i];
+      g.visible = !!v;
+      if (v) {
+        g.position.set(v.At.X * 2 + 1, 0.08, v.At.Z * 2 + 1);
+        cargo.visible = v.Stage === "Travel" || v.Stage === "Unload";
+      }
+    });
+  }
   const parts = [];
   for (const [x, y, z, w, h, d, c] of [
     [0, 1.1, 0, 0.48, 0.69, 0.32, 0xf67a22],
@@ -223,6 +344,11 @@ export function factory(host, pick) {
       cam.position.set(30, 16, 29);
       cam.zoom = 0.65;
     }
+    if (mode === "Shell") {
+      controls.target.set(16, 0, 9);
+      cam.position.set(25, 21, 29);
+      cam.zoom = 0.45;
+    }
     if (mode === "Hall") {
       controls.target.set(58, 0, 34);
       cam.position.set(72, 28, 58);
@@ -260,6 +386,7 @@ export function factory(host, pick) {
     const hit = ray
       .intersectObjects([
         floor,
+        site,
         ...(bay.visible ? [bay] : []),
         ...parts.map((p) => p.m),
       ])
@@ -273,11 +400,17 @@ export function factory(host, pick) {
         ", " +
         Math.floor(hit.point.z / 2),
       i,
+      ray.ray.intersectPlane(
+        new T.Plane(new T.Vector3(0, 1, 0), 0),
+        new T.Vector3(),
+      ),
     );
   });
   renderer.setAnimationLoop(() => renderer.render(scene, cam));
   return {
     plan,
+    layout,
+    traffic,
     home,
     update,
     indicators(line) {
@@ -298,6 +431,8 @@ export function factory(host, pick) {
     },
     load(site) {
       mode = site;
+      layout([]);
+      traffic([]);
       walls.visible = true;
       bay.visible = !["Hall", "Shell"].includes(mode);
       update([], 0);

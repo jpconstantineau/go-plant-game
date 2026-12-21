@@ -30,3 +30,8 @@ Meshes are original procedural geometry. Three.js supplies rendering and OrbitCo
 ## Pump line trials
 
 Choose **Missed truck · Original line** and run to minute 80. Inspect the assembly and test stations, switch to Cash, then advance to 120. Compare with faster cutting, faster grinding and paced release. The Lots tab shows direct sources, ancestors and affected outputs. Fresh quotes wait for a supplier delivery. The inherited contract starts with prepaid parts.
+## Found a working site
+
+1. Create an **Empty hall**. Select **Pump line plan** for an editable layout or select individual tools and click grid cells. The entrance is cell 0,4. Run aisles from it to the amber ports, with service connections on the same grid. Aisles at zero rotation allow two-way traffic. Quarter turns select west, north and east respectively.
+2. Choose **Crew with relief** and **Approve**. Advance to 10, 30 and 60 minutes. The manager hires, the installer tests each asset, and the buyer orders from the supplier. A truck needs 36 receiving slots.
+3. Toggle **Production** to inspect queue times, genealogy, orders and payments. Advance to 120 and 200 minutes. The first sandbox contract is for twelve standard pumps with physical handling and ten minutes of outbound transit. Set supply limits and crossing lanes under **Build**. Utility limits are electricity in kW and hourly rates for water, air and waste.

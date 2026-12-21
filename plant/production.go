@@ -1,0 +1,91 @@
+package plant
+
+var requirements = [4][4]int{{20, 0, 5, 0}, {60, 20, 10, 12}, {12, 0, 10, 0}, {30, 5, 0, 5}}
+
+type job struct{ cell, worker, lot, housing, seal int }
+
+func (l *Line) find(item, place string) int {
+	for _, lot := range l.Lots {
+		if lot.Item == item && lot.Place == place {
+			return lot.ID
+		}
+	}
+	return 0
+}
+
+// Select eligible work first. Request all services together before issuing any material.
+func (w *World) runCells() {
+	l := w.Line
+	s := w.Site
+	var candidates []job
+	var loads []Load
+	for _, i := range []int{1, 3, 0, 2} {
+		c := &l.Cells[i]
+		c.Reason = ""
+		if c.BlockedLot != 0 {
+			c.Blocked++
+			c.Reason = "Awaiting handler"
+			continue
+		}
+		j := job{cell: i, worker: w.operator(i), lot: c.Active}
+		if j.lot == 0 {
+			j.lot = l.find(route[i], "Queue")
+			if j.lot == 0 {
+				c.Reason = "Waiting for " + route[i]
+				c.Starved++
+				continue
+			}
+			if i == 2 {
+				j.housing = l.find(inputs[1], "Kit")
+				j.seal = l.find(inputs[2], "Kit")
+				if j.housing == 0 || j.seal == 0 {
+					c.Reason = "Awaiting assembly kit"
+					c.Starved++
+					continue
+				}
+			}
+		}
+		// Grinding and bench tests need attendance for setup only.
+		if j.worker < 0 && (c.Active == 0 || i == 0 || i == 2) {
+			c.Reason = "Waiting for qualified relief"
+			continue
+		}
+		candidates = append(candidates, j)
+		loads = append(loads, Load{equipment[i], requirements[i]})
+	}
+	reasons := s.Allocate(loads)
+	for idx, j := range candidates {
+		i := j.cell
+		c := &l.Cells[i]
+		if reasons[idx] != "" {
+			c.Reason = reasons[idx]
+			continue
+		}
+		if c.Active == 0 {
+			c.Active = j.lot
+			c.End = l.Cycles[i] * 60
+			c.Parts = [3]int{j.housing, j.seal}
+			if i == 1 {
+				l.GrindingWait += w.Time - l.Lots[j.lot-1].Arrive
+			}
+			for _, id := range []int{j.lot, j.housing, j.seal} {
+				if id != 0 {
+					l.Lots[id-1].Place = c.Name
+				}
+			}
+		}
+		if j.worker >= 0 {
+			p := &w.People[j.worker]
+			p.Duty = "Run " + c.Name
+			if (i == 0 || i == 2) && p.Fatigue > 10000 && w.Time%10 == 0 {
+				continue
+			}
+		}
+		c.Busy++
+		c.End--
+		if c.End == 0 {
+			l.finish(i, 0)
+		}
+	}
+	w.meter()
+}

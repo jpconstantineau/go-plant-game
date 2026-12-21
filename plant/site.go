@@ -1,0 +1,208 @@
+package plant
+
+import (
+	"errors"
+	"slices"
+)
+
+type Hire struct {
+	Role string
+	Due  int
+}
+type Site struct {
+	Payroll                                         int64
+	Fleet                                           []Vehicle
+	Crossing                                        Crossing
+	Jam                                             string
+	LastMove                                        int
+	Supply, Usage, Consumed                         [4]int
+	UtilityCost                                     int64
+	BayLimit, Truck, Bay, Stored, Arrival, UnloadAt int
+	Status                                          string
+	Layout                                          []Asset
+	Quote                                           int64
+	Approved                                        bool
+	Warning, Progress                               string
+	NextWork, Finish                                int
+	Walk                                            []Point
+	Target                                          int
+	Hires                                           []Hire
+	Staffing                                        string
+	Ledger                                          []EntryCash
+	Reserved                                        int64
+}
+
+func newSite(cash int64) *Site {
+	return &Site{Crossing: Crossing{Lanes: 1}, Supply: [4]int{100, 60, 50, 45}, BayLimit: 36, Ledger: []EntryCash{{0, "Founding grant", cash}}}
+}
+func (s *Site) clone() *Site {
+	c := *s
+	c.Fleet = slices.Clone(s.Fleet)
+	for i := range c.Fleet {
+		c.Fleet[i].Path = slices.Clone(c.Fleet[i].Path)
+	}
+	c.Walk = slices.Clone(s.Walk)
+	c.Layout = slices.Clone(s.Layout)
+	c.Ledger = slices.Clone(s.Ledger)
+	c.Hires = slices.Clone(s.Hires)
+	return &c
+}
+func (w *World) pay(reason string, amount int64) {
+	w.Cash += amount
+	w.Site.Ledger = append(w.Site.Ledger, EntryCash{w.Time, reason, amount})
+}
+func (w *World) plan(a Action) error {
+	switch a.Kind {
+	case "Power", "Water", "Air", "Waste":
+		if a.Value < 0 || a.Value > 200 {
+			return errors.New("out of range")
+		}
+		w.Site.Supply[slices.Index([]string{"Power", "Water", "Air", "Waste"}, a.Kind)] = a.Value
+	case "Lanes":
+		if a.Value < 1 || a.Value > 2 {
+			return errors.New("invalid lane capacity")
+		}
+		w.Site.Crossing.Lanes = a.Value
+	case "BayLimit":
+		if a.Value < 0 || a.Value > 36 || a.Value < w.Site.Bay {
+			return errors.New("invalid bay capacity")
+		}
+		w.Site.BayLimit = a.Value
+	case "Remove":
+		return errors.New("occupied or commissioned asset requires a drained replacement")
+	case "Staff":
+		if a.Value < 0 || a.Value > len(roles) {
+			return errors.New("invalid staffing target")
+		}
+		w.Site.Target = a.Value
+	default:
+		return w.Site.edit(a)
+	}
+	return nil
+}
+
+var roles = []string{"Installer", "Saw operator", "Grinder operator", "Assembler", "Inspector", "Cart driver", "Forklift driver", "Receiver", "Relief operator"}
+var names = []string{"June Park", "Lee Chen", "Joe Singh", "Liv Moore", "Ana Torres", "Tim Vega", "Ben Ellis", "Ian Brooks", "Polly Liu"}
+
+func (w *World) manage() {
+	site := w.Site
+	defer func() {
+		if w.Line != nil && w.Time != site.LastMove {
+			site.LastMove = w.Time
+			if !w.OffShift && !w.onBreak(6) {
+				w.transport()
+			}
+			w.runCells()
+			if w.Time%60 == 0 {
+				w.collect(w.Time / 60)
+			}
+		}
+	}()
+	if site.Approved && site.Reserved == 0 {
+		if site.Quote > w.Cash || site.inspect() != "" {
+			site.Approved = false
+			site.Warning = "Approval failed · check funds and access"
+		} else {
+			site.Reserved = site.Quote
+			site.Warning = "Waiting for installer"
+		}
+	}
+	hour := w.Time % 86400
+	if hour >= 28800 || hour >= 14400 && hour < 14400+w.BreakMinutes*60 {
+		site.Staffing = "Manager off duty"
+		return
+	}
+	for len(site.Hires) > 0 && site.Hires[0].Due <= w.Time {
+		h := site.Hires[0]
+		site.Hires = site.Hires[1:]
+		w.People = append(w.People, Person{ID: len(w.People) + 1, Name: names[slices.Index(roles, h.Role)], Role: h.Role, X: 1, Z: 9, Duty: "Available"})
+	}
+	site.Staffing = "Staff target met"
+	if site.Target == 0 {
+		site.Staffing = "Installer needed · choose a staffing policy"
+	}
+	if len(site.Hires) > 0 {
+		site.Staffing = "Recruiting " + site.Hires[0].Role
+	}
+	for i := len(w.People) - 1 + len(site.Hires); i < site.Target; i++ {
+		if w.Cash-site.Reserved < 2500 {
+			site.Staffing = "Insufficient funds for " + roles[i]
+			break
+		}
+		site.Hires = append(site.Hires, Hire{roles[i], w.Time + 120 + i*10})
+		w.pay("Recruit "+roles[i], -2500)
+		site.Staffing = "Recruiting " + site.Hires[0].Role
+	}
+	if site.Reserved > 0 && len(w.People) > 1 {
+		w.install()
+	}
+	w.positionCrew()
+	w.receive()
+
+}
+func (w *World) install() {
+	s := w.Site
+	worker := &w.People[1]
+	if s.NextWork > w.Time || worker.Role != "Installer" {
+		return
+	}
+	s.Warning = ""
+	for pass := 0; pass <= 1; pass++ {
+		for i := range s.Layout {
+			a := &s.Layout[i]
+			if a.State == "Live" || a.zone() != (pass == 1) {
+				continue
+			}
+			if a.State == "Draft" {
+				start := Point{worker.X / 2, worker.Z / 2}
+				path := s.path("Aisle", start, a.Port, false)
+				if len(path) == 0 {
+					s.Warning = "No installer route"
+					return
+				}
+				s.Walk = path[1:]
+				a.State = "Walking"
+				duration := 3
+				if a.zone() {
+					duration = 25
+				}
+				s.Finish = w.Time + len(s.Walk)*2 + duration
+			}
+			s.Progress = a.Kind + " · " + a.State
+			worker.Duty = s.Progress
+			s.NextWork = w.Time + 1
+			if len(s.Walk) > 0 {
+				worker.X = 2*s.Walk[0].X + 1
+				worker.Z = 2*s.Walk[0].Z + 1
+				s.Walk = s.Walk[1:]
+				s.NextWork = w.Time + 2
+				return
+			}
+			if w.Time < s.Finish {
+				a.State = "Installing"
+				if w.Time+2 >= s.Finish {
+					a.State = "Testing"
+				}
+				return
+			}
+			if slices.Contains(equipment[:], a.Kind) && len(s.path("Services", gate, a.Port, true)) == 0 {
+				a.State = "Test failed"
+				s.Progress = "Test failed · connect services"
+				s.Approved = false
+				s.Reserved = 0
+				a.State = "Draft"
+				return
+			}
+			a.State = "Live"
+			w.pay("Install "+a.Kind, -a.Cost)
+			s.Reserved -= a.Cost
+			s.Quote -= a.Cost
+			if s.Reserved == 0 {
+				s.Progress = "Commissioned"
+				worker.Duty = "Available"
+				s.Approved = false
+			}
+			return
+		}
+	}
+}

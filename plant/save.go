@@ -17,12 +17,15 @@ import (
 )
 
 type Person struct {
+	Fatigue, NextWalk     int
+	Wages                 int64
 	ID                    int
 	Name, Role, Duty      string
 	X, Z, Changes, Worked int
 	History               uint64 `json:",string"`
 }
 type World struct {
+	Site                                       *Site
 	Line                                       *Line
 	ID, Name, Mode                             string
 	Time, Revision, BreakMinutes, PendingBreak int
@@ -131,6 +134,9 @@ func (s *Session) Create(name, mode string) (View, error) {
 		for id := 2; id <= 500; id++ {
 			s.view.World.People = append(s.view.World.People, Person{ID: id, Name: fmt.Sprintf("Operator %03d", id), Role: "Operator"})
 		}
+	}
+	if mode == "Shell" {
+		s.view.World.Site = newSite(s.view.World.Cash)
 	}
 	if lineMode(mode) {
 		s.view.World.commission()
@@ -278,6 +284,9 @@ func (s *Session) load(id string, recoverOlder bool) (View, error) {
 		s.last = time.Time{}
 		s.remainder = 0
 		s.lastSave = w.Time
+		if w.Mode == "Shell" && w.Site == nil {
+			w.Site = newSite(w.Cash)
+		}
 		s.view = View{World: w}
 		return s.snapshot(), nil
 	}
