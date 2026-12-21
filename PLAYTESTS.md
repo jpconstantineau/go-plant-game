@@ -10,3 +10,21 @@ Ryzen 7 5700G, 32 GB system memory, RTX 5060 Ti 16 GB installed, driver 610.88. 
 - Followed worker 500, returned to full view and sampled 20 clicks. At 275 simulated seconds, every person matched headless replay including the duty history digest. Across 282 frame intervals, median 16.7 ms, p95 17.0 ms. Pointer release to next animation callback p95 16.4 ms. About 58.6 simulated seconds per second including UI overhead at 60×. Each full JSON snapshot was about 73.5 kB at a nominal 150 ms interval. A dropped view update is replaced by the next full snapshot.
 - First run found the test driver generated invalid pointer capture events. Switched to native browser input and enforced JavaScript error checks. The forced graphics failure logs a Three.js error by design. The Wails runtime probes an absent optional custom.js.
 - This small geometry set uses repeated equipment and walking routes. Full snapshots and per-frame shadow rendering are early costs to remeasure. Production, collisions, realistic movement, and the combined 1080p acceptance benchmark remain later work.
+## M2 · Standard pump reference line
+
+The Go tests exercise a commissioned four-cell line with dedicated one-minute transfers and zero transit. Operators are supplied for the trial. There is no manual dispatch. All quantities, ledger postings and dates use the simulated clock. The **Run to minute** buttons use the same second-by-second transitions while the plant is paused between inspections.
+
+| Windows playthrough | Delivered at minute 80 | Observation |
+|---|---:|---|
+| Original inherited order | 10 | Reopened at 80. Cash $3,852, then $4,052 at 120. Last ready at 89. |
+| Fast saw | 10 | The last unit is ready at 87. |
+| Paced release | 10 | Grinder wait falls from 132 to zero piece-minutes. |
+| Fast grinder | 12 | The last unit is ready at 77. |
+| No partial loads | 0 | Single dispatch at 120. |
+| Fresh quote | 8 | Declines 80, accepts 120 and waits for purchased inputs. |
+| Supplier delay | 7 | Revised arrival at 18, stock usable at 20. |
+| Wrong grade | 0 | Assembly waits for Seal A. |
+| Quality hold | 1 | One held lot and a single finished slot block the test station. |
+| One-slot queue | 8 | Upstream blocking, transfer and recovery without duplicate shafts. |
+
+Playwright inspected the flow, orders, cash and lots views in each case and traced a source through final products. The first automation run targeted a hidden title instead of the save list. Scoped the selection to the library and reran. Go tests additionally cover a 10 → 4 + 6 split, custody across save/load, payment once per pickup, inclusive delivery and incompatible cell rejection. These are reproducible diagnostic plants. The empty shell still needs its construction and operations systems.

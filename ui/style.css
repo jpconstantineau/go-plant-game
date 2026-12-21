@@ -1,3 +1,17 @@
+article {
+  position: absolute;
+  left: 16px;
+  top: 92px;
+  max-height: calc(100vh - 190px);
+  width: 320px;
+  overflow: auto;
+  white-space: pre-line;
+  background: var(--panel);
+  padding: 18px;
+  border-radius: 10px;
+  line-height: 1.6;
+  font-size: 14px;
+}
 :root {
   font:
     15px "Segoe UI",
@@ -180,4 +194,23 @@ canvas {
 nav {
   display: flex;
   gap: 4px;
+}
+article button,
+#jump button {
+  font-size: 13px;
+  padding: 6px 9px;
+  margin: 8px 3px 0 0;
+}
+article select {
+  margin-top: 12px;
+  max-width: 100%;
+}
+article strong {
+  margin-right: 6px;
+  display: inline-block;
+  margin-top: 9px;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
 }

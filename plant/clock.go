@@ -13,6 +13,9 @@ type Action struct {
 
 func (s *Session) snapshot() View {
 	v := s.view
+	if v.World.Line != nil {
+		v.World.Line = v.World.Line.clone()
+	}
 	v.World.Events = slices.Clone(v.World.Events)
 	v.World.People = slices.Clone(v.World.People)
 	return v
@@ -26,6 +29,21 @@ func (s *Session) Apply(a Action) (View, error) {
 		return View{}, errors.New("outdated action, refresh the plant")
 	}
 	switch a.Kind {
+	case "Advance":
+		if s.view.Speed != 0 || s.view.SaveError != "" || a.Value <= w.Time || a.Value > w.Time+7200 {
+			return View{}, errors.New("pause and choose a future time within two hours")
+		}
+		w.Revision++
+		w.decide()
+		for w.Time < a.Value {
+			w.step()
+			if w.Time-s.lastSave >= 900 {
+				if err := s.save(); err != nil {
+					return View{}, err
+				}
+			}
+		}
+		return s.snapshot(), nil
 	case "Speed":
 		if !slices.Contains([]int{0, 1, 10, 60}, a.Value) {
 			return View{}, errors.New("invalid speed")
@@ -93,10 +111,15 @@ func (w *World) step() {
 			w.Events.Schedule(Event{At: w.Time + delay, Phase: Availability})
 		}
 	})
-	w.schedule()
 	w.decide()
+	w.schedule()
 }
 func (w *World) decide() {
+	if w.Line != nil {
+		w.Line.sell(w.Time)
+		w.procure()
+		w.produce()
+	}
 	if w.PendingBreak != 0 {
 		w.BreakMinutes = w.PendingBreak
 		w.PendingBreak = 0
@@ -125,6 +148,19 @@ func (w *World) schedule() {
 		} else if phase >= 72 {
 			duty = "Review schedule"
 		}
+		if w.Line != nil && i > 0 && duty != "Break" && duty != "Off shift" {
+			if i <= 4 {
+				c := w.Line.Cells[i-1]
+				duty = "Await work"
+				if c.Active != 0 {
+					duty = "Run " + c.Name
+				} else if c.Reason != "" {
+					duty = c.Reason
+				}
+			} else {
+				duty = []string{"Review supply", "Check deliveries", "Review orders"}[i-5]
+			}
+		}
 		if duty != p.Duty {
 			p.Duty = duty
 			p.Changes++
@@ -135,6 +171,15 @@ func (w *World) schedule() {
 		}
 		p.X = 4 + i%25*4
 		p.Z = 4 + i/25*3
+		if w.Line != nil && i > 0 {
+			p.X = 7 + (i-1)*6
+			p.Z = 11
+			if i > 4 {
+				p.X = 4 + (i-5)*3
+				p.Z = 15
+			}
+			continue
+		}
 		if w.Mode == "Hall" {
 			p.X = 3 + i%8*14
 			p.Z = 3 + i/8

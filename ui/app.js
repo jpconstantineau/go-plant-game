@@ -31,6 +31,7 @@ function pick(label, person) {
     paint(view);
   }
 }
+import { report } from "./report.js";
 function paint(v) {
   view = v;
   $("#save").textContent = v.SaveError ? "Retry save" : "Save";
@@ -56,6 +57,15 @@ function paint(v) {
   document
     .querySelectorAll("nav button")
     .forEach((b) => b.classList.toggle("active", b.id === "speed" + v.Speed));
+  $("#cash").textContent = (w.Cash / 100).toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+  });
+  report($("#line"), w);
+  scene?.indicators(w.Line);
+  $("#jump").hidden = !w.Line;
+  for (const b of document.querySelectorAll("#jump button"))
+    b.disabled = !!v.Speed || w.Time >= Number(b.textContent) * 60;
   scene?.update(w.People, selected);
 }
 async function act(Kind, Value) {
@@ -64,6 +74,8 @@ async function act(Kind, Value) {
   const v = await call("Apply", { ID, Revision, Kind, Value });
   if (generation === token) paint(v);
 }
+for (const minute of [1, 10, 30, 60, 80, 90, 120])
+  button("#jump", minute, () => act("Advance", minute * 60)).id = "to" + minute;
 for (const k of [0, 1, 10, 60])
   button("nav", k ? k + "×" : "Ⅱ", () => act("Speed", k)).id = "speed" + k;
 $("#breaks").onchange = guard((e) => act("Break", Number(e.target.value)));

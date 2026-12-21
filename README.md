@@ -27,3 +27,6 @@ npm run playtest
 Playtests open a separate Windows app with a temporary save folder and WebView2 profile. The playtest build enables a local automation port for the run. The standard build omits it. Screenshots are saved under `test-results`. See [playtest notes](PLAYTESTS.md) for coverage and limits.
 
 Meshes are original procedural geometry. Three.js supplies rendering and OrbitControls under the MIT license.
+## Pump line trials
+
+Choose **Missed truck · Original line** and run to minute 80. Inspect the assembly and test stations, switch to Cash, then advance to 120. Compare with faster cutting, faster grinding and paced release. The Lots tab shows direct sources, ancestors and affected outputs. Fresh quotes wait for a supplier delivery. The inherited contract starts with prepaid parts.

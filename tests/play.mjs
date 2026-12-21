@@ -179,6 +179,54 @@ try {
   await click("#leave");
   await p.waitForSelector("#library");
   console.log("PASS full hall resume and headless comparison");
+  const advance = async (n) => {
+    await click("#to" + n);
+    await p.waitForFunction(
+      (i) => document.querySelector("#to" + i).disabled,
+      n,
+    );
+  };
+  for (const [mode, n] of Object.entries({
+    Truck: 10,
+    FastSaw: 10,
+    Paced: 10,
+    FastGrinder: 12,
+    Whole: 0,
+    Quote: 8,
+    Delayed: 7,
+    Grade: 0,
+    Hold: 1,
+    Tight: 8,
+  })) {
+    await create("Line " + mode, mode);
+    await advance(10);
+    await p.locator("#line button").getByText("Orders").click();
+    if (mode === "Delayed") assert.match(await p.innerText("#line"), /Delay/);
+    if (mode === "Quote") assert.match(await p.innerText("#line"), /declined/);
+    await advance(30);
+    await p.locator("#line button").getByText("Flow").click();
+    await advance(80);
+    console.log(mode, await p.innerText("#line h2"));
+    assert.equal(await p.innerText("#line h2"), n + " / 12 delivered");
+    if (mode === "Truck") {
+      assert.equal(await p.innerText("#cash"), "$3,852.00");
+      await shot("missed");
+      await click("#leave");
+      await p.locator("#list").getByText("Line Truck", { exact: true }).click();
+      await p.waitForSelector("#title");
+    }
+    await advance(120);
+    await p.locator("#line button").getByText("Cash").click();
+    if (!["Hold", "Grade"].includes(mode))
+      assert.match(await p.innerText("#line"), /4,052/);
+    await p.locator("#line button").getByText("Lots").click();
+    await p.selectOption("#line select", "1");
+    if (mode === "Truck")
+      assert.match(await p.innerText("#line"), /Affected outputs · #/);
+    await click("#leave");
+    await p.waitForSelector("#library");
+  }
+  console.log("PASS ten line variants");
   await p.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });

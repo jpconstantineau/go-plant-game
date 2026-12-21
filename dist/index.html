@@ -24,6 +24,16 @@
         ><select id="site">
           <option value="Shell">Empty hall</option>
           <option value="Bay">Machining bay</option>
+          <option value="Hold">Pump line · Quality hold</option>
+          <option value="Truck">Missed truck · Original line</option>
+          <option value="Paced">Missed truck · Paced release</option>
+          <option value="FastSaw">Missed truck · Faster saw</option>
+          <option value="FastGrinder">Missed truck · Faster grinder</option>
+          <option value="Whole">Missed truck · No partial loads</option>
+          <option value="Grade">Pump line · Wrong seal grade</option>
+          <option value="Tight">Pump line · One-slot queues</option>
+          <option value="Delayed">Pump line · Late supplier</option>
+          <option value="Quote">Pump line · Fresh quotes</option>
           <option value="Hall">Shift trial · 500 people</option>
         </select>
         <button class="primary">Found plant &nbsp; →</button>
@@ -39,11 +49,13 @@
         <nav></nav>
         <button id="save">Save</button><button id="export">Save copy</button>
       </header>
+      <article hidden id="line"></article>
       <aside>
         <small id="mode"></small>
         <h2 id="person"></h2>
         <div id="duty"></div>
         <select aria-label="Follow worker" id="follow" hidden></select>
+        <div id="jump" hidden><h3>Run to minute</h3></div>
         <div id="tools">
           <h3>Shift break · noon</h3>
           <select id="breaks">

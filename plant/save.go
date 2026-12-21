@@ -23,6 +23,7 @@ type Person struct {
 	History               uint64 `json:",string"`
 }
 type World struct {
+	Line                                       *Line
 	ID, Name, Mode                             string
 	Time, Revision, BreakMinutes, PendingBreak int
 	Cash                                       int64 // cents
@@ -111,7 +112,7 @@ func (s *Session) Create(name, mode string) (View, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	name = strings.TrimSpace(name)
-	if s.db != nil || name == "" || len([]rune(name)) > 40 || (mode != "Shell" && mode != "Bay" && mode != "Hall") {
+	if s.db != nil || name == "" || len([]rune(name)) > 40 || (mode != "Shell" && mode != "Bay" && mode != "Hall" && !lineMode(mode)) {
 		return View{}, errors.New("close the current plant or check name and site")
 	}
 	id := uuid.NewString()
@@ -130,6 +131,9 @@ func (s *Session) Create(name, mode string) (View, error) {
 		for id := 2; id <= 500; id++ {
 			s.view.World.People = append(s.view.World.People, Person{ID: id, Name: fmt.Sprintf("Operator %03d", id), Role: "Operator"})
 		}
+	}
+	if lineMode(mode) {
+		s.view.World.commission()
 	}
 	s.lastSave = 0
 	s.view.World.Events.Schedule(Event{At: 28800, Phase: Availability})
@@ -161,6 +165,9 @@ func (s *Session) save() error {
 	return nil
 }
 func (s *Session) commit() error {
+	if err := s.view.World.Validate(); err != nil {
+		return err
+	}
 	data, err := json.Marshal(s.view.World)
 	if err != nil {
 		return err
@@ -261,7 +268,7 @@ func (s *Session) load(id string, recoverOlder bool) (View, error) {
 			return View{}, err
 		}
 		hash := sha256.Sum256(b)
-		if !bytes.Equal(hash[:], digest) || json.Unmarshal(b, &w) != nil || w.ID != id || len(w.People) < 1 || w.Time < 0 || len(w.People) > 500 {
+		if !bytes.Equal(hash[:], digest) || json.Unmarshal(b, &w) != nil || w.ID != id || w.Validate() != nil {
 			continue
 		}
 		if i > 0 && !recoverOlder {

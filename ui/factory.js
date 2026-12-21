@@ -94,11 +94,12 @@ export function factory(host, pick) {
       [yellow, 0x358cc1, teal, steel][i],
       "Service cabinet",
     );
-  for (let i = 0; i < 3; i++) {
+  const lamps = [];
+  for (let i = 0; i < 4; i++) {
     const g = new T.Group();
     bay.add(g);
     g.position.set(7 + i * 6, 0, 9);
-    const name = ["CNC lathe", "Surface grinder", "Inspection cell"][i];
+    const name = ["Saw", "Surface grinder", "Assembly", "Inspection cell"][i];
     const b = (...a) => box(g, ...a, name);
     b(0, 0.19, 0, 4.3, 0.38, 2.6, black);
     b(0, 1.4, 0, 4.15, 2.1, 2.48, light);
@@ -119,7 +120,7 @@ export function factory(host, pick) {
         j === 0 ? 0xe34826 : light,
       );
     b(1.65, 2.65, 0.8, 0.08, 0.5, 0.08, black);
-    b(1.65, 2.94, 0.8, 0.16, 0.22, 0.16, 0x6ad977);
+    lamps.push(b(1.65, 2.94, 0.8, 0.2, 0.26, 0.2, 0x6ad977));
     for (let j = 0; j < 6; j++)
       b(-1.5, 0.62 + j * 0.08, 1.35, 0.64, 0.03, 0.03, black);
     for (const side of [-1, 1]) {
@@ -217,6 +218,11 @@ export function factory(host, pick) {
     controls.target.set(13, 0, 8);
     cam.position.set(27, 16, 28);
     cam.zoom = 1;
+    if (!["Hall", "Shell", "Bay"].includes(mode)) {
+      controls.target.set(16, 0, 9);
+      cam.position.set(30, 16, 29);
+      cam.zoom = 0.65;
+    }
     if (mode === "Hall") {
       controls.target.set(58, 0, 34);
       cam.position.set(72, 28, 58);
@@ -274,6 +280,14 @@ export function factory(host, pick) {
     plan,
     home,
     update,
+    indicators(line) {
+      lamps.forEach((lamp, i) => {
+        const cell = line?.Cells[i];
+        lamp.material = mat(
+          cell?.BlockedLot ? 0xe33518 : cell?.Active ? 0x4ee533 : 0xffba16,
+        );
+      });
+    },
     follow() {
       following = true;
       cam.zoom = 1;
@@ -285,7 +299,7 @@ export function factory(host, pick) {
     load(site) {
       mode = site;
       walls.visible = true;
-      bay.visible = mode === "Bay";
+      bay.visible = !["Hall", "Shell"].includes(mode);
       update([], 0);
       home();
     },
