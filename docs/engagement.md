@@ -1,6 +1,8 @@
 # Plant Floor · The next order
 
-**Design revision · 21 December 2026**
+**Managed plant · 21 December 2026**
+
+The [autonomous workshop](workshop.md) now opens by default. This document describes the optional managed plant and scored rescue challenges. In the workshop the crew chooses products and handles repeat demand without prompting the player.
 
 [Video analysis](research/city-builder-engagement.md) · [Playtest proposal](research/player-motivation.md) · [Evidence](../PLAYTESTS.md)
 

@@ -8,6 +8,7 @@ import (
 )
 
 type Portfolio struct {
+	Retiring                                                                                                     []string
 	Vehicle, Staging, Driver, Balance, Technicians, ReworkMinutes, ExtraTrips, Retire, Retired, Attempts, Failed int
 	Wait                                                                                                         string
 	Estimate
@@ -115,6 +116,9 @@ func (w *World) selectProducts(text string) error {
 func (w *World) runPortfolio() {
 	s := w.Site
 	p := w.Portfolio
+	if w.Mode == "Workshop" && len(p.Retiring) > 0 && w.Time%60 == 0 {
+		w.discover()
+	}
 	if s.asset("Shipping") == nil || (s.Target < 8 && w.Market == nil) {
 		return
 	}
@@ -134,28 +138,53 @@ func (w *World) runPortfolio() {
 			}
 			continue
 		}
-		if len(w.People) == id && w.Time%10 == 0 && s.Target >= 8 && !w.OffShift && w.Cash-s.Reserved >= 2500 {
+		if len(w.People) == id && w.Time%10 == 0 && s.Target >= 8 && !w.OffShift {
+			if w.Mode == "Workshop" {
+				s.Credit.protect(w.Cash-s.Reserved, 2500, w.pay)
+			}
+			if w.Cash-s.Reserved < 2500 {
+				continue
+			}
 			w.People = append(w.People, Person{ID: id + 1, Name: fmt.Sprintf("Operator %02d", i+1), Role: tool, Duty: "Available", X: 1, Z: 9})
 			w.pay("Skilled recruitment", -2500)
 		}
 		if len(w.People) > id {
+			if w.Mode == "Workshop" && w.People[id].Role == "Workshop relief" {
+				w.People[id].Role = tool
+			}
+			if w.Mode == "Workshop" && (w.OffShift || w.onBreak(id)) {
+				continue
+			}
 			w.walk(&w.People[id], a.Port)
 		}
 	}
 	w.pallets()
+	if w.Mode == "Workshop" {
+		w.positionTechnician()
+	}
 	if w.Time%60 != 0 || m.Next > w.Time/60 {
 		return
 	}
 	t := w.Time / 60
 	m.Next = t + 1
-	if t >= p.NextOrder && s.Reserved == 0 && s.Quote == 0 && len(w.People) >= 10+len(p.Tools) && !w.OffShift {
+	ready := s.Reserved == 0 && s.Quote == 0
+	if w.Mode == "Workshop" {
+		ready = t%1440 <= 400
+	}
+	if t >= p.NextOrder && ready && len(w.People) >= 10+len(p.Tools) && !w.OffShift {
 		w.orders(t)
 		p.Round++
 		p.NextOrder = t + 180
+		if w.Mode == "Workshop" {
+			p.NextOrder = t + 90
+		}
 	}
 	p.Wait = ""
 	w.retire(t)
 	w.process(t)
+	if w.Mode == "Workshop" && len(p.Retiring) > 0 && !w.OffShift {
+		w.removeIdleTools()
+	}
 	s.Stored = 0
 	s.Bay = 0
 	for _, l := range m.Lots {
@@ -174,7 +203,17 @@ func (w *World) runPortfolio() {
 func (w *World) orders(t int) {
 	m := w.Market
 	first := len(m.Orders)
-	for _, offer := range w.outlook(t) {
+	offers := w.outlook(t)
+	// If the plant has no work and cannot prepay even one unit, the manager
+	// secures one confirmed job on emergency terms. Never fund expansion.
+	if w.Mode == "Workshop" && len(offers) > 0 &&
+		!slices.ContainsFunc(offers, func(o Offer) bool { return o.Qty > 0 }) &&
+		!slices.ContainsFunc(m.Jobs, func(j Job) bool { return j.Arrival == 0 || j.Arrival > t }) {
+		o := &offers[0]
+		o.Qty = 1
+		w.Site.Credit.protect(w.Cash-w.Site.Reserved, o.product.Recipe.Cost, w.pay)
+	}
+	for _, offer := range offers {
 		if offer.Qty == 0 {
 			continue
 		}

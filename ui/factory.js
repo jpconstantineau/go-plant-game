@@ -260,7 +260,14 @@ export function factory(host, pick) {
       }
       if (
         live &&
-        ["Raw", "Finished", "WIP", "Hold", "Annex store"].includes(a.Kind)
+        [
+          "Raw",
+          "Finished",
+          "WIP",
+          "Hold",
+          "Annex store",
+          "Dispatch rack",
+        ].includes(a.Kind)
       ) {
         for (const side of [-1, 1])
           box(site, x + side * 0.85, 1.15, z, 0.09, 2.3, 1.65, steel, name);
@@ -477,9 +484,15 @@ export function factory(host, pick) {
       cam.zoom = 0.65;
     }
     if (
-      ["Shell", "Resume", "Restart", "Scrap", "Defects", "Portfolio"].includes(
-        mode,
-      )
+      [
+        "Shell",
+        "Resume",
+        "Restart",
+        "Scrap",
+        "Defects",
+        "Portfolio",
+        "Workshop",
+      ].includes(mode)
     ) {
       controls.target.set(16, 0, 9);
       cam.position.set(25, 21, 29);
@@ -578,7 +591,10 @@ export function factory(host, pick) {
       const b = badges[i],
         asset = sites.find((a) => a.Kind === k && a.State === "Live");
       if (!b || (w.Site && !asset)) return;
-      const c = w.Line?.Cells[i] || ops.get(k);
+      const c = asset?.RepairLeft
+        ? { Reason: "Repair · " + asset.RepairLeft + " min" }
+        : w.Line?.Cells[i] || ops.get(k);
+      b.classList.toggle("fault", !!asset?.RepairLeft);
       const head = heads.get(k);
       if (head) head.userData.busy = !!c?.Active && !c?.Reason;
       if (!w.Line && !w.Portfolio && !c) return;
@@ -597,7 +613,13 @@ export function factory(host, pick) {
       b.short =
         k +
         " · " +
-        (c?.Reason || (c?.Active ? "Run" : "Free")) +
+        (c?.Reason ||
+          (c?.Active ? "Run" : "Free") +
+            (asset?.Wear >= asset?.ServiceAt * 0.8 &&
+            asset?.ServiceAt > 0 &&
+            !asset.RepairLeft
+              ? " · worn"
+              : "")) +
         (k === "Test" ? " · " + ready + " ready" : "");
       b.full =
         b.short +
@@ -715,6 +737,7 @@ export function factory(host, pick) {
         "Defects",
         "Works",
         "Portfolio",
+        "Workshop",
       ].includes(mode);
       update([], 0);
       home();

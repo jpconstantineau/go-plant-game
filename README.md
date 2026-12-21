@@ -2,9 +2,15 @@
 
 Windows 11 manufacturing simulation in Go, Wails v3, SQLite and Three.js. Work is in progress on the [milestones](https://github.com/jpconstantineau/go-plant-game/milestones).
 
-## First shift
+## Open workshop
 
-Choose **Choose products · Empty hall**. Try the pumps family with a compact drive. Use **Plan selected lines**, choose a crew with relief, then approve and run to minutes 60 and 150. Select **Production** to see the orders and cash. Compare that plant with **Missed truck · Original line** at minute 80 to investigate a late shipment.
+Found a plant and watch the first order take shape. The crew runs the factory even if you touch nothing. Spend on machines, choose a bay or let the installer find one. Inspect a worker, order or machine. Pause whenever you want to build, remove or look closer. There is no finish line.
+
+[Workshop design](docs/workshop.md) · [What we learned from SimCity](docs/research/city-builder-engagement.md) · [Building](evidence/workshop-build.png) · [First new orders](evidence/workshop-run.png)
+
+## Optional managed plant
+
+Choose **Choose products · Managed plant**. Try the pumps family with a compact drive. Use **Plan selected lines**, choose a crew with relief, then approve and run to minutes 60 and 150. Select **Production** to see the orders and cash. Compare that plant with **Missed truck · Original line** at minute 80 to investigate a late shipment.
 
 After approval, use **Next event** while paused to follow a job through dispatch and customer receipt. Set **Repeat orders** to **Grow** or **Volume** if you want larger orders. Try two pumps with one staging slot and watch the second pickup. In a rescue, **Finish shift** compares your result with the original policy over the same period.
 

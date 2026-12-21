@@ -252,8 +252,9 @@ func (w *World) work(t int) {
 	}
 	watts := 100
 	if w.Portfolio != nil {
-		watts = w.Site.Supply[0]
-		w.Site.Usage = [4]int{}
+		load := w.serviceLoad()
+		watts = w.Site.Supply[0] - load
+		w.Site.Usage = [4]int{load}
 	}
 	for _, j := range m.Jobs {
 		for i, op := range j.Operations {
@@ -319,6 +320,19 @@ func (w *World) work(t int) {
 			busy[step.Tool] = j.Recipe.Name
 		}
 	}
+	if w.Mode == "Workshop" && len(w.People) >= 10 && !w.OffShift {
+		w.People[3].Duty = "Review material costs"
+		w.People[4].Duty = "Survey demand"
+		w.People[5].Duty = "Watch shipping space"
+		for _, o := range m.Orders {
+			if o.AcceptedAt == t {
+				w.People[3].Duty = "Procure parts · " + o.Customer
+				w.People[4].Duty = "Book " + o.Customer
+			} else if o.Received < o.Qty {
+				w.People[5].Duty = "Track " + o.Customer
+			}
+		}
+	}
 	for i := range w.People {
 		p := &w.People[i]
 		if p.Role == "Stock auditor" || (w.Mode == "Holiday" && i == 7) || w.Portfolio != nil && i < 10 {
@@ -376,7 +390,7 @@ func (w *World) ship(t int) {
 		}
 		if credit > 0 {
 			w.bookCash("Dispatch "+o.Customer, credit)
-			if w.Mode == "Portfolio" && t+10 <= o.Due {
+			if (w.Mode == "Portfolio" || w.Mode == "Workshop") && t+10 <= o.Due {
 				w.paySetup(oi)
 			}
 		}

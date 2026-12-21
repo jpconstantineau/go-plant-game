@@ -94,6 +94,7 @@ $("#place").onclick = () =>
     z: 2 * Number($("#z").value),
   });
 function pick(label, person, point) {
+  if (view?.World.Mode === "Workshop" && workshop.place(point)) return;
   if (view?.World.Site && itemTool.value !== "Inspect" && point) {
     guard(() =>
       act(itemTool.value.startsWith("Move ") ? "Relocate" : "Place", turn, {
@@ -124,6 +125,8 @@ import { rescueUI } from "./challenge.js";
 import { guide } from "./guide.js";
 import { customers } from "./customers.js";
 const showCustomers = customers($, act, guard, () => scene);
+import { workshopUI } from "./workshop.js";
+const workshop = workshopUI($, act, guard, () => scene);
 const teach = guide($);
 const rescue = rescueUI($, act, guard);
 function paint(v) {
@@ -333,6 +336,7 @@ function paint(v) {
       w.Time >= Number(b.textContent) * 60 ||
       Number(b.textContent) * 60 > w.Time + 7200;
   }
+  workshop.paint(v, showLine);
   scene?.update(w.People, selected);
 }
 async function act(Kind, Value, fields = {}) {

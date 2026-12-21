@@ -447,3 +447,57 @@ nav {
   margin: 7px 0;
   color: #bdd4d5;
 }
+#shop,
+#life {
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.5;
+}
+#shopTool {
+  width: 100%;
+  margin: 8px 0;
+}
+#shopDescription,
+#buildingNote,
+#shopCause {
+  color: #b5cacf;
+  margin-bottom: 12px;
+}
+#shopAssets > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-block: 5px;
+}
+#shopAssets button {
+  padding: 6px 9px;
+  font-size: 13px;
+}
+#shopAssets button + button {
+  background: transparent;
+  color: #efae8e;
+}
+#shop button + button {
+  margin-left: 4px;
+}
+#shopCause,
+#shopOrders,
+#shopLog {
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
+#shopLog {
+  font-size: 13px;
+  color: #bbd5d2;
+  line-height: 1.75;
+}
+#life {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+  margin-bottom: 12px;
+}
+#signs span.fault {
+  color: #ffdfce;
+  background: #963f22;
+}

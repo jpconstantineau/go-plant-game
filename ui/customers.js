@@ -2,7 +2,7 @@ const money = (cents) => "$" + (cents / 100).toFixed(2);
 const units = (n) => n + (n === 1 ? " unit" : " units");
 
 // Focus an actual port or vehicle. A customer trip has no position in the hall.
-function stage(w, job) {
+export function stage(w, job) {
   const m = w.Market;
   if (!job) return ["Delivered"];
   if (job.Depart) return ["In transit · arrival min " + job.Arrival];
@@ -28,7 +28,9 @@ function stage(w, job) {
     !job.Released
       ? "Awaiting release"
       : op.Suspended
-        ? "Utility hold"
+        ? w.Site.Layout.find((a) => a.Kind === tool)?.RepairLeft
+          ? "Under repair"
+          : "Utility hold"
         : (op.End ? "Working · " : "Next · ") + tool,
     tool,
   );

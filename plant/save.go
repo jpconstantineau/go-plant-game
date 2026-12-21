@@ -25,6 +25,7 @@ type Person struct {
 	History               uint64 `json:",string"`
 }
 type World struct {
+	WorkshopSpeed                              int `json:",omitempty"`
 	AisleClosed                                bool
 	Attempt                                    *Attempt
 	Observation                                Observation
@@ -41,6 +42,7 @@ type World struct {
 	OffShift                                   bool
 }
 type View struct {
+	Machines  []MachineOffer
 	Outlook   []Offer
 	Report    Diagnosis
 	World     World
@@ -123,6 +125,9 @@ func (s *Session) Create(name, mode string) (View, error) {
 	defer s.mu.Unlock()
 	name = strings.TrimSpace(name)
 	var portfolio *Portfolio
+	if mode == "Workshop" {
+		portfolio = &Portfolio{Vehicle: 2, Staging: 2, Technicians: 1, RepeatPolicy: 2, Estimate: Estimate{Cash: 1209400, Tools: []string{"Assembly", "Test"}}, Selected: []string{"kit"}}
+	}
 	stress := mode == "Works"
 	if stress {
 		codes := []string{}
@@ -164,6 +169,11 @@ func (s *Session) Create(name, mode string) (View, error) {
 		s.view.World.Cash = portfolio.Cash
 		s.view.World.Site = newSite(portfolio.Cash)
 		s.view.World.Site.equip("Shell")
+		if mode == "Workshop" {
+			s.view.World.openWorkshop()
+			s.view.Speed = 60
+			s.view.World.WorkshopSpeed = 60
+		}
 	}
 	if siteMode(mode) {
 		s.view.World.Site = newSite(s.view.World.Cash)
@@ -366,6 +376,9 @@ func (s *Session) load(id string, recoverOlder bool) (View, error) {
 			w.Site = newSite(w.Cash)
 		}
 		s.view = View{World: w}
+		if w.Mode == "Workshop" && !recoverOlder {
+			s.view.Speed = w.WorkshopSpeed
+		}
 		return s.snapshot(), nil
 	}
 	return View{}, errors.New("no valid checkpoint")

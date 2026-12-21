@@ -16,6 +16,9 @@ type Action struct {
 func (s *Session) snapshot() View {
 	v := s.view
 	v.Report = v.World.Report()
+	if v.World.Mode == "Workshop" {
+		v.Machines = machinesForSale()
+	}
 	if v.World.Mode == "Portfolio" && v.World.Market != nil {
 		v.Outlook = v.World.outlook(v.World.Time / 60)
 	}
@@ -48,6 +51,9 @@ func (s *Session) Apply(a Action) (View, error) {
 	if s.db == nil || a.ID != w.ID || a.Revision != w.Revision {
 		return View{}, errors.New("outdated action, refresh the plant")
 	}
+	if w.Mode == "Workshop" && !slices.Contains([]string{"Build", "Demolish", "Speed", "Advance"}, a.Kind) {
+		return View{}, errors.New("the workshop crew runs operations")
+	}
 	if c := w.Attempt; c != nil {
 		if c.Scored && !c.Free {
 			return View{}, errors.New("recorded attempt · save a copy to continue")
@@ -57,6 +63,20 @@ func (s *Session) Apply(a Action) (View, error) {
 		}
 	}
 	switch a.Kind {
+	case "Demolish":
+		if w.Mode != "Workshop" {
+			return View{}, errors.New("requires a workshop")
+		}
+		if err := w.requestRemoval(a.Tool); err != nil {
+			return View{}, err
+		}
+	case "Build":
+		if w.Mode != "Workshop" {
+			return View{}, errors.New("requires a workshop")
+		}
+		if err := w.buildWorkshop(a); err != nil {
+			return View{}, err
+		}
 	case "Closure":
 		if w.Mode != "Works" {
 			return View{}, errors.New("no audit hall")
@@ -213,6 +233,9 @@ func (s *Session) Apply(a Action) (View, error) {
 			return View{}, errors.New("retry save before resuming")
 		}
 		s.view.Speed = a.Value
+		if w.Mode == "Workshop" {
+			w.WorkshopSpeed = a.Value
+		}
 	case "Break":
 		if a.Value != 15 && a.Value != 30 {
 			return View{}, errors.New("invalid break")
@@ -233,7 +256,14 @@ func (s *Session) Apply(a Action) (View, error) {
 	return s.snapshot(), nil
 }
 
-func Suspend(s *Session) { s.mu.Lock(); defer s.mu.Unlock(); s.view.Speed = 0; s.last = time.Time{} }
+func Suspend(s *Session) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.view.World.Mode != "Workshop" {
+		s.view.Speed = 0
+	}
+	s.last = time.Time{}
+}
 
 func Tick(s *Session, now time.Time) {
 	s.mu.Lock()
@@ -245,10 +275,17 @@ func Tick(s *Session, now time.Time) {
 	}
 	elapsed := now.Sub(last)
 	if elapsed > 2*time.Second || elapsed < 0 {
-		s.view.Speed = 0
+		if s.view.World.Mode != "Workshop" {
+			s.view.Speed = 0
+		}
 		return
 	}
-	s.remainder += elapsed * time.Duration(s.view.Speed)
+	advance := elapsed * time.Duration(s.view.Speed)
+	if w := &s.view.World; w.Mode == "Workshop" && w.OffShift && s.view.Speed == 60 {
+		// Compress idle nights, preserving each second, arrival and checkpoint.
+		advance = min(advance*60, time.Duration(86400-w.Time%86400)*time.Second)
+	}
+	s.remainder += advance
 	for s.remainder >= time.Second {
 		s.remainder -= time.Second
 		s.view.World.step()

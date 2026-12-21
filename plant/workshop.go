@@ -1,0 +1,239 @@
+package plant
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+)
+
+// The leased hall includes an assembly bench and test station.
+// The crew can sell basic kits even if no specialist machines are purchased.
+func (w *World) openWorkshop() {
+	s := w.Site
+	s.Target = 9
+	s.Crossing.Lanes = 2
+	if err := s.template(); err != nil {
+		panic(err)
+	}
+	s.Layout = slices.DeleteFunc(s.Layout, func(a Asset) bool { return a.Kind == "Saw" || a.Kind == "Grinder" })
+	for i := range s.Layout {
+		s.Layout[i].State = "Live"
+		s.Layout[i].Cost = 0
+	}
+	s.Quote = 0
+	s.Progress = "Leased hall · assembly and testing"
+	w.manage()
+}
+
+func (w *World) salesCatalog() []Product {
+	all := Library("").Catalog()
+	if w.Mode != "Workshop" {
+		return all
+	}
+	kit := Product{Recipe: Recipe{Code: "kit", Name: "Seal kit", Family: "Bench work", Revision: 1, Cost: 1400, Price: 4300, Parts: []string{"Seal", "Sleeve"}, Steps: []Step{
+		task("Assembly", "Fitted seal", 4, "Seal", "Sleeve"), task("Test", "Passed", 2, "Fitted seal"),
+	}}, Slots: 1, Lead: 4}
+	return append(all, kit)
+}
+
+// Workshop machines occupy paid, connected ports. The remaining hall is
+// leased infrastructure. Every specialist tool comes from the recipe catalog.
+type MachineOffer struct {
+	Tool string
+	Cost int64
+}
+
+func machinesForSale() []MachineOffer {
+	seen := map[string]bool{"Assembly": true, "Test": true}
+	var result []MachineOffer
+	for _, p := range Library("").Catalog() {
+		for _, op := range p.Recipe.Steps {
+			if seen[op.Tool] {
+				continue
+			}
+			seen[op.Tool] = true
+			cost := prices[op.Tool]
+			if cost == 0 {
+				cost = 500 + int64(op.Minutes)*50
+			}
+			result = append(result, MachineOffer{op.Tool, cost * 100})
+		}
+	}
+	return append(result, MachineOffer{"Dispatch rack", 45000}, MachineOffer{"Maintenance bay", 95000})
+}
+
+func (w *World) buildWorkshop(a Action) error {
+	s := w.Site
+	if s.Expanding {
+		return errors.New("east hall under construction")
+	}
+	draft := s.clone()
+	switch a.Tool {
+	case "East hall":
+		if err := draft.expand(); err != nil {
+			return err
+		}
+	default:
+		var cost int64
+		for _, offer := range machinesForSale() {
+			if a.Tool == offer.Tool {
+				cost = offer.Cost
+			}
+		}
+		if cost == 0 {
+			return errors.New("unknown machine")
+		}
+		for _, b := range s.Layout {
+			if b.Kind == a.Tool {
+				return errors.New("machine already on site")
+			}
+		}
+		width := 1
+		if slices.Contains(equipment[:], a.Tool) {
+			width = 2
+		}
+		for _, cell := range s.Layout {
+			if cell.Kind != "Aisle" || cell.State != "Live" || cell.X+width > s.width() {
+				continue
+			}
+			point := Point{cell.X, cell.Z - 1}
+			if (a.X != 0 || a.Z != 0) && point != (Point{a.X, a.Z}) {
+				continue
+			}
+			if len(s.path("Services", gate, cell.Point, true)) == 0 || len(s.path("Aisle", gate, cell.Point, true)) == 0 {
+				continue
+			}
+			vacant := true
+			for _, b := range s.Layout {
+				for i := 0; i < width; i++ {
+					if b.contains(Point{point.X + i, point.Z}) {
+						vacant = false
+					}
+				}
+			}
+			if !vacant {
+				continue
+			}
+			draft.Layout = append(draft.Layout, Asset{Kind: a.Tool, Point: point, State: "Draft", Port: cell.Point, Width: width, Depth: 1, Cost: cost})
+			draft.Quote += cost
+			break
+		}
+		if draft.Quote == s.Quote {
+			return errors.New("choose a free bay along the powered aisle or extend the hall")
+		}
+	}
+	if draft.Quote+100000 > w.Cash {
+		return errors.New("purchase would use the crew’s $1,000 operating reserve")
+	}
+	draft.Reserved = draft.Quote
+	draft.Approved = true
+	draft.Progress = "Installer scheduled · " + a.Tool
+	*s = *draft
+	return nil
+}
+
+// Discovery happens on commissioning. The sales desk can only offer complete
+// routes and never asks the player to choose the product or its volume.
+func (w *World) discover() {
+	p := w.Portfolio
+	var products []string
+	for _, product := range Library("").Catalog() {
+		possible := true
+		for _, op := range product.Recipe.Steps {
+			if w.Site.asset(op.Tool) == nil || slices.Contains(p.Retiring, op.Tool) {
+				possible = false
+				break
+			}
+		}
+		if possible {
+			products = append(products, product.Recipe.Code)
+		}
+	}
+	if len(products) == 0 {
+		products = []string{"kit"}
+	}
+	if !slices.Equal(p.Selected, products) { // React to a changed floor once.
+		p.Selected = products
+		p.NextOrder = w.Time/60 + 1
+		w.Site.Status = fmt.Sprintf("Crew found %d products for this floor", len(products))
+	}
+}
+
+func (w *World) requestRemoval(tool string) error {
+	p := w.Portfolio
+	if !(slices.Contains(p.Tools, tool) || (tool == "Dispatch rack" || tool == "Maintenance bay") && w.Site.asset(tool) != nil) || tool == "Assembly" || tool == "Test" || slices.Contains(p.Retiring, tool) {
+		return errors.New("choose a commissioned specialist machine")
+	}
+	p.Retiring = append(slices.Clone(p.Retiring), tool)
+	return nil
+}
+
+func (w *World) removeIdleTools() {
+	p, s := w.Portfolio, w.Site
+	for _, tool := range slices.Clone(p.Retiring) {
+		busy := false
+		for _, j := range w.Market.Jobs {
+			if j.Depart > 0 || j.Cancelled {
+				continue
+			}
+			if slices.ContainsFunc(j.Recipe.Steps, func(step Step) bool { return step.Tool == tool }) {
+				busy = true
+				break
+			}
+		}
+		if tool == "Dispatch rack" && slices.ContainsFunc(w.Market.Jobs, func(j Job) bool { return j.Loaded > 0 && j.Depart == 0 }) {
+			busy = true
+		}
+		if tool == "Maintenance bay" && w.repairTarget() != nil {
+			busy = true
+		}
+		if busy {
+			continue
+		}
+		a := s.asset(tool)
+		if tool == "Dispatch rack" {
+			p.Staging = 2
+		}
+		w.pay("Salvage "+tool, a.Cost/4)
+		s.Layout = slices.DeleteFunc(s.Layout, func(a Asset) bool { return a.Kind == tool })
+		p.Retiring = slices.DeleteFunc(slices.Clone(p.Retiring), func(k string) bool { return k == tool })
+		p.Tools = slices.DeleteFunc(slices.Clone(p.Tools), func(k string) bool { return k == tool })
+		delete(w.Market.Last, tool)
+		for i := 10; i < len(w.People); i++ {
+			op := &w.People[i]
+			op.Role = "Workshop relief"
+			if i-10 < len(p.Tools) {
+				op.Role = p.Tools[i-10]
+			}
+		}
+	}
+}
+
+// Rotate inquiries as the shop develops. An existing customer waits for
+// their previous delivery. The shipping crew takes at most two new accounts
+// per review, and gives different accounts the first chance next time.
+func (w *World) customerInquiries(all []Product, t int) []Product {
+	p, m := w.Portfolio, w.Market
+	var matching, offers []Product
+	pending := map[string]bool{}
+	for _, j := range m.Jobs {
+		if j.Order > 0 && (j.Arrival == 0 || j.Arrival > t) {
+			pending[j.Recipe.Code] = true
+		}
+	}
+	for _, product := range all {
+		if slices.Contains(p.Selected, product.Recipe.Code) {
+			matching = append(matching, product)
+		}
+	}
+	for i := range matching {
+		product := matching[(2*p.Round+i)%len(matching)]
+		if !pending[product.Recipe.Code] {
+			offers = append(offers, product)
+		}
+		if len(offers) == 2 {
+			break
+		}
+	}
+	return offers
+}

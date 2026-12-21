@@ -12,6 +12,8 @@
       $("#list").innerText.includes("No saves"),
   );
   $("#name").value = "Offline test";
+  $("#site").value = "Portfolio";
+  $("#site").dispatchEvent(new Event("change"));
   $("form").requestSubmit();
   await until(
     () => !$("#floor").hidden && $("#title").textContent === "Offline test",

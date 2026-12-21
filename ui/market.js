@@ -94,7 +94,7 @@ export function marketReport(panel, w) {
   );
   add(
     "div",
-    w.Mode === "Portfolio"
+    w.Mode === "Portfolio" || w.Mode === "Workshop"
       ? "Setup fees earned · " +
           money(80000 * m.Orders.filter((o) => o.SetupPaid).length) +
           " " +
@@ -205,7 +205,7 @@ export function marketReport(panel, w) {
         n.Locked +
         " locked",
     );
-  for (const o of m.Orders) {
+  for (const o of w.Mode === "Workshop" ? [...m.Orders].reverse() : m.Orders) {
     add(
       "h3",
       o.Customer +

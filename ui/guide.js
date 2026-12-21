@@ -26,7 +26,7 @@ export function guide($) {
   };
   let last;
   return (w) => {
-    toggle.hidden = !w.Site && !w.Line;
+    toggle.hidden = w.Mode === "Workshop" || (!w.Site && !w.Line);
     if (last !== w.ID) {
       last = w.ID;
       shown = localStorage.hideLesson !== "true";

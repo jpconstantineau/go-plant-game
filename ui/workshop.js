@@ -1,0 +1,240 @@
+import { stage } from "./customers.js";
+const money = (cents) => "$" + (cents / 100).toLocaleString("en-US");
+const use = {
+  Saw: "Cuts blanks and rails.",
+  Grinder: "Finishes cut or turned shafts.",
+  Lathe: "Turns metal blanks.",
+  "Gear cutter": "Shapes gear blanks.",
+  Shear: "Cuts sheets and frames.",
+  Bender: "Forms sheet and frame parts.",
+  Coater: "Paints formed parts.",
+  "Panel saw": "Cuts furniture panels.",
+  "Edge bander": "Seals panel edges.",
+  Drill: "Bores finished panels.",
+  Press: "Forms enclosures and fan guards.",
+  "Electrical test": "Checks wiring.",
+  Packer: "Protects finished goods for transit.",
+  Balancer: "Balances rotors.",
+  Mill: "Machines mounting parts.",
+  Wiring: "Fits control harnesses.",
+  Calibration: "Calibrates assembled equipment.",
+  Roller: "Forms wheel rims.",
+  Truing: "Aligns spoked wheels.",
+  "Rail punch": "Punches rails.",
+  "Dispatch rack": "Six more spaces for loads waiting on trucks.",
+  "Maintenance bay": "Faster repairs. Running the bay uses 20 kW.",
+};
+export function workshopUI($, act, guard, scene) {
+  const tools = $("#shopTool"),
+    buy = $("#buyMachine"),
+    pick = $("#placeMachine");
+  let placing = false,
+    last,
+    point,
+    layout;
+  const mark = (b) => {
+    placing = b;
+    pick.classList.toggle("active", b);
+    pick.textContent = b ? "Cancel" : "Pick bay";
+  };
+  tools.onchange = () => {
+    mark(false);
+    $("#shopDescription").textContent =
+      use[tools.value] || "Specialist work cell.";
+  };
+  buy.onclick = guard(async () => {
+    mark(false);
+    await act("Build", 0, { Tool: tools.value });
+  });
+  pick.onclick = () => mark(!placing);
+  $("#extendShop").onclick = guard(() =>
+    act("Build", 0, { Tool: "East hall" }),
+  );
+  $("#shopLocate").onclick = () => {
+    if (point) scene()?.locate(2 * point.X + 1, 2 * point.Z + 1);
+  };
+  function place(hit) {
+    if (!placing || !hit) return false;
+    mark(false);
+    guard(() =>
+      act("Build", 0, { Tool: tools.value, X: Math.floor(hit.x / 2), Z: 3 }),
+    )();
+    return true;
+  }
+  function paint(v, showLine) {
+    const w = v.World,
+      p = w.Portfolio,
+      m = w.Market,
+      s = w.Site,
+      active = w.Mode === "Workshop";
+    $("#shop").hidden = !active || showLine;
+    $("#life").hidden = !active;
+    $("#rule").hidden = active;
+    if (!active) {
+      last = null;
+      return;
+    }
+    for (const selector of [
+      "#staff",
+      "#build",
+      "#marketPolicy",
+      "#jump",
+      "#tools",
+    ])
+      $(selector).hidden = true;
+    if (last !== w.ID) {
+      last = w.ID;
+      layout = "";
+    }
+    const assets = s.Layout.filter(
+      (a) => a.Cost > 0 && v.Machines.some((x) => x.Tool === a.Kind),
+    );
+    const draining = p.Retiring || [];
+    const sig =
+      assets.map((a) => a.Kind + a.State).join(",") + ":" + draining.join(",");
+    if (layout !== sig) {
+      layout = sig;
+      const selected = tools.value;
+      tools.replaceChildren(
+        ...v.Machines.filter((o) => !assets.some((a) => a.Kind === o.Tool)).map(
+          (o) => new Option(o.Tool + " · " + money(o.Cost), o.Tool),
+        ),
+      );
+      if ([...tools.options].some((o) => o.value === selected))
+        tools.value = selected;
+      tools.onchange();
+      const list = $("#shopAssets");
+      list.replaceChildren();
+      for (const a of assets) {
+        const row = document.createElement("div"),
+          link = document.createElement("button");
+        link.textContent = a.Kind;
+        link.onclick = () => scene()?.locate(2 * a.X + 1, 2 * a.Z + 1);
+        row.append(link);
+        if (a.State !== "Live" || draining.includes(a.Kind))
+          row.append(
+            a.State === "Live"
+              ? "Draining"
+              : a.State === "Draft"
+                ? "Queued"
+                : a.State,
+          );
+        else {
+          const remove = document.createElement("button");
+          remove.textContent = "Remove";
+          remove.title =
+            "Finish current orders and salvage " +
+            money(Math.floor(a.Cost / 4));
+          remove.setAttribute("aria-label", "Remove " + a.Kind);
+          remove.onclick = guard(() => act("Demolish", 0, { Tool: a.Kind }));
+          row.append(remove);
+        }
+        list.append(row);
+      }
+    }
+    buy.disabled = pick.disabled = s.Expanding || !tools.value;
+    $("#extendShop").hidden = s.Extended || s.Expanding;
+    $("#extendShop").disabled = !!s.Quote;
+    $("#buildingNote").textContent = placing
+      ? "Click a column along the powered aisle."
+      : s.Quote
+        ? s.Progress + " · " + money(s.Quote) + " reserved"
+        : "Buy & fit lets the crew choose an open bay.";
+    const t = Math.floor(w.Time / 60),
+      open = m.Orders.findIndex((o) => o.Received < o.Qty);
+    const jobs = m.Jobs.filter((j) => !j.Depart);
+    const stall = s.Layout.find((a) => a.RepairLeft > 0);
+    const worn = s.Layout.find(
+      (a) => a.ServiceAt && a.Wear >= a.ServiceAt * 0.8,
+    );
+    const staged = jobs.reduce((n, j) => n + (j.Loaded ? j.Slots : 0), 0);
+    const processing =
+      jobs.find((j) => j.Operations.some((op) => op.End > t && !op.Output)) ||
+      jobs.find((j) => !j.Loaded);
+    const current = processing
+        ? processing.Order - 1
+        : open < 0
+          ? m.Orders.length - 1
+          : open,
+      order = m.Orders[current];
+    const job =
+      processing ||
+      m.Jobs.find(
+        (j) => j.Order === current + 1 && (!j.Arrival || j.Arrival > t),
+      );
+    const [status, at] = stage(w, job);
+    const activity = s.Ledger.filter((e) =>
+      /^(Install |Salvage |Prepay |Dispatch |Repair parts)/.test(e.Reason),
+    )
+      .slice(-4)
+      .reverse();
+    $("#shopNews").textContent = w.OffShift
+      ? "Between shifts"
+      : stall
+        ? stall.Kind + " down"
+        : p.Wait ||
+          m.Backlog ||
+          (order
+            ? open < 0
+              ? "Delivery complete"
+              : "On the floor"
+            : "The crew is arriving");
+    $("#shopCause").textContent = w.OffShift
+      ? "The morning crew returns at 08:00. Nights run faster at 60×."
+      : stall
+        ? "Lee · " + w.People[2].Duty + " · " + stall.RepairLeft + " min left"
+        : worn
+          ? worn.Kind + " is showing wear."
+          : s.Status || s.Staffing;
+    const others = m.Orders.filter(
+      (o, i) => i !== current && o.Received < o.Qty,
+    );
+    if (others.length)
+      $("#shopCause").textContent +=
+        "\nAlso open · " + others.map((o) => o.Customer).join(", ");
+    if (s.Credit.Principal)
+      $("#shopCause").textContent +=
+        "\nDebt " +
+        money(s.Credit.Principal) +
+        " · fees " +
+        money(s.Credit.Fees);
+    $("#shopOrders").textContent =
+      (order
+        ? order.Customer +
+          " · " +
+          order.Received +
+          "/" +
+          order.Qty +
+          " received\n" +
+          status +
+          (order.Missed ? " · overdue" : "")
+        : "Assembly and test benches are ready.") +
+      "\n" +
+      staged +
+      "/" +
+      p.Staging +
+      " shipping spaces · " +
+      s.Usage[0] +
+      "/" +
+      s.Supply[0] +
+      " kW";
+    point = stall?.Port || at;
+    $("#shopLocate").hidden = !point;
+    $("#shopLog").textContent =
+      activity
+        .map(
+          (e) =>
+            "D" +
+            (Math.floor(e.At / 86400) + 1) +
+            " " +
+            new Date((28800 + e.At) * 1000).toISOString().slice(11, 16) +
+            "  " +
+            e.Reason +
+            " " +
+            (e.Cents > 0 ? "+" : "−") +
+            money(Math.abs(e.Cents)),
+        )
+        .join("\n") || "Elena is bringing in the first crew.";
+  }
+  return { place, paint };
+}

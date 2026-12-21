@@ -205,7 +205,20 @@ func (w *World) manage() {
 	for len(site.Hires) > 0 && site.Hires[0].Due <= w.Time {
 		h := site.Hires[0]
 		site.Hires = site.Hires[1:]
-		w.People = append(w.People, Person{ID: len(w.People) + 1, Name: names[slices.Index(roles, h.Role)], Role: h.Role, X: 1, Z: 9, Duty: "Available"})
+		role := h.Role
+		if w.Mode == "Workshop" {
+			switch role {
+			case "Saw operator":
+				role = "Technician"
+			case "Grinder operator":
+				role = "Buyer"
+			case "Assembler":
+				role = "Sales"
+			case "Inspector":
+				role = "Planner"
+			}
+		}
+		w.People = append(w.People, Person{ID: len(w.People) + 1, Name: names[slices.Index(roles, h.Role)], Role: role, X: 1, Z: 9, Duty: "Available"})
 	}
 	site.Staffing = "Staff target met"
 	if site.Target == 0 {
@@ -291,6 +304,14 @@ func (w *World) install() {
 				return
 			}
 			a.State = "Live"
+			if w.Mode == "Workshop" && (a.Kind == "Dispatch rack" || a.Kind == "Maintenance bay") {
+				if a.Kind == "Dispatch rack" {
+					w.Portfolio.Staging = 8
+				}
+			} else if w.Mode == "Workshop" && a.zone() && a.Kind != "Feeder" && a.Kind != "Annex store" {
+				w.Portfolio.Tools = append(slices.Clone(w.Portfolio.Tools), a.Kind)
+				w.discover()
+			}
 			w.pay("Install "+a.Kind, -a.Cost)
 			if p := w.Portfolio; p != nil && p.Grant > 0 {
 				grant := min(p.Grant, a.Cost)

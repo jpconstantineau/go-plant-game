@@ -46,7 +46,11 @@ func (w *World) outlook(t int) []Offer {
 	}
 	cash := max(int64(0), w.Cash-w.Site.Reserved)
 	var offers []Offer
-	for _, product := range Library("").Catalog() {
+	catalog := w.salesCatalog()
+	if w.Mode == "Workshop" {
+		catalog = w.customerInquiries(catalog, t)
+	}
+	for _, product := range catalog {
 		r := product.Recipe
 		if !slices.Contains(p.Selected, r.Code) {
 			continue

@@ -4,6 +4,26 @@ A player should be able to leave with a plan of their own. In the revised pump p
 
 [Play the revised design](../engagement.md) · [Player motivation and study design](player-motivation.md) · [Windows evidence](../../PLAYTESTS.md)
 
+## Second reading · Why SimCity in particular?
+
+The first revision put a consequential choice in an order-limit menu. On reviewing the SimCity passages again, the stronger idea is **indirect control**. A player who has spent five minutes watching should still see the plant do something surprising. [Open workshop](../workshop.md) is now the default. The earlier controls remain available in the managed plant.
+
+| Passage | Appeal | Factory equivalent |
+|---|---|---|
+| [2:34–4:43](https://www.youtube.com/watch?v=bDIZCEOTh_c&t=154s) | Players prepare a place. The inhabitants decide what appears there. The delay between cause and effect makes it feel alive. | The installer commissions equipment. The crew finds compatible work, orders stock and begins production. No product picker intervenes. |
+| [6:32–7:00](https://www.youtube.com/watch?v=bDIZCEOTh_c&t=392s) | One system supports many self-invented games. | Leave a small shop humming or build a large factory. Neither triggers an ending. |
+| [11:33–12:00](https://www.youtube.com/watch?v=bDIZCEOTh_c&t=693s) | Surprise feels earned when you can trace it to your choice under constraints. | Bays, cash and electrical capacity give spending decisions consequences. |
+| [19:36–22:22](https://www.youtube.com/watch?v=bDIZCEOTh_c&t=1176s) | Demolition teaches fragility. Later the accumulated record of choices gives a place personal meaning. | Remove a grinder and watch sales stop taking pump work while crews complete existing orders. Use an independent save to experiment. |
+| [25:20–26:05](https://www.youtube.com/watch?v=bDIZCEOTh_c&t=1520s) and [27:29–28:39](https://www.youtube.com/watch?v=bDIZCEOTh_c&t=1649s) | Players form theories. A wider road can attract enough activity to bring congestion back. | Extra staging space clears a dispatch queue. Better service earns larger orders. The increased workload wears out the shared tester. |
+| [30:05–30:57](https://www.youtube.com/watch?v=bDIZCEOTh_c&t=1805s) | Players can mistake coincidence for causation. Give them a way to check. | A repair marker corresponds to an interrupted job. Check the worker, ledger and order to test an explanation. |
+| [37:20–41:17](https://www.youtube.com/watch?v=bDIZCEOTh_c&t=2240s) | Each improvement creates another problem. Different time scales keep several experiments alive together. | Seconds to see installation, minutes to see the truck, shifts to see repeated failures, costs and demand. |
+| [49:41–50:47](https://www.youtube.com/watch?v=bDIZCEOTh_c&t=2981s) and [1:08:45–1:09:30](https://www.youtube.com/watch?v=bDIZCEOTh_c&t=4125s) | Pride comes from authorship. One inhabitant can reveal how a place works. | Place a machine in a particular bay and follow the technician to see how location affects recovery. |
+| [1:18:51–1:19:26](https://www.youtube.com/watch?v=bDIZCEOTh_c&t=4731s) and [1:24:03–1:24:40](https://www.youtube.com/watch?v=bDIZCEOTh_c&t=7443s) | Players can question the model or pursue a personal goal within a formal scenario. | Compare two copies. Profit, queue and delivery figures are observations. Players decide which tradeoffs matter. |
+
+**A test of the analogy.** A maintenance bay reduced the shop's interrupted machine time from 28 to 7 minutes in a paired test. The bay draws power. The effect on production becomes apparent only when enough machines compete for the grid. A new question follows. Would the builder prefer more electrical capacity or a simpler floor?
+
+The transcript describes disasters and deliberate destruction. We chose use-driven deterioration as the first disruptive force. It develops from successful operation, gives the player warning and allows recovery. Externally imposed disasters are a separate design question.
+
 ## What the video suggests
 
 I reviewed the timestamped English auto-captions for chalkbound’s [Why City Builder Games Are So Addictive](https://www.youtube.com/watch?v=bDIZCEOTh_c), from the opening through the final captions at 1:27:04. Times below link to the argument in context. Automated captions can miss names and visual detail. The examples support design hypotheses. They do not establish how long people will play this particular game.

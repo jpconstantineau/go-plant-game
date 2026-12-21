@@ -172,3 +172,26 @@ Windows 11, WebView2, RTX 5060 Ti 16 GB. Automated runs in isolated saves. The [
 - At 1920 × 1080 the ordinary scene averaged 57.1 fps across 245 samples and the 500-worker scene averaged 57.5 fps across 247. Ordinary performance remains below 60. Verification on an 8 GB GPU and independent player observation remain open.
 - Tested Windows executable SHA-256 `4CA01592A5B9064F19FD2AD97EEF967BAD30FA1FA17FA4DB5E8469E3EFB1E212`
 - Tested local ZIP SHA-256 `5F5F07FB68DEBB113971840AB7918074DA438CFBBFF1F6BF5A8903320BDB6660`
+
+## Autonomous workshop · issues 79–81
+
+The [workshop design](docs/workshop.md) describes this default sandbox. These are automated runs on Windows. They demonstrate the rules and leave player enjoyment and discoverability open for observation.
+
+- The public clock advanced a new workshop without a single player command. Staff joined, seal kits were prepaid, assembled, tested and moved by real vehicles. Customers returned with larger orders. Running saves resumed at the same speed and time. A deliberate pause persisted. The accelerated night reached the next working day.
+- In separate layouts the crew discovered and delivered every catalog product within the first shift. A saw on its own did not create pump orders. A high-duty pump was still outstanding at minute 90 with two staging spaces. With the same production machines and a dispatch rack, it had arrived.
+- In the Windows UI, the first check looked only at the oldest outstanding kit. Pump orders had already arrived while that kit awaited dispatch. The revised panel follows work in progress and shows the other open orders. Verified [purchases during pause](evidence/workshop-build.png), [new pump orders](evidence/workshop-run.png), no operational prompts and saved removal while draining. A separate simulation confirmed salvage, continued service and reinstatement.
+- Paired single-shift runs measured 28 interrupted machine-minutes without a maintenance bay and 7 with one. The bay consumed 20 kW. An independent copy made during a breakdown produced the same condition, complete ledger and cash as the original after recovery.
+- A longer run bought a saw, grinder, dispatch rack and maintenance bay, expanded east and installed a press in bay 25. The manager ran operations through three days. The press alone could not start a new product family.
+
+| Day end | Units shipped to date | Late orders to date | Faults to date | Cash |
+|---|---:|---:|---:|---:|
+| 1 | 19 | 1 | 14 | $4,557.90 |
+| 2 | 39 | 2 | 32 | $4,955.18 |
+| 3 | 57 | 3 | 53 | $4,948.86 |
+
+This is a single reproducible run. The high frequency of interruptions is a tuning risk. Observe whether players can see the cause of a delay and test their own solution before another fault occurs.
+
+The full regression covered Go vet and tests, production build, 20 managed openings, mixed plant, 15 rescue runs, other existing scenarios, recovery and package install, replacement and removal. The additional three-day test ran separately. At 1080p on the RTX 5060 Ti 16 GB, the ordinary reference averaged 59.7 fps and the 500-worker reference averaged 59.9 fps. The ordinary target and exact 8 GB hardware check remain open.
+
+- Tested executable SHA-256 `7D1BB204C80F3607E031CCD52FD89AFB5F4BA4DE0828290150FFE601834D2E61`
+- Tested ZIP SHA-256 `F3B1C5C1B28213599BCF33AFCA02BC523DD267E73E559D52411B35C3C9863A75`

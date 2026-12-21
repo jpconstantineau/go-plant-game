@@ -22,7 +22,8 @@
         />
         <label for="site">Starting site</label
         ><select id="site">
-          <option value="Portfolio">Choose products · Empty hall</option>
+          <option value="Workshop">Open workshop · Build and observe</option>
+          <option value="Portfolio">Choose products · Managed plant</option>
           <optgroup label="Rescue challenges">
             <option value="Busy">The busy plant</option>
             <option value="Kits">The missing kit</option>
@@ -85,6 +86,18 @@
         <button id="insights">Shift report</button
         ><button id="save">Save</button><button id="export">Save copy</button>
       </header>
+      <article hidden id="shop">
+        <small>WORKSHOP · CONSTRUCTION</small>
+        <h2>Machine shop</h2>
+        <select id="shopTool" aria-label="Equipment for sale"></select>
+        <div id="shopDescription"></div>
+        <button id="buyMachine" class="primary">Buy &amp; fit</button>
+        <button id="placeMachine">Pick bay</button>
+        <p id="buildingNote"></p>
+        <button id="extendShop">East hall · $3,300</button>
+        <h3>On the floor</h3>
+        <div id="shopAssets"></div>
+      </article>
       <article hidden id="build">
         <small>Construction · 2 m grid</small>
         <h2 id="price"></h2>
@@ -213,6 +226,14 @@
       </article>
       <aside>
         <small id="mode"></small>
+        <section id="life" hidden>
+          <h2 id="shopNews"></h2>
+          <p id="shopCause"></p>
+          <div id="shopOrders"></div>
+          <button id="shopLocate">Find on floor</button>
+          <h3>Recent activity</h3>
+          <div id="shopLog"></div>
+        </section>
         <section id="lesson" hidden>
           <h3 id="lessonTitle"></h3>
           <div id="steps"></div>

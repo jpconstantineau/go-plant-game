@@ -52,6 +52,9 @@ func (w *World) forecasts(t int, quoted bool) []int {
 				sim.Time++
 				sim.OffShift = sim.Time%86400 >= 28800
 				sim.pallets()
+				if sim.Mode == "Workshop" {
+					sim.positionTechnician()
+				}
 			}
 		}
 		sim.Time = minute * 60
@@ -79,7 +82,10 @@ func (w *World) process(t int) {
 		w.cover()
 	}
 	if w.Portfolio != nil {
-		power, waste := w.Site.Supply[0], w.Site.Supply[3]
+		power, waste := w.Site.Supply[0]-w.serviceLoad(), w.Site.Supply[3]
+		if w.Mode == "Workshop" {
+			w.repairTools()
+		}
 		for i := range m.Jobs {
 			j := &m.Jobs[i]
 			for k := range j.Operations {
@@ -91,10 +97,16 @@ func (w *World) process(t int) {
 				if j.Recipe.Steps[k].Tool == "Coater" {
 					drain = 25
 				}
+				tool := j.Recipe.Steps[k].Tool
 				op.Suspended = power < 30 || waste < drain
+				broken := w.Mode == "Workshop" && w.wearTool(tool, !op.Suspended)
+				op.Suspended = op.Suspended || broken
 				if op.Suspended {
 					op.End++
-					w.Portfolio.Wait = j.Recipe.Steps[k].Tool + " · utility hold"
+					w.Portfolio.Wait = tool + " · utility hold"
+					if broken {
+						w.Portfolio.Wait = tool + " · repair"
+					}
 				} else {
 					power -= 30
 					waste -= drain

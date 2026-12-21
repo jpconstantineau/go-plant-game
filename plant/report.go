@@ -129,6 +129,28 @@ func (w World) Report() Diagnosis {
 		}
 	}
 	switch {
+	case w.Mode == "Workshop":
+		s := w.Site
+		down, failures := 0, 0
+		for _, a := range s.Layout {
+			down += a.DownMinutes
+			failures += a.Failures
+		}
+		r.Resource = "Shipping"
+		r.Cause = "Workshop activity"
+		focus := s.asset("Shipping")
+		if fault := w.repairTarget(); fault != nil {
+			focus = fault
+			r.Resource = focus.Kind
+			r.Cause = focus.Kind + " under repair"
+		}
+		if focus != nil {
+			r.X = focus.Port.X*2 + 1
+			r.Z = focus.Port.Z*2 + 1
+		}
+		r.Evidence = fmt.Sprintf("%d breakdowns · %d machine-minutes interrupted · %d/%d kW", failures, down, s.Usage[0], s.Supply[0])
+		r.Advice = fmt.Sprintf("%d orders · %d staging spaces · %d people", len(w.Market.Orders), w.Portfolio.Staging, len(w.People))
+		r.Secondary = w.Portfolio.Wait
 	case w.Line != nil:
 		l := w.Line
 		r.Evidence = fmt.Sprintf("Order 1 · %d/%d received · due %d min · forecast %d", l.Delivered, l.Requested, l.Due, l.Forecast)

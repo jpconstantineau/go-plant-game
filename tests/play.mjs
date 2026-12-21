@@ -115,6 +115,69 @@ try {
         }
       }
     }
+    await create("Foundry", "Workshop");
+    await p.waitForFunction(() =>
+      document.querySelector("#clock").textContent.includes("60×"),
+    );
+    for (const sel of [
+      "#team",
+      "#choose",
+      "#marketPolicy",
+      "#jump",
+      "#breaks",
+      "#approve",
+      "#RepeatPolicy",
+      "#lesson",
+    ])
+      assert.equal(await p.isVisible(sel), false, sel);
+    await p.waitForFunction(
+      () =>
+        document.querySelector("#shopOrders").innerText.includes("Seal kit"),
+      null,
+      { timeout: 12000 },
+    );
+    await click("#speed0");
+    await p.waitForFunction(() =>
+      document.querySelector("#clock").innerText.includes("Paused"),
+    );
+    for (const tool of ["Saw", "Grinder", "Dispatch rack", "Maintenance bay"]) {
+      await p.selectOption("#shopTool", tool);
+      await click("#buyMachine");
+      await p.waitForFunction(
+        (tool) =>
+          document.querySelector("#shopAssets").innerText.includes(tool),
+        tool,
+      );
+    }
+    await shot("workshop-build");
+    await click("#speed60");
+    await p.waitForFunction(
+      () =>
+        document.querySelector("#life").innerText.includes("Standard pump") &&
+        document.querySelector(
+          '#shopAssets button[aria-label="Remove Grinder"]',
+        ) !== null,
+      null,
+      { timeout: 15000 },
+    );
+    await shot("workshop-run");
+    await click("#speed0");
+    await p.waitForFunction(() =>
+      document.querySelector("#clock").innerText.includes("Paused"),
+    );
+    await p.locator('#shopAssets button[aria-label="Remove Grinder"]').click();
+    await p.waitForFunction(() =>
+      document.querySelector("#shopAssets").textContent.includes("Draining"),
+    );
+    await click("#leave");
+    await p.waitForSelector("#library");
+    await p.locator("#list").getByText("Foundry", { exact: true }).click();
+    await p.waitForSelector("#title");
+    assert.match(await p.innerText("#clock"), /Paused/);
+    assert.match(await p.innerText("#shopAssets"), /Draining/);
+    await click("#leave");
+    await p.waitForSelector("#library");
+    console.log("PASS autonomous workshop, building and drain across reopen");
     const portfolioCases = [
       "pump",
       "heavy-pump",
