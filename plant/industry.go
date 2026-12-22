@@ -8,6 +8,7 @@ import (
 
 type Industry struct {
 	ReleaseJob, GaugeUses, Calibrations, Releases      int
+	BranchLocks                                        map[int]*LaneLocks `json:",omitempty"`
 	PadUntil, ElbowUntil                               [76]int
 	ToolLife                                           map[string]int
 	FirstReview                                        int
@@ -96,6 +97,7 @@ func (w *World) swapShift() {
 	}
 	w.People, f.Other = f.Other, w.People
 	f.Handoffs++
+	w.travel = nil
 	// The relieved installer must walk from the entrance before continuing.
 	if len(w.People) > 1 && w.Site.Reserved > 0 {
 		for _, a := range w.Site.Layout {

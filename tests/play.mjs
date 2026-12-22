@@ -1,3 +1,4 @@
+import { builder } from "./builder.mjs";
 import { measure } from "./qualification.mjs";
 import { createServer } from "node:http";
 import { chromium } from "playwright";
@@ -57,7 +58,10 @@ try {
     assert.equal(await p.innerText("#title"), name);
   }
   await p.waitForSelector("#name");
-  if (process.env.QUALIFY) {
+  if (process.env.BUILDER) {
+    await builder({ p, create, click, delay, shot });
+    assert.deepEqual(errors, []);
+  } else if (process.env.QUALIFY) {
     await measure({ p, create, click, delay, shot, proc, browser });
     assert.deepEqual(errors, []);
   } else {
@@ -121,6 +125,7 @@ try {
         .count(),
       0,
     );
+    await builder({ p, create, click, delay, shot });
     await create("Forge", "Factory");
     await click("#speed0");
     await p.selectOption("#shopTool", "Tank crimper");

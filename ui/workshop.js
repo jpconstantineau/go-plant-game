@@ -31,7 +31,8 @@ const use = {
     "One powered overhead shuttle between machine ports. Uses 5 kW and frees drivers for dock work.",
   "Maintenance bay": "Faster repairs. Running the bay uses 20 kW.",
 };
-export function workshopUI($, act, guard, scene) {
+import { toolbox } from "./toolbox.js";
+export function workshopUI($, act, guard, scene, call) {
   const tools = $("#shopTool"),
     buy = $("#buyMachine"),
     pick = $("#placeMachine");
@@ -39,17 +40,13 @@ export function workshopUI($, act, guard, scene) {
     requests = [],
     offers = [],
     lastReport = "",
-    placing = false,
     last,
     point,
     layout;
-  const mark = (b) => {
-    placing = b;
-    pick.classList.toggle("active", b);
-    pick.textContent = b ? "Cancel" : "Pick bay";
-  };
-  tools.onchange = () => {
-    mark(false);
+  const box = toolbox($, scene, call, act, guard);
+  const mark = (active) => (active ? box.arm(tools.value) : box.cancel());
+  tools.onchange = (event) => {
+    if (event) mark(false);
     $("#shopDescription").textContent =
       use[tools.value] || "Specialist work cell.";
     showFit();
@@ -138,21 +135,14 @@ export function workshopUI($, act, guard, scene) {
     mark(false);
     await act("Build", 0, { Tool: tools.value });
   });
-  pick.onclick = () => mark(!placing);
+  pick.onclick = () => mark(!box.active());
   $("#extendShop").onclick = guard(() =>
     act("Build", 0, { Tool: "East hall" }),
   );
   $("#shopLocate").onclick = () => {
     if (point) scene()?.locate(2 * point.X + 1, 2 * point.Z + 1);
   };
-  function place(hit) {
-    if (!placing || !hit) return false;
-    mark(false);
-    guard(() =>
-      act("Build", 0, { Tool: tools.value, X: Math.floor(hit.x / 2), Z: 3 }),
-    )();
-    return true;
-  }
+  const place = box.place;
   $("#hallPicker").onchange = guard(() =>
     act("ViewHall", Number($("#hallPicker").value)),
   );
@@ -227,6 +217,7 @@ export function workshopUI($, act, guard, scene) {
     $("#life").hidden = !active;
     $("#rule").hidden = active;
     if (!active) {
+      if (last) box.cancel();
       last = null;
       return;
     }
@@ -363,14 +354,15 @@ export function workshopUI($, act, guard, scene) {
               : person?.Name || "";
       row.firstChild.dataset.status = state;
     }
+    box.paint(v, context);
     buy.disabled = pick.disabled = s.Expanding || !tools.value;
     $("#extendShop").hidden = s.Extended || s.Expanding;
     $("#extendShop").disabled = !!s.Quote;
-    $("#buildingNote").textContent = placing
-      ? "Click a column along the powered aisle."
+    $("#buildingNote").textContent = box.active()
+      ? "Choose a square on the floor. Esc cancels."
       : s.Quote
         ? s.Progress + " · " + money(s.Quote) + " reserved"
-        : "Buy & fit lets the crew choose an open bay.";
+        : "Select a tile to place it. Auto-place uses the first free port.";
     const t = Math.floor(w.Time / 60),
       open = m.Orders.findIndex((o) => o.Received < o.Qty);
     const jobs = m.Jobs.filter((j) => !j.Depart);
@@ -531,5 +523,5 @@ export function workshopUI($, act, guard, scene) {
         )
         .join("\n") || "Elena is bringing in the first crew.";
   }
-  return { place, paint };
+  return { place, paint, cancel: box.cancel };
 }

@@ -1,15 +1,55 @@
 package plant
 
+// Preserve the original main-aisle locks in older saves. Additional rows
+// have separate reservations, even where their columns line up.
+type LaneLocks struct{ Pad, Elbow [76]int }
+
+func (f *Industry) locks(z int) (*[76]int, *[76]int) {
+	if z == 4 {
+		return &f.PadUntil, &f.ElbowUntil
+	}
+	if f.BranchLocks == nil {
+		f.BranchLocks = map[int]*LaneLocks{}
+	}
+	if f.BranchLocks[z] == nil {
+		f.BranchLocks[z] = &LaneLocks{}
+	}
+	return &f.BranchLocks[z].Pad, &f.BranchLocks[z].Elbow
+}
+
+// A renderer may see several seconds between snapshots. Keep recent
+// adjacent legs so it can follow turns without cutting across work cells.
+type TravelLeg struct {
+	Worker, Start, End int
+	From, To           Point
+	Vehicle            string `json:",omitempty"`
+	Lane               int    `json:",omitempty"`
+}
+
+func (w *World) recordTravel(leg TravelLeg) {
+	n := 0
+	for n < len(w.travel) && w.travel[n].End < w.Time-24 {
+		n++
+	}
+	if n > 0 {
+		w.travel = w.travel[:copy(w.travel, w.travel[n:])]
+	}
+	w.travel = append(w.travel, leg)
+}
+
 // Resolve each move against current positions in stable fleet order.
 // A pending lane change occupies both lanes at the current coordinate.
 // Six seconds buys lateral clearance only, never permission to drive
 // through a parked vehicle. Recheck the next cell after changing lanes.
 func (w *World) clearLane(v *Vehicle, next Point) bool {
-	if f := w.Factory; f != nil && (f.ElbowUntil[next.X] > w.Time || next.X == 7 && w.Time%3600 < 45) {
-		v.Wait++
-		v.Due = w.Time + 1
-		v.Reason = "Turn clearance or crossing closure"
-		return false
+	if f := w.Factory; f != nil {
+		_, elbow := f.locks(next.Z)
+		if elbow[next.X] > w.Time || next == (Point{7, 4}) && w.Time%3600 < 45 {
+			v.Wait++
+			v.Due = w.Time + 1
+			v.Reason = "Turn clearance or crossing closure"
+			return false
+		}
 	}
 	if v.Yielded {
 		v.Yielded = false
@@ -79,11 +119,12 @@ func (w *World) startWalk(p *Person, next Point, seconds int) bool {
 		free = false
 	}
 	if f := w.Factory; f != nil && free {
-		if f.PadUntil[next.X] > w.Time || f.ElbowUntil[next.X] > w.Time {
+		pad, elbow := f.locks(next.Z)
+		if pad[next.X] > w.Time || elbow[next.X] > w.Time {
 			f.PadWait++
 			free = false
 		} else {
-			f.PadUntil[next.X] = w.Time + seconds + 1
+			pad[next.X] = w.Time + seconds + 1
 		}
 	}
 	if !free {
@@ -92,6 +133,7 @@ func (w *World) startWalk(p *Person, next Point, seconds int) bool {
 		p.TrafficWait++
 		return false
 	}
+	w.recordTravel(TravelLeg{Worker: p.ID, Start: w.Time, End: w.Time + seconds, From: start, To: next})
 	p.Walking = true
 	p.WalkTo = next
 	p.Duty = "Walk to station"
@@ -134,6 +176,14 @@ func (w *World) pauseTransit() {
 			p := &w.People[i]
 			if p.Walking && p.NextWalk >= w.Time {
 				p.NextWalk++
+				for k := len(w.travel) - 1; k >= 0; k-- {
+					leg := &w.travel[k]
+					if leg.Worker == p.ID {
+						leg.Start++
+						leg.End++
+						break
+					}
+				}
 			}
 		}
 	}

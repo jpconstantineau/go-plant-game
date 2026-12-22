@@ -6,7 +6,11 @@ Windows 11 manufacturing simulation in Go, Wails v3, SQLite and Three.js. Work i
 
 Choose **Factory** to build from two leased benches. Choose **Industrial district** for a 120-hall start. The game has 26 production families with 78 variants plus starter seal kits. Buying equipment changes the work NPCs can accept. Select a machine to see compatible families and outstanding station needs. A product engineer develops the third variant. Follow an operator to see time spent practicing each job.
 
-Try **Tank crimper** and **Leak test** for radiators. Watch the cart, release inspector and shipping clerk. In **Departments and expansion**, open a hall or buy another set of the same machine types. The hall selector changes the 3D view. All halls keep running until you pause.
+Try a radiator line in **Factory**. Switch to **Plan**, choose **Place a bay** and point at the leftmost pad. The preview includes the route and price. Click to buy or press Esc to cancel. In **Customer demand**, inspect **Compact radiator** and click **Tank crimper** and **Leak test** in turn to put each on a free pad. Return to **Center** and watch the installer, operators and cart. Buying another copy lets the crew split work when the other resources are available.
+
+The toolbox pictures use the same models as the floor. Captions start off. Look for a turning green beacon during a cycle, an output crate at a blocked machine and a red cross during a service stop. **Labels** switches captions on. In **Departments and expansion**, open another hall. The hall selector changes the 3D view. All halls keep running until you pause.
+
+[See the toolbox](evidence/toolbox-catalog.png) · [Place a line](evidence/toolbox-plan.png) · [Watch the floor](evidence/toolbox-floor.png) · [Find the stopped bench](evidence/toolbox-maintenance.png) · [Browse the 51 equipment models](docs/dynamics/toolbox.html)
 
 [Campus playthrough](evidence/campus.png) · [Industrial feedback loops](docs/dynamics/industrial.md) · [Every recipe and station diagram](docs/dynamics/routes.md) · [Manufacturing sources](docs/research/factory-routes.md) · [Playtest results](PLAYTESTS.md#production-campus)
 

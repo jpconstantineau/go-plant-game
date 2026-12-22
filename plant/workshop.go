@@ -80,6 +80,10 @@ func (w *World) buildWorkshop(a Action) error {
 	}
 	draft := s.clone()
 	switch a.Tool {
+	case "Production bay":
+		if err := draft.addBay(Point{a.X, a.Z}); err != nil {
+			return err
+		}
 	case "East hall":
 		if err := draft.expand(); err != nil {
 			return err
@@ -104,14 +108,14 @@ func (w *World) buildWorkshop(a Action) error {
 			width = 2
 		}
 		for _, cell := range s.Layout {
-			if cell.Kind != "Aisle" || cell.State != "Live" || cell.X+width > s.width() {
+			if cell.Kind != "Aisle" || (cell.State != "Live" && !cell.Bay) || cell.Z <= 3 || cell.X+width > s.width() {
 				continue
 			}
 			point := Point{cell.X, cell.Z - 1}
 			if (a.X != 0 || a.Z != 0) && point != (Point{a.X, a.Z}) {
 				continue
 			}
-			if len(s.path("Services", gate, cell.Point, true)) == 0 || len(s.path("Aisle", gate, cell.Point, true)) == 0 {
+			if len(s.path("Services", gate, cell.Point, !cell.Bay)) == 0 || len(s.path("Aisle", gate, cell.Point, !cell.Bay)) == 0 {
 				continue
 			}
 			vacant := true
@@ -136,7 +140,7 @@ func (w *World) buildWorkshop(a Action) error {
 	if draft.Quote+100000 > w.Cash {
 		return errors.New("purchase would use the crew’s $1,000 operating reserve")
 	}
-	if a.Tool != "East hall" && !supportTool(a.Tool) {
+	if a.Tool != "Production bay" && a.Tool != "East hall" && !supportTool(a.Tool) {
 		p := w.Portfolio
 		if p.Serial == nil {
 			p.Serial = map[string]int{}

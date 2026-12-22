@@ -8,6 +8,25 @@ Build the conditions for a factory. Let the people in it decide what work they c
 
 [SimCity transcript review](research/city-builder-engagement.md) · [Simulation checks](../plant/workshop_test.go) · [Windows playthroughs](../PLAYTESTS.md)
 
+## Building from the toolbox
+
+In **Factory**, read **Customer demand** to see the equipment for one inquiry or accepted order in the selected hall. A check means the station exists, a clock means it is scheduled and a plus gives the purchase price. The list covers released products. Looking at one leaves the crew free to make anything feasible. A check cannot guarantee a delivery date, available power or a free operator.
+
+Use the equipment pictures or click a requirement to pick up a placement tool. Click an equipped requirement to buy parallel capacity. To add floor space for equipment, use **Place a bay**. Point at the leftmost of four pads and check the highlighted connection and quote. Click to reserve construction or press Esc to drop the tool. Red indicates a rejected position. Machines can be queued on the planned pads. The installer completes access first. Work and construction wait while paused.
+
+### Reading the floor without captions
+
+| What you see | What to investigate |
+| --- | --- |
+| Striped barrier and blue lamp | Installation outstanding |
+| Still machine with white lamp | Idle capacity |
+| Moving mechanism and turning green beacon | Active work |
+| Amber gate | Setup or a waiting operation. Inspect the station for the reason |
+| Strapped crate | Output still occupies the machine. Check pickup and downstream space |
+| Red cross on top and front | Service stop. Check the technician and spare |
+
+Workers follow the simulation's timed route segments. At high speeds some short trips pass quickly. Use 1× to follow a walk. **Labels** is optional. The [equipment guide](dynamics/toolbox.html) includes a hide-names exercise and links tools to product families.
+
 ## The first five minutes
 
 **Watch.** Open a workshop and leave the controls alone. The lease includes assembly and testing, stores, receiving, shipping, handling equipment and a powered aisle. Elena hires a crew. Sales finds work the two benches can handle. Purchasing prepays for parts, the forklift brings them into stores, operators assemble and test seal kits, and a cart moves finished goods toward a pickup. The player has given no operational instruction.
@@ -55,7 +74,7 @@ Each operator has a persistent qualification. Bench and saw workers can cover on
 
 ## Parallel machines
 
-A recipe asks for a kind of tool. Each purchased copy has its own bay, operator if required, setup, wear, repairs and history. **Buy & fit** finds a connected bay. **Pick bay** lets the builder choose a column. Either spends the quoted cost and preserves the operating reserve.
+A recipe asks for a kind of tool. Each purchased copy has its own bay, operator if required, setup, wear, repairs and history. **Auto-place** finds a connected position. **Place machine** lets the builder choose the grid square. Both preserve the operating reserve.
 
 - **Read the queue.** Running counts productive operations. Ready in queue counts work with inputs available before assignment or delivered at the assigned unit. Staging and setup are separate. A blank still being cut contributes nothing to the grinder queue. A ready job can still be waiting on people, power or another shared service.
 - **Assign the work.** At each scheduling pass, the crew chooses a free commissioned unit of the required kind, favoring compatible setup, then less wear, then floor order. Repairs, travel to the station, the shared technician, power and waste capacity constrain starts. One operation occupies one unit. Another job may use its neighbor in the same minute. A breakdown holds the original job and inputs at that unit.

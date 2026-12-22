@@ -37,10 +37,11 @@ type Person struct {
 	History                  uint64 `json:",string"`
 }
 type World struct {
-	Factory                                    *Industry `json:",omitempty"`
-	Halls                                      []*World  `json:",omitempty"`
-	Focus                                      int       `json:",omitempty"`
-	WorkshopSpeed                              int       `json:",omitempty"`
+	travel                                     []TravelLeg // presentation history only, never authoritative
+	Factory                                    *Industry   `json:",omitempty"`
+	Halls                                      []*World    `json:",omitempty"`
+	Focus                                      int         `json:",omitempty"`
+	WorkshopSpeed                              int         `json:",omitempty"`
 	AisleClosed                                bool
 	Attempt                                    *Attempt
 	Observation                                Observation
@@ -57,6 +58,7 @@ type World struct {
 	OffShift                                   bool
 }
 type View struct {
+	Travel    []TravelLeg `json:",omitempty"`
 	Campus    []HallSummary
 	Inquiries []Inquiry
 	Machines  []MachineOffer

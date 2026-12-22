@@ -26,6 +26,7 @@ function resetScene(site) {
 }
 let showLine = false;
 $("#switch").onclick = () => {
+  workshop.cancel();
   showLine = !showLine;
   paint(view);
 };
@@ -126,7 +127,7 @@ import { guide } from "./guide.js";
 import { customers } from "./customers.js";
 const showCustomers = customers($, act, guard, () => scene);
 import { workshopUI } from "./workshop.js";
-const workshop = workshopUI($, act, guard, () => scene);
+const workshop = workshopUI($, act, guard, () => scene, call);
 const teach = guide($);
 const rescue = rescueUI($, act, guard);
 function paint(v) {
@@ -345,7 +346,7 @@ function paint(v) {
   scene?.products(w);
   inspectorUI.paint(v);
   scene?.indicators(w.Line);
-  scene?.signs(w);
+  scene?.signs(w, v.Speed);
   $("#jump").hidden = !!w.Attempt?.Scored || (!w.Line && !w.Site && !w.Market);
   for (const b of document.querySelectorAll("#jump button")) {
     b.hidden =
@@ -359,7 +360,14 @@ function paint(v) {
       Number(b.textContent) * 60 > w.Time + 7200;
   }
   workshop.paint(v, showLine);
-  scene?.update(w.People, selected, w.Mode === "Workshop" ? w.Site : null);
+  scene?.update(
+    w.People,
+    selected,
+    w.Mode === "Workshop" ? w.Site : null,
+    w,
+    v.Speed,
+    v.Travel,
+  );
 }
 async function act(Kind, Value, fields = {}) {
   const { ID, Revision } = view.World,

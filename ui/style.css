@@ -518,3 +518,46 @@ nav {
 #campus summary {cursor:pointer;font-size:12px;padding:7px 0}
 #hallPicker {width:100%;text-overflow:ellipsis}
 #shopFit {max-height:124px;overflow:auto;overflow-wrap:anywhere}
+#shop {padding:13px; scrollbar-width:thin;scrollbar-color:#61737b #142126}
+#shop .buildTitle {display:flex;align-items:center;justify-content:space-between;margin:4px 0}
+#shop h2 {font-size:18px; margin:0}
+#campus {font-size:12px}
+#campus p {margin:2px 0}
+#shop #addBay {display:flex;align-items:center;gap:8px;width:100%;margin:6px 0 12px;text-align:left;background:#30474d}
+#addBay svg{width:34px;color:#8ae8cf}
+#addBay span {margin-left:auto;color:#c7dbdd;font-size:11px}
+#shop label {font-size:12px;color:#ffbf55;font-weight:700;letter-spacing:.65px;text-transform:uppercase}
+#shop #demandProduct {display:block;width:100%;margin:4px 0;font-size:13px}
+#demandInfo,#signals {font-size:12px;color:#bcd1d1}
+#needs {display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 12px}
+#shop #needs button {font-size:11px;padding:3px 6px;min-height:26px;margin:0;background:#22363e;color:#90e4c7}
+#shop #needs .needed {color:#ffcf84}
+#categories,#palette{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#shop #categories button {font-size:11px;padding:4px 0;min-height:28px;margin:0}
+#palette{grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:6px;max-height:234px;overflow:auto;scrollbar-width:thin}
+#shop #palette button{margin:0;display:grid;justify-items:center;align-content:start;gap:2px;padding:4px 1px;line-height:1.12;font-size:11px;min-height:97px;background:linear-gradient(#425960,#293b40);border-bottom:3px solid #121f26}
+#shop #palette button:hover,#shop #needs button:hover {color:white;border-color:#a4ffe0}
+#shop #palette img {display:block;width:70px;max-width:100%;height:56px;object-fit:contain}
+#palette b{font-weight:500;color:#ffcc7b}
+#shop .chosen,#shop #palette .chosen,#shop #needs .chosen,#shop #addBay.chosen,#toggleLabels[aria-pressed=true]{outline:2px solid #ffbb4d;outline-offset:-2px;background:#56452a;color:white}
+#buildHint {position:absolute;bottom:94px;left:50%;transform:translateX(-50%);max-width:44vw;pointer-events:none;border:1px solid #78efbd;border-radius:7px;padding:9px 14px;background:#0e232bf5;color:#97ffda;font-size:13px;font-weight:600}
+#buildHint.invalid{color:#ffb199;border-color:#eb7052}
+#shopTool {font-size:13px}
+#shop #placeMachine,#shop #buyMachine{margin-top:0}
+#shop #buildingNote{font-size:12px}
+#signals summary{cursor:pointer;color:#8ce6ce}
+#signs[hidden]{display:none}
+#shop #palette span{color:#edf4f3}
+#shop #palette {max-height:222px}
+#shop #palette button{border-radius:5px}
+#shop #labels{margin:0}
+#shop #campus{padding-bottom:4px;margin-bottom:6px}
+#shop #hallPicker{margin-top:2px;min-height:30px;padding:4px 8px}
+#shop #campus summary{padding:3px 0}
+#shop #demandProduct{min-height:33px;padding:5px 8px}
+#shop #palette b{font-variant-numeric:tabular-nums}
+@media(max-height:790px){
+ #shop #palette{max-height:170px}
+ #shop #palette img{height:42px}
+ #shop #palette button{min-height:82px}
+}

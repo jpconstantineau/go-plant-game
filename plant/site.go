@@ -266,15 +266,33 @@ func (w *World) install() {
 		return
 	}
 	s.Warning = ""
+	// Finish the current walk and installation before taking a new bay request.
+	active := -1
+	if w.Mode == "Workshop" {
+		for i, a := range s.Layout {
+			if a.State == "Walking" || a.State == "Installing" || a.State == "Testing" {
+				active = i
+				break
+			}
+		}
+	}
 	for pass := 0; pass <= 1; pass++ {
 		for i := range s.Layout {
 			a := &s.Layout[i]
-			if a.State == "Live" || a.zone() != (pass == 1) {
+			if active >= 0 && i != active || a.State == "Live" || a.zone() != (pass == 1) {
 				continue
 			}
 			if a.State == "Draft" {
 				start := Point{worker.X / 2, worker.Z / 2}
-				path := s.path("Aisle", start, a.Port, false)
+				path := s.path("Aisle", start, a.Port, w.Mode == "Workshop")
+				if w.Mode == "Workshop" && a.Kind == "Aisle" {
+					for _, d := range directions {
+						candidate := s.path("Aisle", start, a.Point.plus(d), true)
+						if len(candidate) > 0 && (path == nil || len(candidate) < len(path)) {
+							path = candidate
+						}
+					}
+				}
 				if len(path) == 0 {
 					s.Warning = "No installer route"
 					return

@@ -1,3 +1,4 @@
+import { floorTools } from "./floorTools.js";
 import { workpieces } from "./products.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -231,6 +232,7 @@ export function factory(host, pick) {
         "Parts bin",
       );
   }
+  const tools = floorTools(renderer, scene, cam, box, mat);
   const site = new T.Group();
   scene.add(site);
   let lastLayout = "";
@@ -246,11 +248,13 @@ export function factory(host, pick) {
   const annex = box(scene, 136, -0.15, 40, 32, 0.3, 80, 0x93a6b1);
   const preview = box(scene, 0, 0.5, 0, 1, 1, 1, 0x6dbfff);
   const rail = box(scene, 0, 3.35, 9, 1, 0.12, 0.16, steel);
+  const branches = new T.Group();
+  scene.add(branches);
   const shuttle = box(scene, 0, 3.14, 9, 0.95, 0.23, 0.8, yellow);
   const overhead = box(scene, 0, 2.81, 9, 0.65, 0.45, 0.65, 0xca9464);
   function access(s) {
     const carrier = s?.Transfer;
-    rail.visible = shuttle.visible = !!carrier?.Kind;
+    branches.visible = rail.visible = shuttle.visible = !!carrier?.Kind;
     overhead.visible =
       shuttle.visible && ["Travel", "Unload"].includes(carrier.Stage);
     if (shuttle.visible) {
@@ -258,6 +262,7 @@ export function factory(host, pick) {
       rail.scale.x = width;
       rail.position.x = width / 2;
       shuttle.position.x = overhead.position.x = carrier.At.X * 2 + 1;
+      shuttle.position.z = overhead.position.z = carrier.At.Z * 2 + 1;
     }
     const b = s?.Belt;
     belt.visible = !!b && (b.Planned || b.Live);
@@ -275,6 +280,7 @@ export function factory(host, pick) {
   }
   function layout(assets) {
     const key = JSON.stringify(assets, [
+      "Bay",
       "Unit",
       "Kind",
       "X",
@@ -287,6 +293,8 @@ export function factory(host, pick) {
     if (key === lastLayout) return;
     lastLayout = key;
     site.clear();
+    tools.reset();
+    branches.clear();
     heads.clear();
     for (let i = 0; i < 4; i++)
       heads.set(
@@ -300,6 +308,36 @@ export function factory(host, pick) {
       const live = a.State === "Live";
       const name = (a.Unit || a.Kind) + " · " + a.State;
       if (a.Kind === "Aisle") {
+        if (mode === "Workshop") {
+          tools.pad(site, a, assets);
+          if (live) {
+            for (const [dx, dz] of [
+              [0, 1],
+              [1, 0],
+            ]) {
+              if (a.Z === 4 && dx && a.X < 61) continue;
+              if (
+                assets.some(
+                  (p) =>
+                    p.Kind === "Aisle" &&
+                    p.State === "Live" &&
+                    p.X === a.X + dx &&
+                    p.Z === a.Z + dz,
+                )
+              )
+                box(
+                  branches,
+                  x + dx,
+                  3.35,
+                  z + dz,
+                  dx ? 2 : 0.16,
+                  0.12,
+                  dz ? 2 : 0.16,
+                  steel,
+                );
+            }
+          }
+        }
         box(site, x, 0.035, z, 2, 0.04, 2, live ? steel : 0x548193, name);
         continue;
       }
@@ -315,6 +353,24 @@ export function factory(host, pick) {
           live ? 0x4ddb93 : 0xa2e7fc,
           name,
         );
+        continue;
+      }
+      if (
+        mode === "Workshop" &&
+        ![
+          "Raw",
+          "Finished",
+          "WIP",
+          "Hold",
+          "Annex store",
+          "Shipping",
+          "Receiving",
+          "Cart",
+          "Forklift",
+          "Feeder",
+        ].includes(a.Kind)
+      ) {
+        tools.install(site, a);
         continue;
       }
       if (
@@ -506,7 +562,10 @@ export function factory(host, pick) {
     mode,
     following = false;
   const matrix = new T.Matrix4();
-  function update(list, idx, shop) {
+  let playback = null;
+  function update(list, idx, shop, w, speed, legs = []) {
+    const previous = playback;
+    playback = null;
     if (shop)
       list = list.map((p, i) => {
         const vehicle = shop.Fleet?.[i - 6];
@@ -517,8 +576,15 @@ export function factory(host, pick) {
           p.Z === vehicle.At.Z * 2 + 1
         )
           return { ...p, X: p.X - 0.36, Z: p.Z + laneZ(vehicle) };
-        if (p.Walking)
-          return { ...p, Z: p.Z + (p.WalkTo.X * 2 + 1 > p.X ? -0.88 : 0.88) };
+        if (p.Walking) {
+          const dx = p.WalkTo.X * 2 + 1 - p.X,
+            dz = p.WalkTo.Z * 2 + 1 - p.Z;
+          return {
+            ...p,
+            X: p.X + Math.sign(dz) * 0.81,
+            Z: p.Z - Math.sign(dx) * 0.81,
+          };
+        }
         if (p.Role === "Product engineer" || p.Role === "Expediter")
           return { ...p, X: p.Role === "Expediter" ? 4 : 2, Z: 4.2 };
         const desk = officeStaff.indexOf(i);
@@ -529,27 +595,151 @@ export function factory(host, pick) {
           Z: p.Z + (i === 8 || (p.Specialist && i < 15) ? 0.91 : -0.91),
         };
       });
+    if (shop && w) {
+      const key =
+        w.ID + "/" + (w.Focus || 0) + "/" + (w.Factory?.Handoffs || 0);
+      const same = previous?.key === key && previous.speed === speed;
+      const gap = same ? w.Time - previous.time : 0;
+      const duration =
+        speed && gap > 0 && gap <= 24 ? Math.min(0.24, gap / speed) : 0;
+      if (same && !gap) {
+        previous.idx = idx;
+        playback = previous;
+      } else
+        playback = {
+          key,
+          time: w.Time,
+          speed,
+          idx,
+          start: performance.now(),
+          duration,
+          from: duration ? w.Time - gap : w.Time,
+          legs: legs || [],
+          list,
+          shop,
+        };
+      animateWalk(performance.now());
+    } else drawPeople(list, idx);
+  }
+  function animateWalk(now) {
+    if (!playback) return;
+    const { speed, time, start, duration, from, legs, list, idx, shop } =
+      playback;
+    const elapsed = Math.max(0, (now - start) / 1000);
+    const t =
+      speed === 1
+        ? time + Math.min(1, elapsed)
+        : duration
+          ? from + (time - from) * Math.min(1, elapsed / duration)
+          : time;
+    if (playback.drawn === t && playback.selected === idx) return;
+    playback.drawn = t;
+    playback.selected = idx;
+    const poses = list.slice();
+    for (const leg of legs) {
+      if (leg.End <= from || leg.Start > time) continue;
+      const i = leg.Worker - 1;
+      const p = list[i];
+      const dist = Math.min(
+        1,
+        Math.max(0, (t - leg.Start) / (leg.End - leg.Start)),
+      );
+      const dx = leg.To.X - leg.From.X,
+        dz = leg.To.Z - leg.From.Z;
+      const lane = leg.Vehicle ? (leg.Lane ? 0.49 : -0.49) : 0.8;
+      let x = 1 + (leg.From.X + dx * dist) * 2,
+        z = 1 + (leg.From.Z + dz * dist) * 2;
+      if (leg.Vehicle) {
+        if (leg.Vehicle === "Transfer belt") continue;
+        z += lane;
+        x -= 0.36;
+      } else {
+        x += dz * lane;
+        z -= dx * lane;
+      }
+      if (!p || poses[i]?.interpolating) continue;
+      if (t >= leg.End) continue;
+      poses[i] = {
+        ...p,
+        X: x,
+        Z: z,
+        interpolating: true,
+        stride:
+          !leg.Vehicle && t >= leg.Start ? Math.sin(dist * 4 * Math.PI) : 0,
+        yaw: Math.atan2(dx, dz),
+      };
+    }
+    const transfer = legs.find(
+      (a) => a.Vehicle === "Transfer belt" && a.End > t && a.Start <= time,
+    );
+    if (transfer) {
+      const f = Math.max(
+        0,
+        (t - transfer.Start) / (transfer.End - transfer.Start),
+      );
+      const x =
+          1 + 2 * (transfer.From.X + f * (transfer.To.X - transfer.From.X)),
+        z = 1 + 2 * (transfer.From.Z + f * (transfer.To.Z - transfer.From.Z));
+      shuttle.position.set(x, 3.14, z);
+      overhead.position.set(x, 2.81, z);
+    }
+    // The carrier and driver share one pose during every interpolated leg.
+    for (let k = 0; k < 2; k++) {
+      const v = shop.Fleet?.[k];
+      if (!v) continue;
+      const moving = legs.find(
+        (a) => a.Vehicle === v.Kind && a.End > t && a.Start <= time,
+      );
+      if (moving) {
+        const f = Math.max(0, (t - moving.Start) / (moving.End - moving.Start));
+        const x = 1 + 2 * (moving.From.X + f * (moving.To.X - moving.From.X)),
+          z =
+            1 +
+            2 * (moving.From.Z + f * (moving.To.Z - moving.From.Z)) +
+            (moving.Lane ? 0.49 : -0.49);
+        movers[k].g.position.set(x, 0.08, z);
+      } else
+        movers[k].g.position.set(
+          v.At.X * 2 + 1,
+          0.08,
+          v.At.Z * 2 + 1 + laneZ(v),
+        );
+    }
+    drawPeople(poses, idx);
+  }
+  const rotation = new T.Matrix4();
+  function drawPeople(list, idx) {
     people = list;
     for (const { m, x, y, z, w, h, d } of parts) {
       m.count = list.length;
-      list.forEach((p, i) =>
-        m.setMatrixAt(
-          i,
-          matrix
-            .makeScale(w, h, d)
-            .setPosition(
-              p.X + x,
-              y,
-              p.Z +
-                z +
-                (x !== 0 && p.Duty?.includes("Walk")
-                  ? (y > 0.7 ? -0.1 : 0.15) *
-                    Math.sign(x) *
-                    Math.cos((p.X + p.Z) * 2.2)
-                  : 0),
-            ),
-        ),
-      );
+      list.forEach((p, i) => {
+        const stride = (p.stride || 0) * Math.sign(x),
+          yaw = p.yaw || 0;
+        const foot = y === 0.085,
+          arm = Math.abs(x) > 0.25;
+        const swing = foot
+          ? 0.28
+          : y === 0.4
+            ? 0.145
+            : arm
+              ? y < 1
+                ? -0.22
+                : -0.12
+              : 0;
+        const z1 = z + swing * stride;
+        const tilt =
+          y === 0.4 ? -0.36 * stride : y === 1.11 ? 0.34 * stride : 0;
+        matrix
+          .makeRotationY(yaw)
+          .multiply(rotation.makeRotationX(tilt))
+          .scale(vec.set(w, h, d));
+        matrix.setPosition(
+          p.X + x * Math.cos(yaw) + z1 * Math.sin(yaw),
+          y + (foot ? 0.07 * Math.max(0, stride) : 0),
+          p.Z + z1 * Math.cos(yaw) - x * Math.sin(yaw),
+        );
+        m.setMatrixAt(i, matrix);
+      });
       m.instanceMatrix.needsUpdate = true;
       m.boundingSphere = null;
     }
@@ -589,7 +779,7 @@ export function factory(host, pick) {
     ) {
       controls.target.set(16, 0, 9);
       cam.position.set(25, 21, 29);
-      cam.zoom = 0.45;
+      cam.zoom = mode === "Workshop" ? 0.49 : 0.45;
     }
     if (mode === "Hall" || mode === "Works") {
       controls.target.set(58, 0, 34);
@@ -602,7 +792,11 @@ export function factory(host, pick) {
   function plan() {
     top = !top;
     controls.enableRotate = !top;
-    if (top) angle = cam.position.clone().sub(controls.target);
+    if (top) {
+      angle = cam.position.clone().sub(controls.target);
+      if (mode === "Workshop") cam.zoom = 0.45;
+    }
+    cam.updateProjectionMatrix();
     cam.position
       .copy(controls.target)
       .add(top ? new T.Vector3(0, 30, 0.001) : angle);
@@ -615,7 +809,11 @@ export function factory(host, pick) {
     (e) => (start = [e.clientX, e.clientY]),
   );
   canvas.addEventListener("pointerup", (e) => {
-    if (!start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 4)
+    if (
+      e.button !== 0 ||
+      !start ||
+      Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 4
+    )
       return;
     const ray = new T.Raycaster();
     ray.setFromCamera(
@@ -658,7 +856,7 @@ export function factory(host, pick) {
     return span;
   });
   let reading = null;
-  function signs(w) {
+  function signs(w, speed) {
     reading = w;
     barrier.visible = !!w?.AisleClosed;
     for (const head of heads.values()) head.userData.busy = false;
@@ -687,6 +885,7 @@ export function factory(host, pick) {
           });
         }
     }
+    tools.status(w, ops, speed);
     const names = w.Portfolio?.Tools || ["Saw", "Grinder", "Assembly", "Test"];
     names.forEach((k, i) => {
       const b = badges[i],
@@ -751,14 +950,19 @@ export function factory(host, pick) {
     badges.sort((a, b) => (b.priority || 0) - (a.priority || 0));
   }
   const vec = new T.Vector3();
-  renderer.setAnimationLoop(() => {
+  let frame = 0;
+  renderer.setAnimationLoop((now) => {
+    const dt = Math.min(0.08, (now - frame) / 1000);
+    frame = now;
+    tools.animate(dt);
+    animateWalk(now);
     for (const head of heads.values()) {
       head.position.x = head.userData.busy
         ? Math.sin(reading.Time * 0.7) * 0.52
         : 0;
     }
     renderer.render(scene, cam);
-    if (!reading) return;
+    if (!reading || labels.hidden) return;
     const used = [];
     for (const b of badges) {
       if (!b.at) continue;
@@ -787,6 +991,12 @@ export function factory(host, pick) {
     }
   });
   return {
+    thumbnail: tools.thumbnail,
+    pointTool: tools.pointTool,
+    ghost: tools.ghost,
+    labels(show) {
+      labels.hidden = !show;
+    },
     plan,
     layout,
     access,
@@ -836,6 +1046,8 @@ export function factory(host, pick) {
     },
     load(site) {
       mode = site;
+      tools.pointTool(null);
+      labels.hidden = site === "Workshop";
       racks.visible = site === "Works";
       signs(null);
       access(null);

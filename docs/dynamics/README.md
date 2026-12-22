@@ -4,6 +4,10 @@
 
 ## Factory and industrial district
 
+[Build and connect a bay](industrial.md#placing-a-line) · [Equipment recognition guide](toolbox.html) · [Reading machine states](../workshop.md#reading-the-floor-without-captions)
+
+To refresh the guide in PowerShell, run `npm run build`, set `$env:BUILDER="1"`, run `npm run playtest`, then `Remove-Item Env:BUILDER` and `node docs/dynamics/toolbox.mjs`. The generator uses the actual WebView2 thumbnail captures and the route tables. Open the resulting HTML locally.
+
 [Production campus dynamics](industrial.md) adds the two-shift roster, learning, engineering, expediting, quality gates, access traffic, trailers and hall budgets. [Station diagrams](routes.md) trace the 78 variants plus the starter kit directly from game recipes. [Source notes](../research/factory-routes.md) explain why those stations were chosen. The original SVG and measurements below use the classic workshop.
 
 **Where did the queue go?** Two saws feeding a single grinder left grinding work waiting at 142 of 481 minute marks. A second grinder cut that to 28. Both shops dispatched ten units and delivered eight by shift end. Two were in transit. The second shop ended with $1,318.62 less cash. Inspect the output ports and truck schedule before investing in another machine.

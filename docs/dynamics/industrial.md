@@ -4,6 +4,35 @@
 
 **Builder’s experiment** — Place a Tank crimper and Leak test in a Factory. The crew uses the leased assembly bench to mate bought cores, tanks and seals. Watch the inspector, cart and truck. Add a second crimper and see which resource now sets the pace. A second crimper needs an operator, tooling, incoming stock and a free exit. Engineering competes for payroll and creates new demand without a player prompt.
 
+## Placing a line
+
+```mermaid
+flowchart LR
+  inquiry[Customer inquiry] --> needs[Required machines and missing steps]
+  needs --> choice[Player chooses equipment and site]
+  choice --> path[Four pads and shortest clear spur to an aisle]
+  path --> quote[Combined aisle and utility quote]
+  quote -->|Purchase reserves cash| install[Installer walks and extends network]
+  install -->|Commission| capacity[Compatible stations]
+  capacity -->|Feasible route| orders[Sales and material commitments]
+  orders --> queue[Work waiting by station]
+  queue -->|Visible pressure| choice
+  queue --> cycle[Setup and processing]
+  capacity --> cycle
+  resources[Skilled labor and power] --> cycle
+  cycle --> output[Output held for collection]
+  output -->|Blocks next start| cycle
+  output --> move[Staffed transfer to free space]
+  path -->|Distance and shared crossings| move
+  move -->|Frees station| capacity
+  move --> ship[Downstream operations and shipment]
+  ship -->|Repeat demand| inquiry
+```
+
+The factory starts with leased benches and an existing service spine. Each new bay has a fixed orientation, four 2 m pads and an adjacent aisle. The connection avoids equipment and other reserved pads. It can join a planned spur, so queued work can depend on earlier construction. Each new square costs $20 for the aisle and $30 for services. Hovering spends nothing. Clicking rechecks the plan, including the operating reserve. The preview optimizes connection length only. A short shared route can increase traffic delays.
+
+In the [public session check](../../plant/bay_test.go), a bay at (8, 8) supports a Tank crimper at (8, 8) and Leak test at (10, 8). Reopening at second 128 preserves the installation. The installer walks to the new row, the crew transfers the work and the first compact radiator ships at minute 120. This is a single layout observation. The controlled workshop comparisons use their original layouts. Only recent movement segments used for display are transient. The saved simulation determines each person's position and job.
+
 ## Material and time
 
 Arrows between stocks are physical transfers unless labeled as information. A station's output remains blocked until a capable carrier picks it up. The next operation needs every named input at its own port. Supplier and customer trips reserve one of two approaches. An hourly truck opportunity can go unused.

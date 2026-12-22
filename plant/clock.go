@@ -24,9 +24,16 @@ func (s *Session) snapshot() View {
 		f.Other = slices.Clone(f.Other)
 		f.Developed = slices.Clone(f.Developed)
 		f.Dies = maps.Clone(f.Dies)
+		f.BranchLocks = maps.Clone(f.BranchLocks)
+		for row, locks := range f.BranchLocks {
+			c := *locks
+			f.BranchLocks[row] = &c
+		}
 		f.ToolLife = maps.Clone(f.ToolLife)
 		v.World.Factory = &f
 	}
+	v.Travel = slices.Clone(v.World.travel)
+	v.World.travel = nil
 	v.Report = v.World.Report()
 	if v.World.Mode == "Workshop" {
 		v.Machines = v.World.machineOffers()

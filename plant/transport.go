@@ -135,6 +135,15 @@ func (w *World) drive(v *Vehicle) {
 		v.Yielded = false
 		v.SlowPass = false
 		v.Entering = false
+		if w.Mode == "Workshop" {
+			driver := 0
+			if v.Kind == "Cart" {
+				driver = 7
+			} else if v.Kind == "Forklift" {
+				driver = 8
+			}
+			w.recordTravel(TravelLeg{Worker: driver, Vehicle: v.Kind, Lane: v.Lane, From: v.At, To: v.Path[0], Start: w.Time - 1, End: w.Time})
+		}
 		v.At = v.Path[0]
 		v.Path = v.Path[1:]
 		if len(v.Path) > 0 {
@@ -144,6 +153,7 @@ func (w *World) drive(v *Vehicle) {
 	}
 	if f := w.Factory; f != nil && v.Kind != "Transfer belt" && (v.Stage == "Approach" || v.Stage == "Travel") {
 		// Swing into a recessed load bay. The forklift's tail sweeps the adjacent port.
+		pad, elbow := f.locks(v.At.Z)
 		x := v.At.X
 		lo, hi := x, x
 		if v.Kind == "Forklift" {
@@ -151,7 +161,7 @@ func (w *World) drive(v *Vehicle) {
 			hi = min(75, x+1)
 		}
 		for k := lo; k <= hi; k++ {
-			if f.ElbowUntil[k] > w.Time || f.PadUntil[k] > w.Time {
+			if elbow[k] > w.Time || pad[k] > w.Time {
 				v.Wait++
 				v.Due = w.Time + 1
 				v.Reason = "Bay occupied"
@@ -159,7 +169,7 @@ func (w *World) drive(v *Vehicle) {
 			}
 		}
 		for k := lo; k <= hi; k++ {
-			f.ElbowUntil[k] = w.Time + 6
+			elbow[k] = w.Time + 6
 		}
 		f.Turns++
 	}

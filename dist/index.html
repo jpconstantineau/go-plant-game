@@ -100,20 +100,27 @@
             <button id="copyHall">Copy machines</button>
           </details>
         </section>
-        <small>WORKSHOP · CONSTRUCTION</small>
-        <h2>Machine shop</h2>
-        <select id="shopTool" aria-label="Equipment for sale"></select>
-        <div id="shopDescription"></div>
-        <div id="shopFit"></div>
-        <div id="capacity"></div>
-        <button id="buyMachine" class="primary">Buy &amp; fit</button>
-        <button id="placeMachine">Pick bay</button>
+        <div class="buildTitle"><h2>Toolbox</h2><button id="toggleLabels" aria-pressed="false">Labels</button></div>
+        <button id="addBay"><svg viewBox="0 0 44 32" aria-hidden="true"><path d="M2 12 19 3 42 14 25 23Z M2 12v7l23 11 17-9v-7 M25 23v7 M8 9l23 11 M13 6l24 11 M10 16l17-9 M17 19l17-9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Place a bay <span>4 pads + aisle</span></button>
+        <label for="demandProduct">Customer demand</label>
+        <select id="demandProduct"></select>
+        <div id="demandInfo"></div>
+        <div id="needs"></div>
+        <div id="categories" aria-label="Machine groups"></div>
+        <div id="palette"></div>
+        <select id="shopTool" aria-label="All equipment for sale"></select>
+        <button id="placeMachine" class="primary">Place machine</button>
+        <button id="buyMachine">Auto-place</button>
         <p id="buildingNote"></p>
+        <div id="shopDescription"></div>
+        <div id="capacity"></div>
+        <div id="shopFit"></div>
         <button id="extendShop">East hall · $3,300</button>
         <h3>On the floor</h3>
         <div id="crewUse"></div>
         <div id="shopAssets"></div>
       </article>
+      <div id="buildHint" role="status" hidden></div>
       <article hidden id="build">
         <small>Construction · 2 m grid</small>
         <h2 id="price"></h2>
@@ -246,6 +253,8 @@
           <p id="shopCause"></p>
           <div id="shopOrders"></div>
           <button id="shopLocate">Find on floor</button>
+          <details id="signals"><summary>Machine signals</summary>
+          <p>Moving head and green light · running<br>Dark head and white lamp · idle<br>Amber bracket · setup or waiting<br>Crate · blocked output<br>Red crossed bars · service<br>Striped pad · installation</p></details>
           <h3 id="salesDesk">Sales desk</h3>
           <p id="salesSignal"></p>
           <details id="inbox">
