@@ -58,6 +58,7 @@ func (s *Site) clone() *Site {
 	c.Fleet = slices.Clone(s.Fleet)
 	for i := range c.Fleet {
 		c.Fleet[i].Path = slices.Clone(c.Fleet[i].Path)
+		c.Fleet[i].Feed.Lots = slices.Clone(c.Fleet[i].Feed.Lots)
 	}
 	c.Walk = slices.Clone(s.Walk)
 	c.Layout = slices.Clone(s.Layout)
@@ -277,6 +278,10 @@ func (w *World) install() {
 					duration = 25
 				}
 				s.Finish = w.Time + len(s.Walk)*2 + duration
+				if w.Mode == "Workshop" && len(s.Walk) > 0 {
+					s.NextWork = w.Time + 2
+					return
+				}
 			}
 			s.Progress = a.key() + " · " + a.State
 			worker.Duty = s.Progress

@@ -15,6 +15,7 @@ func (c *Crossing) Reserve(now, duration int) int {
 }
 
 type Vehicle struct {
+	Feed                             FeedMove `json:",omitzero"`
 	Entering                         bool
 	Kind, Stage, Destination, Reason string
 	At, Origin, End                  Point
@@ -149,6 +150,12 @@ func (w *World) drive(v *Vehicle) {
 		}
 		v.Stage = "Travel"
 		lot.Place = v.Kind
+		if v.Feed.To != "" {
+			v.Feed.Loaded = w.Time
+			for _, id := range v.Feed.Lots {
+				w.loadLot(id).Place = v.Kind
+			}
+		}
 		v.Path = path[1:]
 		v.Due = w.Time + 2
 	case "Travel":
@@ -163,7 +170,9 @@ func (w *World) drive(v *Vehicle) {
 			w.Site.Belt.Slots[0] = lot.ID
 		}
 		if w.Portfolio != nil {
-			if v.Destination == "Carrier staging" {
+			if v.Feed.To != "" {
+				w.dropInputs(v)
+			} else if v.Destination == "Carrier staging" {
 				w.Market.Jobs[lot.Claim-1].Loaded = (w.Time + 59) / 60
 			} else {
 				for i := range w.Market.Lots {

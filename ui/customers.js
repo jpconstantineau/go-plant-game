@@ -10,7 +10,16 @@ export function stage(w, job) {
     (v) => v.Lot && m.Lots[v.Lot - 1]?.Claim === job.ID,
   );
   if (vehicle)
-    return [vehicle.Kind + " · " + vehicle.Stage, vehicle.At, vehicle.Kind];
+    return [
+      vehicle.Kind +
+        " · " +
+        vehicle.Stage +
+        (vehicle.Feed?.To
+          ? " · " + vehicle.Feed.From + " → " + vehicle.Feed.To
+          : ""),
+      vehicle.At,
+      vehicle.Kind,
+    ];
   const port = (status, tool) => [
     status,
     w.Site.Layout.find((a) => (a.Unit || a.Kind) === tool && a.State === "Live")
@@ -32,11 +41,18 @@ export function stage(w, job) {
   return port(
     !job.Released
       ? "Awaiting release"
-      : op.Suspended
-        ? w.Site.Layout.find((a) => (a.Unit || a.Kind) === tool)?.RepairLeft
-          ? "Under repair"
-          : "Utility hold"
-        : (op.End ? "Working · " : "Next · ") + tool,
+      : op.Hold
+        ? tool + " · " + op.Hold
+        : op.SetupLeft
+          ? tool + " · Setup " + op.SetupLeft + " min"
+          : op.Station && !op.End
+            ? "Staging inputs · " + tool
+            : op.Suspended
+              ? w.Site.Layout.find((a) => (a.Unit || a.Kind) === tool)
+                  ?.RepairLeft
+                ? "Under repair"
+                : "Utility hold"
+              : (op.End ? "Working · " : "Next · ") + tool,
     tool,
   );
 }

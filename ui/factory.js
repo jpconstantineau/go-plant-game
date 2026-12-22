@@ -578,11 +578,19 @@ export function factory(host, pick) {
     const ops = new Map();
     for (const job of w.Market?.Jobs || []) {
       for (const [i, op] of job.Operations.entries())
-        if (op.Start * 60 <= w.Time && op.End * 60 > w.Time) {
+        if (op.Station && !op.End) {
+          ops.set(op.Station, { Reason: "Staging inputs" });
+        } else if (op.Start * 60 <= w.Time && op.End * 60 > w.Time) {
           ops.set(op.Station || job.Recipe.Steps[i].Tool, {
             Active: job.ID,
             End: op.End,
-            Reason: op.Suspended ? "Utility hold" : "",
+            Reason:
+              op.Hold ||
+              (op.SetupLeft
+                ? "Setup · " + op.SetupLeft + " min"
+                : op.Suspended
+                  ? "Utility hold"
+                  : ""),
           });
         }
     }

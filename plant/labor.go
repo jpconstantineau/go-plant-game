@@ -26,6 +26,9 @@ func (w *World) payroll() {
 	}
 }
 func (w *World) walk(p *Person, dest Point) bool {
+	if w.Mode == "Workshop" {
+		return w.workshopWalk(p, dest)
+	}
 	start := Point{p.X / 2, p.Z / 2}
 	if start == dest {
 		return true

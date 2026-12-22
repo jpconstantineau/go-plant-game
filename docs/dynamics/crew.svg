@@ -1,0 +1,449 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 308" role="img" aria-label="Exclusive crew, machine and cart assignments" style="font-family:Segoe UI,Arial,sans-serif">
+<title>Exclusive crew, machine and cart assignments</title>
+<defs>
+<marker id="m193840" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+<path d="M0 0L7 3.5L0 7Z" fill="#193840">
+</path>
+</marker>
+<marker id="m106e63" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+<path d="M0 0L7 3.5L0 7Z" fill="#106e63">
+</path>
+</marker>
+<marker id="mb04b24" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+<path d="M0 0L7 3.5L0 7Z" fill="#b04b24">
+</path>
+</marker>
+<marker id="m345e9d" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+<path d="M0 0L7 3.5L0 7Z" fill="#345e9d">
+</path>
+</marker>
+<marker id="m546b71" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+<path d="M0 0L7 3.5L0 7Z" fill="#546b71">
+</path>
+</marker>
+</defs>
+<rect x="0" y="0" width="1120" height="308" rx="9" fill="white" stroke="none">
+</rect>
+<text x="18" y="28" text-anchor="start" fill="#546b71" font-size="13" font-weight="700">SECONDS</text>
+<text x="183" y="28" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">0</text>
+<path d="M183 42V297" fill="none" stroke="#d9e1df" stroke-width="2.3">
+</path>
+<text x="284.1111111111111" y="28" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">60</text>
+<path d="M284.1111111111111 42V297" fill="none" stroke="#d9e1df" stroke-width="2.3">
+</path>
+<text x="385.22222222222223" y="28" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">120</text>
+<path d="M385.22222222222223 42V297" fill="none" stroke="#d9e1df" stroke-width="2.3">
+</path>
+<text x="486.3333333333333" y="28" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">180</text>
+<path d="M486.3333333333333 42V297" fill="none" stroke="#d9e1df" stroke-width="2.3">
+</path>
+<text x="587.4444444444445" y="28" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">240</text>
+<path d="M587.4444444444445 42V297" fill="none" stroke="#d9e1df" stroke-width="2.3">
+</path>
+<text x="688.5555555555555" y="28" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">300</text>
+<path d="M688.5555555555555 42V297" fill="none" stroke="#d9e1df" stroke-width="2.3">
+</path>
+<text x="789.6666666666666" y="28" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">360</text>
+<path d="M789.6666666666666 42V297" fill="none" stroke="#d9e1df" stroke-width="2.3">
+</path>
+<text x="890.7777777777777" y="28" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">420</text>
+<path d="M890.7777777777777 42V297" fill="none" stroke="#d9e1df" stroke-width="2.3">
+</path>
+<text x="991.8888888888889" y="28" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">480</text>
+<path d="M991.8888888888889 42V297" fill="none" stroke="#d9e1df" stroke-width="2.3">
+</path>
+<text x="1093" y="28" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">540</text>
+<path d="M1093 42V297" fill="none" stroke="#d9e1df" stroke-width="2.3">
+</path>
+<text x="12" y="71" text-anchor="start" fill="#193840" font-size="16" font-weight="600">Kai · setter</text>
+<text x="12" y="113" text-anchor="start" fill="#193840" font-size="16" font-weight="600">Lia · assembler</text>
+<text x="12" y="155" text-anchor="start" fill="#193840" font-size="16" font-weight="600">Ben · driver</text>
+<text x="12" y="197" text-anchor="start" fill="#193840" font-size="16" font-weight="600">Cart 1</text>
+<text x="12" y="239" text-anchor="start" fill="#193840" font-size="16" font-weight="600">Grinder</text>
+<text x="12" y="281" text-anchor="start" fill="#193840" font-size="16" font-weight="600">Assembly</text>
+<g>
+<title>Walk · 0–12 s · Grinder → Stores · Ben · driver</title>
+<rect x="183" y="135" width="19.62222222222222" height="28" rx="2" fill="#8956a3" stroke="none">
+</rect>
+</g>
+<g>
+<title>Walk · 0–12 s · Stores → Grinder · Kai · setter</title>
+<rect x="183" y="51" width="19.62222222222222" height="28" rx="2" fill="#8956a3" stroke="none">
+</rect>
+</g>
+<g>
+<title>Walk · 0–8 s · Grinder → Assembly · Lia · assembler</title>
+<rect x="183" y="93" width="12.881481481481481" height="28" rx="2" fill="#8956a3" stroke="none">
+</rect>
+</g>
+<g>
+<title>Load Blank A · 12–22 s · Stores → Stores · Ben · driver + Cart 1</title>
+<rect x="203.22222222222223" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Load Blank A · 12–22 s · Stores → Stores · Ben · driver + Cart 1</title>
+<rect x="203.22222222222223" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Blank A · 22–28 s · Stores → Grinder · Ben · driver + Cart 1</title>
+<rect x="220.07407407407408" y="135" width="9.511111111111111" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Blank A · 22–28 s · Stores → Grinder · Ben · driver + Cart 1</title>
+<rect x="220.07407407407408" y="177" width="9.511111111111111" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Blank A · 28–38 s · Grinder → Grinder · Ben · driver + Cart 1</title>
+<rect x="230.1851851851852" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Blank A · 28–38 s · Grinder → Grinder · Ben · driver + Cart 1</title>
+<rect x="230.1851851851852" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Return empty · 38–44 s · Grinder → Stores · Ben · driver + Cart 1</title>
+<rect x="247.03703703703704" y="135" width="9.511111111111111" height="28" rx="2" fill="#86969d" stroke="none">
+</rect>
+</g>
+<g>
+<title>Return empty · 38–44 s · Grinder → Stores · Ben · driver + Cart 1</title>
+<rect x="247.03703703703704" y="177" width="9.511111111111111" height="28" rx="2" fill="#86969d" stroke="none">
+</rect>
+</g>
+<g>
+<title>Grind A · 38–158 s · Grinder → Grinder · Kai · setter + Grinder</title>
+<rect x="247.03703703703704" y="51" width="201.62222222222223" height="28" rx="2" fill="#345e9d" stroke="none">
+</rect>
+<text x="348.14814814814815" y="70" text-anchor="middle" fill="white" font-size="13" font-weight="600">Grind A</text>
+</g>
+<g>
+<title>Grind A · 38–158 s · Grinder → Grinder · Kai · setter + Grinder</title>
+<rect x="247.03703703703704" y="219" width="201.62222222222223" height="28" rx="2" fill="#345e9d" stroke="none">
+</rect>
+<text x="348.14814814814815" y="238" text-anchor="middle" fill="white" font-size="13" font-weight="600">Grind A</text>
+</g>
+<g>
+<title>Load Blank B · 44–54 s · Stores → Stores · Ben · driver + Cart 1</title>
+<rect x="257.14814814814815" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Load Blank B · 44–54 s · Stores → Stores · Ben · driver + Cart 1</title>
+<rect x="257.14814814814815" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Blank B · 54–60 s · Stores → Grinder · Ben · driver + Cart 1</title>
+<rect x="274" y="135" width="9.511111111111111" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Blank B · 54–60 s · Stores → Grinder · Ben · driver + Cart 1</title>
+<rect x="274" y="177" width="9.511111111111111" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Blank B · 60–70 s · Grinder → Grinder · Ben · driver + Cart 1</title>
+<rect x="284.1111111111111" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Blank B · 60–70 s · Grinder → Grinder · Ben · driver + Cart 1</title>
+<rect x="284.1111111111111" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Return empty · 70–76 s · Grinder → Stores · Ben · driver + Cart 1</title>
+<rect x="300.96296296296293" y="135" width="9.511111111111111" height="28" rx="2" fill="#86969d" stroke="none">
+</rect>
+</g>
+<g>
+<title>Return empty · 70–76 s · Grinder → Stores · Ben · driver + Cart 1</title>
+<rect x="300.96296296296293" y="177" width="9.511111111111111" height="28" rx="2" fill="#86969d" stroke="none">
+</rect>
+</g>
+<g>
+<title>Load Kit A · 76–86 s · Stores → Stores · Ben · driver + Cart 1</title>
+<rect x="311.0740740740741" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Load Kit A · 76–86 s · Stores → Stores · Ben · driver + Cart 1</title>
+<rect x="311.0740740740741" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Kit A · 86–96 s · Stores → Assembly · Ben · driver + Cart 1</title>
+<rect x="327.9259259259259" y="135" width="16.25185185185185" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Kit A · 86–96 s · Stores → Assembly · Ben · driver + Cart 1</title>
+<rect x="327.9259259259259" y="177" width="16.25185185185185" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Kit A · 96–106 s · Assembly → Assembly · Ben · driver + Cart 1</title>
+<rect x="344.77777777777777" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Kit A · 96–106 s · Assembly → Assembly · Ben · driver + Cart 1</title>
+<rect x="344.77777777777777" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Return empty · 106–116 s · Assembly → Stores · Ben · driver + Cart 1</title>
+<rect x="361.6296296296296" y="135" width="16.25185185185185" height="28" rx="2" fill="#86969d" stroke="none">
+</rect>
+</g>
+<g>
+<title>Return empty · 106–116 s · Assembly → Stores · Ben · driver + Cart 1</title>
+<rect x="361.6296296296296" y="177" width="16.25185185185185" height="28" rx="2" fill="#86969d" stroke="none">
+</rect>
+</g>
+<g>
+<title>Load Kit B · 116–126 s · Stores → Stores · Ben · driver + Cart 1</title>
+<rect x="378.48148148148147" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Load Kit B · 116–126 s · Stores → Stores · Ben · driver + Cart 1</title>
+<rect x="378.48148148148147" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Kit B · 126–136 s · Stores → Assembly · Ben · driver + Cart 1</title>
+<rect x="395.3333333333333" y="135" width="16.25185185185185" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Kit B · 126–136 s · Stores → Assembly · Ben · driver + Cart 1</title>
+<rect x="395.3333333333333" y="177" width="16.25185185185185" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Kit B · 136–146 s · Assembly → Assembly · Ben · driver + Cart 1</title>
+<rect x="412.18518518518516" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Kit B · 136–146 s · Assembly → Assembly · Ben · driver + Cart 1</title>
+<rect x="412.18518518518516" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Return empty · 158–162 s · Assembly → Grinder · Ben · driver + Cart 1</title>
+<rect x="449.25925925925924" y="135" width="6.140740740740741" height="28" rx="2" fill="#86969d" stroke="none">
+</rect>
+</g>
+<g>
+<title>Return empty · 158–162 s · Assembly → Grinder · Ben · driver + Cart 1</title>
+<rect x="449.25925925925924" y="177" width="6.140740740740741" height="28" rx="2" fill="#86969d" stroke="none">
+</rect>
+</g>
+<g>
+<title>Wait for pickup · 158–172 s · Grinder → Grinder · Grinder</title>
+<rect x="449.25925925925924" y="219" width="22.99259259259259" height="28" rx="2" fill="#8b4149" stroke="none">
+</rect>
+</g>
+<g>
+<title>Load Shaft A · 162–172 s · Grinder → Grinder · Ben · driver + Cart 1</title>
+<rect x="456" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Load Shaft A · 162–172 s · Grinder → Grinder · Ben · driver + Cart 1</title>
+<rect x="456" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Shaft A · 172–176 s · Grinder → Assembly · Ben · driver + Cart 1</title>
+<rect x="472.85185185185185" y="135" width="6.140740740740741" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Shaft A · 172–176 s · Grinder → Assembly · Ben · driver + Cart 1</title>
+<rect x="472.85185185185185" y="177" width="6.140740740740741" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Fixture A → B · 172–262 s · Grinder → Grinder · Kai · setter + Grinder</title>
+<rect x="472.85185185185185" y="51" width="151.06666666666666" height="28" rx="2" fill="#b04b24" stroke="none">
+</rect>
+<text x="548.6851851851852" y="70" text-anchor="middle" fill="white" font-size="13" font-weight="600">Fixture A → B</text>
+</g>
+<g>
+<title>Fixture A → B · 172–262 s · Grinder → Grinder · Kai · setter + Grinder</title>
+<rect x="472.85185185185185" y="219" width="151.06666666666666" height="28" rx="2" fill="#b04b24" stroke="none">
+</rect>
+<text x="548.6851851851852" y="238" text-anchor="middle" fill="white" font-size="13" font-weight="600">Fixture A → B</text>
+</g>
+<g>
+<title>Unload Shaft A · 176–186 s · Assembly → Assembly · Ben · driver + Cart 1</title>
+<rect x="479.5925925925926" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Shaft A · 176–186 s · Assembly → Assembly · Ben · driver + Cart 1</title>
+<rect x="479.5925925925926" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Assemble A · 186–261 s · Assembly → Assembly · Lia · assembler + Assembly</title>
+<rect x="496.44444444444446" y="93" width="125.78888888888889" height="28" rx="2" fill="#345e9d" stroke="none">
+</rect>
+<text x="559.6388888888889" y="112" text-anchor="middle" fill="white" font-size="13" font-weight="600">Assemble A</text>
+</g>
+<g>
+<title>Assemble A · 186–261 s · Assembly → Assembly · Lia · assembler + Assembly</title>
+<rect x="496.44444444444446" y="261" width="125.78888888888889" height="28" rx="2" fill="#345e9d" stroke="none">
+</rect>
+<text x="559.6388888888889" y="280" text-anchor="middle" fill="white" font-size="13" font-weight="600">Assemble A</text>
+</g>
+<g>
+<title>Grind B · 262–382 s · Grinder → Grinder · Kai · setter + Grinder</title>
+<rect x="624.5185185185185" y="51" width="201.62222222222223" height="28" rx="2" fill="#345e9d" stroke="none">
+</rect>
+<text x="725.6296296296296" y="70" text-anchor="middle" fill="white" font-size="13" font-weight="600">Grind B</text>
+</g>
+<g>
+<title>Grind B · 262–382 s · Grinder → Grinder · Kai · setter + Grinder</title>
+<rect x="624.5185185185185" y="219" width="201.62222222222223" height="28" rx="2" fill="#345e9d" stroke="none">
+</rect>
+<text x="725.6296296296296" y="238" text-anchor="middle" fill="white" font-size="13" font-weight="600">Grind B</text>
+</g>
+<g>
+<title>Return empty · 382–386 s · Assembly → Grinder · Ben · driver + Cart 1</title>
+<rect x="826.7407407407408" y="135" width="6.140740740740741" height="28" rx="2" fill="#86969d" stroke="none">
+</rect>
+</g>
+<g>
+<title>Return empty · 382–386 s · Assembly → Grinder · Ben · driver + Cart 1</title>
+<rect x="826.7407407407408" y="177" width="6.140740740740741" height="28" rx="2" fill="#86969d" stroke="none">
+</rect>
+</g>
+<g>
+<title>Wait for pickup · 382–396 s · Grinder → Grinder · Grinder</title>
+<rect x="826.7407407407408" y="219" width="22.99259259259259" height="28" rx="2" fill="#8b4149" stroke="none">
+</rect>
+</g>
+<g>
+<title>Load Shaft B · 386–396 s · Grinder → Grinder · Ben · driver + Cart 1</title>
+<rect x="833.4814814814814" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Load Shaft B · 386–396 s · Grinder → Grinder · Ben · driver + Cart 1</title>
+<rect x="833.4814814814814" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Shaft B · 396–400 s · Grinder → Assembly · Ben · driver + Cart 1</title>
+<rect x="850.3333333333333" y="135" width="6.140740740740741" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Shaft B · 396–400 s · Grinder → Assembly · Ben · driver + Cart 1</title>
+<rect x="850.3333333333333" y="177" width="6.140740740740741" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Shaft B · 400–410 s · Assembly → Assembly · Ben · driver + Cart 1</title>
+<rect x="857.074074074074" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Shaft B · 400–410 s · Assembly → Assembly · Ben · driver + Cart 1</title>
+<rect x="857.074074074074" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Assemble B · 410–485 s · Assembly → Assembly · Lia · assembler + Assembly</title>
+<rect x="873.9259259259259" y="93" width="125.78888888888889" height="28" rx="2" fill="#345e9d" stroke="none">
+</rect>
+<text x="937.1203703703703" y="112" text-anchor="middle" fill="white" font-size="13" font-weight="600">Assemble B</text>
+</g>
+<g>
+<title>Assemble B · 410–485 s · Assembly → Assembly · Lia · assembler + Assembly</title>
+<rect x="873.9259259259259" y="261" width="125.78888888888889" height="28" rx="2" fill="#345e9d" stroke="none">
+</rect>
+<text x="937.1203703703703" y="280" text-anchor="middle" fill="white" font-size="13" font-weight="600">Assemble B</text>
+</g>
+<g>
+<title>Load Product A · 410–420 s · Assembly → Assembly · Ben · driver + Cart 1</title>
+<rect x="873.9259259259259" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Load Product A · 410–420 s · Assembly → Assembly · Ben · driver + Cart 1</title>
+<rect x="873.9259259259259" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Product A · 420–425 s · Assembly → Dock · Ben · driver + Cart 1</title>
+<rect x="890.7777777777777" y="135" width="7.825925925925926" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Product A · 420–425 s · Assembly → Dock · Ben · driver + Cart 1</title>
+<rect x="890.7777777777777" y="177" width="7.825925925925926" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Product A · 425–435 s · Dock → Dock · Ben · driver + Cart 1</title>
+<rect x="899.2037037037037" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Product A · 425–435 s · Dock → Dock · Ben · driver + Cart 1</title>
+<rect x="899.2037037037037" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Return empty · 485–490 s · Dock → Assembly · Ben · driver + Cart 1</title>
+<rect x="1000.3148148148148" y="135" width="7.825925925925926" height="28" rx="2" fill="#86969d" stroke="none">
+</rect>
+</g>
+<g>
+<title>Return empty · 485–490 s · Dock → Assembly · Ben · driver + Cart 1</title>
+<rect x="1000.3148148148148" y="177" width="7.825925925925926" height="28" rx="2" fill="#86969d" stroke="none">
+</rect>
+</g>
+<g>
+<title>Load Product B · 490–500 s · Assembly → Assembly · Ben · driver + Cart 1</title>
+<rect x="1008.7407407407408" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Load Product B · 490–500 s · Assembly → Assembly · Ben · driver + Cart 1</title>
+<rect x="1008.7407407407408" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Product B · 500–505 s · Assembly → Dock · Ben · driver + Cart 1</title>
+<rect x="1025.5925925925926" y="135" width="7.825925925925926" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Product B · 500–505 s · Assembly → Dock · Ben · driver + Cart 1</title>
+<rect x="1025.5925925925926" y="177" width="7.825925925925926" height="28" rx="2" fill="#106e63" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Product B · 505–515 s · Dock → Dock · Ben · driver + Cart 1</title>
+<rect x="1034.0185185185185" y="135" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+<g>
+<title>Unload Product B · 505–515 s · Dock → Dock · Ben · driver + Cart 1</title>
+<rect x="1034.0185185185185" y="177" width="16.25185185185185" height="28" rx="2" fill="#a27116" stroke="none">
+</rect>
+</g>
+</svg>

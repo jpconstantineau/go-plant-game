@@ -201,6 +201,12 @@ try {
     await p.waitForFunction(() =>
       document.querySelector("#clock").innerText.includes("Paused"),
     );
+    await click("#switch");
+    await p.waitForSelector("#line h2");
+    assert.match(await p.innerText("#line"), /Saw(?: #2)? → Grinder/i);
+    assert.match(await p.innerText("#line"), /Raw → Saw/i);
+    await shot("physical-moves");
+    await click("#switch");
     await p.locator('#shopAssets button[aria-label="Remove Grinder"]').click();
     await p.waitForFunction(() =>
       document.querySelector("#shopAssets").textContent.includes("Draining"),

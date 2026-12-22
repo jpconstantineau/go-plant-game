@@ -147,6 +147,7 @@ function paint(v) {
     p.Role +
     " · " +
     p.Duty +
+    (p.Trade ? " · Qualified for " + p.Trade : "") +
     " · 08–16 h" +
     (w.PendingBreak ? " · Planned break " + w.PendingBreak + " min" : "");
   $("#breaks").value = String(w.PendingBreak || w.BreakMinutes);

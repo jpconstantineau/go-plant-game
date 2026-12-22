@@ -242,17 +242,40 @@ export function marketReport(panel, w) {
   );
   for (const j of m.Jobs) {
     add("strong", j.Recipe.Name + " · r" + j.Recipe.Revision);
-    for (const [i, o] of j.Operations.entries())
+    for (const [i, o] of j.Operations.entries()) {
       add(
         "div",
         (o.Station || j.Recipe.Steps[i].Tool) +
           " · " +
           (o.Output
             ? "#" + o.Output + " from " + (o.Inputs || []).join(", ")
-            : o.End
-              ? "until " + o.End
-              : "waiting"),
+            : o.Hold ||
+              (o.SetupLeft
+                ? "Setup · " + o.SetupLeft + " min"
+                : o.End
+                  ? "until " + o.End
+                  : o.Station
+                    ? "Staging inputs"
+                    : "waiting")) +
+          (o.Setup ? " · changeover " + o.Setup + " min" : "") +
+          (o.Operator ? " · " + w.People[o.Operator - 1].Name : ""),
       );
+      for (const trip of o.Moves || [])
+        add(
+          "small",
+          trip.Vehicle +
+            " · " +
+            w.People[trip.Driver - 1].Name +
+            " · " +
+            trip.From +
+            " → " +
+            trip.To +
+            " · " +
+            (trip.Delivered - trip.Booked) +
+            " s · lots " +
+            trip.Lots.join(", "),
+        );
+    }
   }
   panel.scrollTop = scroll;
 }

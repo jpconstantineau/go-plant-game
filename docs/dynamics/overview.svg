@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 609" role="img" aria-label="Workshop material, information and money flows" style="font-family:Segoe UI,Arial,sans-serif">
+<title>Workshop material, information and money flows</title>
+<defs>
+<marker id="m193840" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+<path d="M0 0L7 3.5L0 7Z" fill="#193840">
+</path>
+</marker>
+<marker id="m106e63" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+<path d="M0 0L7 3.5L0 7Z" fill="#106e63">
+</path>
+</marker>
+<marker id="mb04b24" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+<path d="M0 0L7 3.5L0 7Z" fill="#b04b24">
+</path>
+</marker>
+<marker id="m345e9d" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+<path d="M0 0L7 3.5L0 7Z" fill="#345e9d">
+</path>
+</marker>
+<marker id="m546b71" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+<path d="M0 0L7 3.5L0 7Z" fill="#546b71">
+</path>
+</marker>
+</defs>
+<rect x="0" y="0" width="1120" height="609" rx="9" fill="white" stroke="none">
+</rect>
+<text x="16" y="26" text-anchor="start" fill="#106e63" font-size="14" font-weight="700">01    SALES &amp; FUNDING</text>
+<rect x="23" y="49" width="218" height="70" rx="14" fill="#eef2f9" stroke="#345e9d">
+</rect>
+<text x="132" y="80" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Customer inquiry</text>
+<text x="132" y="102" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">per product · 1, 2 or 4</text>
+<rect x="308" y="49" width="218" height="70" rx="14" fill="#fdf0dd" stroke="#cf8c39">
+</rect>
+<text x="417" y="80" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Sales review</text>
+<text x="417" y="102" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">routes + staff + funds</text>
+<rect x="593" y="49" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
+</rect>
+<text x="702" y="80" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Open obligations</text>
+<text x="702" y="102" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">units still owed</text>
+<rect x="878" y="49" width="218" height="70" rx="14" fill="#eef2f9" stroke="#345e9d">
+</rect>
+<text x="987" y="80" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Buyer prepays</text>
+<text x="987" y="102" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">one set per new job</text>
+<rect x="23" y="197" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
+</rect>
+<text x="132" y="228" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Raw store</text>
+<text x="132" y="250" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">job-specific parts</text>
+<rect x="308" y="197" width="218" height="70" rx="14" fill="#eef2f9" stroke="#345e9d">
+</rect>
+<text x="417" y="228" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Forklift</text>
+<text x="417" y="250" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">one job per pallet</text>
+<rect x="593" y="197" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
+</rect>
+<text x="702" y="228" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Receiving queue</text>
+<text x="702" y="250" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">due, awaiting collection</text>
+<rect x="878" y="197" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
+</rect>
+<text x="987" y="228" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Supply pipeline</text>
+<text x="987" y="250" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">prepaid parts in transit</text>
+<rect x="23" y="345" width="218" height="70" rx="14" fill="#fdf0dd" stroke="#cf8c39">
+</rect>
+<text x="132" y="376" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Workstations</text>
+<text x="132" y="398" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">crew + setup + services</text>
+<rect x="308" y="345" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
+</rect>
+<text x="417" y="376" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Finished goods</text>
+<text x="417" y="398" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">waiting or on the cart</text>
+<rect x="593" y="345" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
+</rect>
+<text x="702" y="376" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Carrier staging</text>
+<text x="702" y="398" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">2 or 8 slots</text>
+<rect x="878" y="345" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
+</rect>
+<text x="987" y="376" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Outbound pipeline</text>
+<text x="987" y="398" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">10 min to customer</text>
+<path d="M242 84H307" fill="none" stroke="#345e9d" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#m345e9d)">
+</path>
+<path d="M527 84H592" fill="none" stroke="#345e9d" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#m345e9d)">
+</path>
+<path d="M812 84H877" fill="none" stroke="#345e9d" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#m345e9d)">
+</path>
+<path d="M307 232H242" fill="none" stroke="#106e63" stroke-width="2.3" marker-end="url(#m106e63)">
+</path>
+<path d="M592 232H527" fill="none" stroke="#106e63" stroke-width="2.3" marker-end="url(#m106e63)">
+</path>
+<path d="M877 232H812" fill="none" stroke="#106e63" stroke-width="2.3" marker-end="url(#m106e63)">
+</path>
+<path d="M242 380H307" fill="none" stroke="#106e63" stroke-width="2.3" marker-end="url(#m106e63)">
+</path>
+<path d="M527 380H592" fill="none" stroke="#106e63" stroke-width="2.3" marker-end="url(#m106e63)">
+</path>
+<path d="M812 380H877" fill="none" stroke="#106e63" stroke-width="2.3" marker-end="url(#m106e63)">
+</path>
+<path d="M987 120V196" fill="none" stroke="#345e9d" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#m345e9d)">
+</path>
+<text x="974" y="164" text-anchor="end" fill="#345e9d" font-size="14" font-weight="600">pay supplier</text>
+<text x="16" y="170" text-anchor="start" fill="#106e63" font-size="14" font-weight="700">02    PURCHASING &amp; RECEIVING     /     4–10 MIN LEAD  +  TRAVEL</text>
+<path d="M132 268V344" fill="none" stroke="#106e63" stroke-width="2.3" marker-end="url(#m106e63)">
+</path>
+<text x="151" y="312" text-anchor="middle" fill="#106e63" font-size="14" font-weight="500">deliver</text>
+<text x="300" y="312" text-anchor="start" fill="#106e63" font-size="14" font-weight="700">03    MAKE &amp; SHIP     /     ONE CART  +  SCHEDULED PICKUPS</text>
+<path d="M25 381H7V290H105V344" fill="none" stroke="#106e63" stroke-width="2.3" marker-end="url(#m106e63)">
+</path>
+<text x="24" y="303" text-anchor="start" fill="#106e63" font-size="13" font-weight="600">loaded</text>
+<text x="24" y="320" text-anchor="start" fill="#106e63" font-size="13" font-weight="600">transfer</text>
+<rect x="878" y="472" width="218" height="70" rx="14" fill="#eef2f9" stroke="#345e9d">
+</rect>
+<text x="987" y="503" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Customer receipt</text>
+<text x="987" y="525" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">last unit sets service</text>
+<path d="M987 416V471" fill="none" stroke="#106e63" stroke-width="2.3" marker-end="url(#m106e63)">
+</path>
+<rect x="593" y="472" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
+</rect>
+<text x="702" y="503" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Cash balance</text>
+<text x="702" y="525" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">dispatch credit − costs</text>
+<path d="M843 380V449H702V471" fill="none" stroke="#345e9d" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#m345e9d)">
+</path>
+<text x="851" y="437" text-anchor="start" fill="#345e9d" font-size="14" font-weight="600">credit</text>
+<rect x="308" y="472" width="218" height="70" rx="14" fill="#fdf0dd" stroke="#cf8c39">
+</rect>
+<text x="417" y="503" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Builder investment</text>
+<text x="417" y="525" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">player alone buys</text>
+<path d="M592 507H527" fill="none" stroke="#345e9d" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#m345e9d)">
+</path>
+<rect x="23" y="472" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
+</rect>
+<text x="132" y="503" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Installed units</text>
+<text x="132" y="525" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">crew installs &amp; repairs</text>
+<path d="M307 507H242" fill="none" stroke="#345e9d" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#m345e9d)">
+</path>
+<path d="M132 471V416" fill="none" stroke="#345e9d" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#m345e9d)">
+</path>
+<path d="M702 543V561H1111V34H417V48" fill="none" stroke="#345e9d" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#m345e9d)">
+</path>
+<text x="721" y="25" text-anchor="middle" fill="#345e9d" font-size="14" font-weight="600">cash available for orders</text>
+<path d="M987 543V591H1V84H22" fill="none" stroke="#b04b24" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#mb04b24)">
+</path>
+<text x="561" y="585" text-anchor="middle" fill="#b04b24" font-size="15" font-weight="650">Service history sets the next request size. Receipt also clears the obligation.</text>
+</svg>

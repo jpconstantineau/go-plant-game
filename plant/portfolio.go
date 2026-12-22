@@ -296,7 +296,11 @@ func (w *World) checkStep(st Step, station string, j *Job, t int, busy map[strin
 		p.Wait = "Waste outlet below 25"
 		return false
 	}
-	if st.Tool == "Calibration" || st.Tool == "Wiring" {
+	if needsTech(st.Tool) {
+		if w.Mode == "Workshop" && w.workshopHold(station) != "" {
+			p.Wait = "Awaiting technician"
+			return false
+		}
 		used := 0
 		for key := range busy {
 			if a := s.asset(key); a != nil && (a.Kind == "Calibration" || a.Kind == "Wiring") {
@@ -322,6 +326,9 @@ func (w *World) chargeStep(st Step, j *Job, op *Operation, t int) {
 		s.Usage[3] += 25
 		if op.Setup > 0 {
 			op.End += 4
+			if w.Mode == "Workshop" {
+				op.Setup += 4
+			}
 			w.pay("Color change cleaning", -300)
 		}
 	}
@@ -348,7 +355,7 @@ func (w *World) chargeStep(st Step, j *Job, op *Operation, t int) {
 func (w *World) outbound(j *Job, t int) int {
 	p := w.Portfolio
 	s := w.Site
-	if len(s.Fleet) < 2 || s.Fleet[0].Lot != 0 || w.OffShift || w.onBreak(6) {
+	if len(s.Fleet) < 2 || s.Fleet[0].Lot != 0 || w.OffShift || w.onBreak(6) || w.Mode == "Workshop" && !w.driverReady(0) {
 		return 0
 	}
 	if j.Slots > p.Vehicle {
@@ -438,6 +445,10 @@ func (w *World) pallets() {
 	}
 	for i := range s.Fleet {
 		v := &s.Fleet[i]
+		driver := &w.People[6+i]
+		if w.Mode == "Workshop" && (!w.walk(driver, v.At) || !w.driverReady(i)) {
+			continue
+		}
 		if v.Lot > 0 && v.Due <= w.Time {
 			w.drive(v)
 		}
@@ -460,10 +471,15 @@ func (w *World) pallets() {
 				break
 			}
 		}
-		driver := &w.People[6+i]
+		if w.Mode == "Workshop" && v.Lot == 0 && w.Time%5 == 0 {
+			w.feed(v, w.People[6+i].ID)
+		}
 		driver.X = v.At.X*2 + 1
 		driver.Z = v.At.Z*2 + 1
 		driver.Duty = v.Kind + " · " + v.Stage
+		if v.Feed.To != "" {
+			driver.Duty += " · " + v.Feed.From + " → " + v.Feed.To
+		}
 	}
 }
 func (w *World) orderMaterials(j *Job, product Product, t int) {

@@ -31,7 +31,11 @@ func drives() Recipe {
 }
 
 type Operation struct {
-	Station                   string `json:",omitempty"`
+	Hold                      string     `json:",omitempty"`
+	Operator                  int        `json:",omitempty"`
+	SetupLeft                 int        `json:",omitempty"`
+	Moves                     []FeedMove `json:",omitempty"`
+	Station                   string     `json:",omitempty"`
 	Suspended                 bool
 	Start, End, Output, Setup int
 	Inputs                    []int
@@ -216,6 +220,9 @@ func (m *Market) complete(t int) {
 				cost += lot.Cost
 			}
 			op.Output = m.newLot(j, st.Output, cost, op.Inputs)
+			if op.Station != "" {
+				m.Lots[op.Output-1].Place = "Output · " + op.Station
+			}
 			if i == len(j.Operations)-1 {
 				j.Ready = t
 			}
@@ -227,7 +234,7 @@ func (m *Market) materials(job int, needs []string) []int {
 	for _, item := range needs {
 		found := false
 		for _, lot := range m.Lots {
-			if lot.Claim == job && lot.Place == "Store" && lot.Item == item && !slices.Contains(ids, lot.ID) {
+			if lot.Claim == job && availableLot(lot.Place) && lot.Item == item && !slices.Contains(ids, lot.ID) {
 				ids = append(ids, lot.ID)
 				found = true
 				break
@@ -244,6 +251,9 @@ func (w *World) work(t int) {
 	busy := map[string]string{}
 	available := map[string]bool{}
 	for _, p := range w.People {
+		if w.Mode == "Workshop" && w.operatorAt(p.Role) != p.ID {
+			continue
+		}
 		if w.Portfolio != nil {
 			a := w.Site.asset(p.Role)
 			if a == nil || a.Port != (Point{p.X / 2, p.Z / 2}) {
@@ -282,11 +292,21 @@ func (w *World) work(t int) {
 		for i, op := range j.Operations {
 			if op.End > t {
 				busy[j.station(i)] = j.Recipe.Name
+				if op.SetupLeft > 0 {
+					busy[j.station(i)] = "Setup · " + j.Recipe.Name
+				}
 				if op.Suspended {
 					busy[j.station(i)] = "Utility hold"
+					if op.Hold != "" {
+						busy[j.station(i)] = op.Hold
+					}
 				}
 			}
 		}
+	}
+	var staging map[string]*Operation
+	if w.Mode == "Workshop" {
+		staging = w.staging()
 	}
 	for ji := range m.Jobs {
 		j := &m.Jobs[ji]
@@ -301,13 +321,27 @@ func (w *World) work(t int) {
 			if op.End > 0 || watts < 30 || t%1440 >= 480 || t%1440 >= 240 && t%1440 < 240+w.BreakMinutes || t%1440+step.Minutes > 480 {
 				continue
 			}
-			ids := m.materials(j.ID, step.Needs)
-			if ids == nil {
-				continue
-			}
 			station := step.Tool
-			if w.Mode == "Workshop" {
-				station = w.dispatchStation(step.Tool, j.Recipe.Code, busy, available)
+			ids := op.Inputs
+			if w.Mode == "Workshop" && op.Station != "" {
+				station = op.Station
+				if staging[station] != op || !w.supplied(op) {
+					continue
+				}
+			} else {
+				ids = m.materials(j.ID, step.Needs)
+				if ids == nil {
+					continue
+				}
+				if w.Mode == "Workshop" {
+					station = w.dispatchStation(step.Tool, fixture(j.Recipe, step), busy, available, staging)
+					if station != "" {
+						op.Station = station
+						op.Inputs = ids
+						staging[station] = op
+					}
+					continue
+				}
 			}
 			if station == "" || busy[station] != "" || !available[station] {
 				continue
@@ -315,14 +349,22 @@ func (w *World) work(t int) {
 			if w.Portfolio != nil && !w.checkStep(step, station, j, t, busy) {
 				continue
 			}
-			if prev := m.Last[station]; w.Mode != "Priority" && prev != "" && prev != j.Recipe.Code {
+			profile := j.Recipe.Code
+			if w.Mode == "Workshop" {
+				profile = fixture(j.Recipe, step)
+				op.Operator = w.operatorAt(station)
+			}
+			if prev := m.Last[station]; w.Mode != "Priority" && prev != "" && prev != profile {
 				op.Setup = 2
+				if w.Mode == "Workshop" {
+					op.Setup = changeover(step.Tool)
+				}
 				if step.Tool == "Grinder" && j.FastSetup {
 					op.Setup = 1
 				}
 				m.Setups++
 			}
-			m.Last[station] = j.Recipe.Code
+			m.Last[station] = profile
 			watts -= 30
 			if w.Mode == "Workshop" {
 				op.Station = station
@@ -337,12 +379,19 @@ func (w *World) work(t int) {
 			op.End = t + minutes + op.Setup
 			if w.Portfolio != nil {
 				w.chargeStep(step, j, op, t)
+				if w.Mode == "Workshop" {
+					op.SetupLeft = op.Setup
+
+				}
 			}
 			op.Inputs = ids
 			for _, id := range ids {
 				m.Lots[id-1].Place = station
 			}
 			busy[station] = j.Recipe.Name
+			if op.SetupLeft > 0 {
+				busy[station] = "Setup · " + j.Recipe.Name
+			}
 		}
 	}
 	if w.Mode == "Workshop" && len(w.People) >= 10 && !w.OffShift {
@@ -363,11 +412,17 @@ func (w *World) work(t int) {
 		if p.Role == "Stock auditor" || (w.Mode == "Holiday" && i == 7) || w.Portfolio != nil && i < 10 {
 			continue
 		}
+		if w.Mode == "Workshop" && p.Walking {
+			continue
+		}
 		if w.Mode == "Workshop" && p.Role == "Workshop relief" {
 			p.Duty = "Receiving support"
 			continue
 		}
 		p.Duty = busy[p.Role]
+		if p.Duty == "" && staging[p.Role] != nil {
+			p.Duty = "Awaiting input delivery"
+		}
 		if p.Duty == "" {
 			p.Duty = "Available"
 		}

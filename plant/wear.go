@@ -16,9 +16,12 @@ func (w *World) positionTechnician() {
 		return
 	}
 	person := &w.People[2]
-	if a := w.repairTarget(); a != nil {
+	if a := w.technicianPost(); a != nil {
 		if w.walk(person, a.Port) {
-			person.Duty = "Repair " + a.key()
+			person.Duty = "Supervise " + a.key()
+			if a.RepairLeft > 0 {
+				person.Duty = "Repair " + a.key()
+			}
 		}
 	} else {
 		person.Duty = "Inspect machinery"
@@ -29,8 +32,7 @@ func (w *World) repairTools() {
 		return
 	}
 	a := w.repairTarget()
-	tech := w.People[2]
-	if a == nil || a.Port != (Point{tech.X / 2, tech.Z / 2}) {
+	if a == nil || !w.atPost(2, a.Port) {
 		return
 	}
 	a.RepairLeft--

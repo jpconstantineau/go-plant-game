@@ -55,7 +55,12 @@ export function workshopUI($, act, guard, scene) {
     const offer = offers.find((o) => o.Tool === tools.value);
     $("#capacity").textContent =
       offer && requests.some((q) => q.Tools.includes(offer.Tool))
-        ? offer.Running + " running · " + offer.Waiting + " ready in queue"
+        ? offer.Running +
+          " running · " +
+          offer.Waiting +
+          " ready in queue" +
+          (offer.Feeding ? " · " + offer.Feeding + " awaiting delivery" : "") +
+          (offer.Changing ? " · " + offer.Changing + " in setup" : "")
         : "";
     const fit = requests.filter((r) => r.Tools.includes(tools.value));
     const groups = new Map();
@@ -237,13 +242,21 @@ export function workshopUI($, act, guard, scene) {
       const key = row.dataset.station;
       const person = ops.find((p) => p.Role === key);
       const activeJob = m.Jobs.find((j) =>
-        j.Operations.some((op) => op.Station === key && op.End && !op.Output),
+        j.Operations.some((op) => op.Station === key && !op.Output),
       );
       const a = assets.find((a) => unit(a) === key);
+      const task = activeJob?.Operations.find(
+        (o) => o.Station === key && !o.Output,
+      );
       const state = a.RepairLeft
         ? "Repair"
         : activeJob
-          ? "Job " + activeJob.ID
+          ? task.Hold ||
+            (task.SetupLeft
+              ? "Setup · " + task.SetupLeft + " min"
+              : !task.End
+                ? "Staging #" + activeJob.ID
+                : "Job " + activeJob.ID)
           : person?.Name || "";
       row.firstChild.dataset.status = state;
     }

@@ -10,7 +10,14 @@ export function workpieces(scene, box, mat) {
   return (w) => {
     const m = w.Market,
       s = w.Site;
-    const key = [w.ID, m?.Next, w.Revision].join("/");
+    const key = [
+      w.ID,
+      m?.Next,
+      w.Revision,
+      w.Mode === "Workshop"
+        ? s.Fleet?.map((v) => v.Stage + v.Lot).join(",")
+        : "",
+    ].join("/");
     if (key === last) return;
     last = key;
     group.clear();
@@ -23,9 +30,22 @@ export function workpieces(scene, box, mat) {
         0,
         job.Operations.findLastIndex((o) => o.End),
       );
-      const tool = job.Ready
+      let tool = job.Ready
         ? "Finished"
         : job.Operations[idx].Station || r.Steps[idx].Tool;
+      if (w.Mode === "Workshop") {
+        // A vehicle already renders its cargo. Never draw it at a second station.
+        const op = job.Operations[idx];
+        if (!op.End) continue;
+        tool = op.Station || r.Steps[idx].Tool;
+        if (op.Output) {
+          const place = m.Lots[op.Output - 1].Place;
+          if (["Cart", "Forklift", "Consumed"].includes(place)) continue;
+          if (place === "Carrier staging") tool = "Shipping";
+          if (place.startsWith("Input · "))
+            tool = place.slice("Input · ".length);
+        }
+      }
       const asset = s?.Layout?.find((a) => (a.Unit || a.Kind) === tool);
       const g = new T.Group();
       const x = asset ? asset.X * 2 + asset.Width : 5 + (job.ID % 6) * 3;

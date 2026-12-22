@@ -39,9 +39,9 @@ func (w *World) salesCatalog() []Product {
 // Workshop machines occupy paid, connected ports. The remaining hall is
 // leased infrastructure. Every specialist tool comes from the recipe catalog.
 type MachineOffer struct {
-	Waiting, Running int
-	Tool             string
-	Cost             int64
+	Waiting, Running, Feeding, Changing int
+	Tool                                string
+	Cost                                int64
 }
 
 func machinesForSale() []MachineOffer {
@@ -190,7 +190,7 @@ func (w *World) removeIdleTools() {
 				continue
 			}
 			for i, op := range j.Operations {
-				if op.Start > 0 && j.station(i) == tool || op.Start == 0 && j.Recipe.Steps[i].Tool == a.Kind && !w.canRoute(a.Kind) {
+				if (op.Start > 0 || op.Station != "") && j.station(i) == tool || op.Start == 0 && j.Recipe.Steps[i].Tool == a.Kind && !w.canRoute(a.Kind) {
 					busy = true
 					break
 				}

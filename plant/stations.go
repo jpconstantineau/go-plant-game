@@ -31,7 +31,7 @@ func (w *World) canRoute(tool string) bool {
 
 // Prefer a free live unit with the right setup, then lower wear. Layout
 // order breaks ties. A draining last unit may still finish promised work.
-func (w *World) dispatchStation(tool, product string, busy map[string]string, available map[string]bool) string {
+func (w *World) dispatchStation(tool, product string, busy map[string]string, available map[string]bool, staging map[string]*Operation) string {
 	var chosen string
 	best := math.MaxInt
 	for i := range w.Site.Layout {
@@ -40,7 +40,7 @@ func (w *World) dispatchStation(tool, product string, busy map[string]string, av
 			continue
 		}
 		key := a.key()
-		if !available[key] || busy[key] != "" {
+		if !available[key] || busy[key] != "" || staging[key] != nil {
 			continue
 		}
 		if slices.Contains(w.Portfolio.Retiring, key) && w.canRoute(tool) {
@@ -78,7 +78,7 @@ func (w *World) occupied(key string) bool {
 			continue
 		}
 		for k, op := range j.Operations {
-			if op.End > 0 && op.Output == 0 && j.station(k) == key {
+			if (op.End > 0 || op.Station != "") && op.Output == 0 && j.station(k) == key {
 				return true
 			}
 		}
@@ -108,9 +108,10 @@ func (w *World) staffWorkshop(recruit bool) bool {
 	}
 	staffed := true
 	for _, key := range required {
-		idx := slices.IndexFunc(w.People[10:], func(p Person) bool { return p.Role == key })
+		credential := trade(w.Site.asset(key).Kind)
+		idx := slices.IndexFunc(w.People[10:], func(p Person) bool { return p.Role == key && p.Trade == credential })
 		if idx < 0 {
-			idx = slices.IndexFunc(w.People[10:], func(p Person) bool { return p.Role == "Workshop relief" })
+			idx = slices.IndexFunc(w.People[10:], func(p Person) bool { return p.Role == "Workshop relief" && p.Trade == credential })
 			if idx < 0 {
 				if !recruit || w.Time%10 != 0 {
 					staffed = false
@@ -119,7 +120,7 @@ func (w *World) staffWorkshop(recruit bool) bool {
 				w.Site.Credit.protect(w.Cash-w.Site.Reserved, 2500, w.pay)
 				w.pay("Skilled recruitment", -2500)
 				idx = len(w.People) - 10
-				w.People = append(w.People, Person{ID: len(w.People) + 1, Name: fmt.Sprintf("Operator %02d", idx+1), X: 1, Z: 9})
+				w.People = append(w.People, Person{ID: len(w.People) + 1, Trade: credential, Name: fmt.Sprintf("Operator %02d", idx+1), X: 1, Z: 9})
 			}
 			w.People[10+idx].Role = key
 		}
@@ -140,8 +141,7 @@ func (w *World) staffWorkshop(recruit bool) bool {
 	return staffed
 }
 
-// Count only released operations with every required input in stores.
-// A part on a truck or still in another machine is not ready for this queue.
+// Distinguish transport and changeover from productive time and queued work.
 func (w *World) machineOffers() []MachineOffer {
 	offers := machinesForSale()
 	byTool := map[string]*MachineOffer{}
@@ -160,9 +160,15 @@ func (w *World) machineOffers() []MachineOffer {
 			}
 			if op.End != 0 {
 				if !op.Suspended {
-					o.Running++
+					if op.SetupLeft > 0 {
+						o.Changing++
+					} else {
+						o.Running++
+					}
 				}
-			} else if w.Market.materials(j.ID, step.Needs) != nil {
+			} else if op.Station != "" && !w.supplied(&op) {
+				o.Feeding++
+			} else if op.Station != "" && w.supplied(&op) || op.Station == "" && w.Market.materials(j.ID, step.Needs) != nil {
 				o.Waiting++
 			}
 		}

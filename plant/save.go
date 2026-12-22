@@ -17,6 +17,9 @@ import (
 )
 
 type Person struct {
+	Trade                 string `json:",omitempty"`
+	Walking               bool   `json:",omitempty"`
+	WalkTo                Point  `json:",omitzero"`
 	Fatigue, NextWalk     int
 	Wages                 int64
 	ID                    int
@@ -375,6 +378,9 @@ func (s *Session) load(id string, recoverOlder bool) (View, error) {
 		s.lastSave = w.Time
 		if w.Mode == "Shell" && w.Site == nil {
 			w.Site = newSite(w.Cash)
+		}
+		if w.Mode == "Workshop" {
+			w.qualifyIncumbents()
 		}
 		s.view = View{World: w}
 		if w.Mode == "Workshop" && !recoverOlder {

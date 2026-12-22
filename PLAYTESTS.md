@@ -211,3 +211,19 @@ At 1920 × 1080 on the RTX 5060 Ti 16 GB, the ordinary scene averaged 57.0 fps o
 
 - Tested executable SHA-256 `F4A8FAC51A3836101179FE67911B14D4A3D1D15ABC8F10C940B9B45D8479E4ED`
 - Tested ZIP SHA-256 `BB19D0E79E2BA39DE3CFFC80474AC75BE82A2EA3AB95B8628A760868A6E339A7`
+
+## Physical workshop
+
+**21 December 2026 · #85, #86, #87**
+
+- A cut shaft previously arrived at a grinder without a move. [Public session regressions](plant/physical_test.go) now require source, destination, driver, vehicle, lot IDs and elapsed handling before each operation. Exported a save with a moving shaft and a draining destination. Both continuations matched on orders, cash, fleet and lot history.
+- A former hand assembler was able to take a precision grinder, and new hires could change cells immediately. Tests now cover qualified reassignment to a saw, hiring a grinder specialist, initial walking delay, operator presence, technician exclusivity and holds across an eight-hour shift. Two pump variants share the saw cut. Changing the shaft profile occupies a grinder for three minutes.
+- Repeating the [one versus two grinder comparison](docs/dynamics/README.md) gave second grinding completion at minute 40 versus 33. The nine layouts produced 4,329 snapshots with reconciled cash, units, dispatch, power, WIP and staging. Earlier results above are historical. Compare shipments, receipts and queue lengths separately.
+- Go vet and the full uncached suite passed. The Windows playthrough showed both grinders running, confirmed named transfers from Raw to Saw and Saw to Grinder in Production, and reopened a draining machine. The first UI assertion missed uppercase log text and passed after case normalization. All 20 managed fixtures, the mixed case, 15 challenge runs, line and commercial trials, graphics recovery and isolated install, replacement and removal checks passed. A challenge can correctly record failure for an inherited strategy.
+- The ordinary scene averaged 57.1 fps and the 500-worker scene 57.2 fps at 1080p on the RTX 5060 Ti 16 GB. Neither reported overdue events. The 60 fps ordinary target, 8 GB hardware and independent player checks remain open.
+- Rendered eight Mermaid diagrams. Edge exercised the offline overview, 16 feedback loops, 21 routes, 25 comparison metrics and 32 crew timeline configurations. The illustrative two-job scheduler is separate from recorded game observations.
+
+Tested Windows package hashes (SHA-256)
+
+- Executable `1966474E19E7859543DDCD3766E68B9252125A6B8A885118AB750B3CB7CC8CE6`
+- ZIP `1DD43D767CD390D916796956629D9E76C7550AF490C88EFDA03CC7858A680449`

@@ -100,17 +100,42 @@ func (w *World) process(t int) {
 				}
 				tool := j.station(k)
 				op.Suspended = power < 30 || waste < drain
-				broken := w.Mode == "Workshop" && w.wearTool(tool, !op.Suspended)
-				op.Suspended = op.Suspended || broken
+				op.Hold = ""
+				if op.Suspended {
+					op.Hold = "Utility hold"
+				}
+				if w.Mode == "Workshop" {
+					if hold := w.workshopHold(tool); hold != "" {
+						op.Hold = hold
+					}
+					if w.wearTool(tool, op.Hold == "") {
+						op.Hold = "Repair"
+					}
+					op.Suspended = op.Hold != ""
+				}
 				if op.Suspended {
 					op.End++
-					w.Portfolio.Wait = tool + " · utility hold"
-					if broken {
-						w.Portfolio.Wait = tool + " · repair"
-					}
+					w.Portfolio.Wait = tool + " · " + op.Hold
 				} else {
+					if op.SetupLeft > 0 {
+						op.SetupLeft--
+					}
 					power -= 30
 					waste -= drain
+				}
+			}
+		}
+	}
+	// A later fault in this pass can call the supervisor away from a
+	// different unit. Finish the elapsed minute, then release the technician.
+	if w.Mode == "Workshop" && w.repairTarget() != nil {
+		for i := range m.Jobs {
+			j := &m.Jobs[i]
+			for k := range j.Operations {
+				op := &j.Operations[k]
+				if op.End > t && !op.Suspended && needsTech(j.Recipe.Steps[k].Tool) {
+					op.Suspended = true
+					op.Hold = "Awaiting technician"
 				}
 			}
 		}

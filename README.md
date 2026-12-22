@@ -8,11 +8,15 @@ Found a plant and watch the first order take shape. The crew runs the factory ev
 
 [Workshop design](docs/workshop.md) · [What we learned from SimCity](docs/research/city-builder-engagement.md) · [Building](evidence/workshop-build.png) · [First new orders](evidence/workshop-run.png)
 
+## Study the plant
+
+Open the [interactive dynamics diagrams](docs/dynamics/index.html) in a local browser. Compare nine shifts recorded from the game, inspect a product route and follow a worker in the separate two-job demonstration. See the [stock and flow equations](docs/dynamics/README.md), [crew timeline](docs/dynamics/crew.svg) and [interactions still missing](docs/dynamics/experiments.md).
+
 ## Follow the work
 
 Open **Customer inquiries**. Sales shows buyers, quantities, parts and missing equipment. Select a machine to see which products and families it serves. Only the player can buy equipment. The crew decides what to sell and how to make it once the machines are installed.
 
-Try two saws and a grinder. When the grinder has a job running and another ready, add a second grinder. Watch which unit takes the next job, then see whether assembly or shipping starts to back up. **Auto Assembly** and **Auto Test** release hand operators for other stations when their current work finishes.
+Try two saws and a grinder. When the grinder has a job running and another ready, add a second grinder. Watch which unit takes the next job, then see whether assembly or shipping starts to back up. **Auto Assembly** and **Auto Test** release hand operators for other stations when their current work finishes. A released employee must qualify for a new post and walk there. Open **Production** and scroll to a job to see the inputs delivered by each driver, the stations, elapsed seconds and changeover time.
 
 [Buying a machine](evidence/parallel-build.png) · [Two grinders at work](evidence/parallel-run.png) · [How the crew assigns work](docs/workshop.md#parallel-machines)
 
