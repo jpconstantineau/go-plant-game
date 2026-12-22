@@ -6,8 +6,8 @@ export function stage(w, job) {
   const m = w.Market;
   if (!job) return ["Delivered"];
   if (job.Depart) return ["In transit · arrival min " + job.Arrival];
-  const vehicle = w.Site.Fleet?.find(
-    (v) => v.Lot && m.Lots[v.Lot - 1]?.Claim === job.ID,
+  const vehicle = [...(w.Site.Fleet || []), w.Site.Transfer].find(
+    (v) => v?.Lot && m.Lots[v.Lot - 1]?.Claim === job.ID,
   );
   if (vehicle)
     return [
@@ -33,7 +33,22 @@ export function stage(w, job) {
       job.Operations.at(-1).Station || job.Recipe.Steps.at(-1).Tool,
     );
   if (m.Lots.some((l) => l.Claim === job.ID && l.Place === "Inbound"))
-    return port("Awaiting inputs", "Receiving");
+    return port(
+      job.Purchase
+        ? job.Purchase.Supplier +
+            " · " +
+            (w.Time < job.Purchase.Start * 60
+              ? "Queued"
+              : w.Time < job.Purchase.Finish * 60
+                ? "Making parts"
+                : w.Time < job.Purchase.ETA * 60
+                  ? "In transit"
+                  : "At receiving") +
+            " · ETA " +
+            job.Purchase.ETA
+        : "Awaiting inputs",
+      "Receiving",
+    );
   const i = job.Operations.findIndex((op) => !op.Output);
   if (i === -1) return ["Awaiting transfer"];
   const op = job.Operations[i],

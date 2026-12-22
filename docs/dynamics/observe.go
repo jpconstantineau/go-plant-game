@@ -29,14 +29,21 @@ func check(err error) {
 func sample(v plant.View) []int {
 	w := v.World
 	m := w.Market
+	var ports, blocked, queued, training, passing, pm int
+	trust := 100
+	for _, q := range v.Inquiries {
+		trust = min(trust, q.Trust)
+	}
 	var walking, feeding, setup, moves, staged int
 	for _, p := range w.People {
+		training += p.Study
 		if p.Walking {
 			walking++
 		}
 	}
 	onFeed := map[int]bool{}
 	for i, v := range w.Site.Fleet {
+		passing += v.PassingSeconds
 		if v.Lot > 0 {
 			p := w.People[6+i]
 			if p.X/2 != v.At.X || p.Z/2 != v.At.Z || p.Walking || p.Role != v.Kind+" driver" {
@@ -57,6 +64,9 @@ func sample(v plant.View) []int {
 		}
 	}
 	for _, j := range m.Jobs {
+		if j.Purchase != nil && j.Purchase.Finish*60 > w.Time {
+			queued++
+		}
 		if j.Cancelled || j.Order == 0 {
 			panic("unexpected stock or cancellation")
 		}
@@ -113,6 +123,11 @@ func sample(v plant.View) []int {
 		}
 	}
 	for _, a := range w.Site.Layout {
+		if a.OutputLot != 0 {
+			ports++
+		}
+		blocked += a.BlockedSeconds
+		pm += a.Services
 		down += a.DownMinutes
 		faults += a.Failures
 	}
@@ -123,7 +138,7 @@ func sample(v plant.View) []int {
 	if orders != pending+m.WIP()+finished+travel+received || received+travel != shipped || dock > w.Portfolio.Staging || m.WIP() > m.Limit || ledger != w.Cash || w.Site.Usage[0] > w.Site.Supply[0] {
 		panic(fmt.Sprintf("unbalanced snapshot at %d s: orders %d, cash %d ledger %d", w.Time, orders, w.Cash, ledger))
 	}
-	return []int{orders, pending, m.WIP(), finished, dock, travel, received, late, running, waiting, down, faults, inputs, raw, semi, active, w.Site.Usage[0], len(w.People), int(w.Cash), shipped, walking, feeding, setup, moves, staged}
+	return []int{orders, pending, m.WIP(), finished, dock, travel, received, late, running, waiting, down, faults, inputs, raw, semi, active, w.Site.Usage[0], len(w.People), int(w.Cash), shipped, walking, feeding, setup, moves, staged, ports, blocked, queued, trust, training, w.Portfolio.ReworkMinutes, passing, w.Site.ServiceWait, pm, w.Site.Transfer.Trips}
 }
 
 func measure(name string, buys ...string) run {
@@ -168,6 +183,7 @@ func main() {
 		measure("One grinder + bay", "Saw", "Saw", "Grinder", "Maintenance bay"),
 		measure("Two grinders + bay", "Saw", "Saw", "Grinder", "Grinder", "Maintenance bay"),
 		measure("One grinder + rack + bay", "Saw", "Saw", "Grinder", "Dispatch rack", "Maintenance bay"),
+		measure("Two + rack + bay + belt", "Saw", "Saw", "Grinder", "Grinder", "Dispatch rack", "Maintenance bay", "Transfer belt"),
 	}
 	check(json.NewEncoder(os.Stdout).Encode(map[string]any{"catalog": catalog, "runs": runs}))
 }

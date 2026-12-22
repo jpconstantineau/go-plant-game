@@ -240,8 +240,10 @@ func (w *World) orders(t int) {
 			w.orderMaterials(j, product, t)
 		}
 	}
-	for _, delay := range []int{60, 120, 170, 230, 290, 350} {
-		m.Pickups = append(m.Pickups, t+delay)
+	if w.Mode != "Workshop" {
+		for _, delay := range []int{60, 120, 170, 230, 290, 350} {
+			m.Pickups = append(m.Pickups, t+delay)
+		}
 	}
 	if first < len(m.Orders) {
 		for i, eta := range w.forecasts(t, true) {
@@ -292,7 +294,7 @@ func (w *World) checkStep(st Step, station string, j *Job, t int, busy map[strin
 		p.Wait = "Disconnected " + st.Tool
 		return false
 	}
-	if st.Tool == "Coater" && s.Supply[3]-s.Usage[3] < 25 {
+	if w.Mode != "Workshop" && st.Tool == "Coater" && s.Supply[3]-s.Usage[3] < 25 {
 		p.Wait = "Waste outlet below 25"
 		return false
 	}
@@ -321,9 +323,13 @@ func (w *World) checkStep(st Step, station string, j *Job, t int, busy map[strin
 func (w *World) chargeStep(st Step, j *Job, op *Operation, t int) {
 	p := w.Portfolio
 	s := w.Site
-	s.Usage[0] += 30
+	if w.Mode != "Workshop" {
+		s.Usage[0] += 30
+	}
 	if st.Tool == "Coater" {
-		s.Usage[3] += 25
+		if w.Mode != "Workshop" {
+			s.Usage[3] += 25
+		}
 		if op.Setup > 0 {
 			op.End += 4
 			if w.Mode == "Workshop" {
@@ -362,12 +368,7 @@ func (w *World) outbound(j *Job, t int) int {
 		p.Wait = "Vehicle cannot carry " + j.Recipe.Name
 		return 0
 	}
-	used := 0
-	for _, x := range w.Market.Jobs {
-		if x.Loaded > 0 && x.Depart == 0 {
-			used += x.Slots
-		}
-	}
+	used := w.dockUsed()
 	if used+j.Slots > p.Staging {
 		p.Wait = "Staging full"
 		return 0
@@ -436,6 +437,9 @@ func (w *World) pallets() {
 	if len(w.People) < 9 || w.OffShift || w.onBreak(6) {
 		return
 	}
+	if w.Mode == "Workshop" {
+		w.transfer()
+	}
 	if len(s.Fleet) == 0 {
 		cart, fork := s.asset("Cart"), s.asset("Forklift")
 		if cart == nil || fork == nil {
@@ -484,13 +488,17 @@ func (w *World) pallets() {
 }
 func (w *World) orderMaterials(j *Job, product Product, t int) {
 	w.buy(j)
+	eta := t + product.Lead
+	if w.Mode == "Workshop" {
+		eta = w.reserveKit(j, product, t)
+	}
 	for i := range w.Market.Lots {
 		lot := &w.Market.Lots[i]
 		if lot.Claim != j.ID {
 			continue
 		}
 		lot.Place = "Inbound"
-		lot.Arrive = t + product.Lead
+		lot.Arrive = eta
 		if strings.HasSuffix(lot.Item, " Driver") {
 			lot.Arrive += w.Portfolio.Driver
 		}

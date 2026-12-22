@@ -60,7 +60,11 @@ func machinesForSale() []MachineOffer {
 			result = append(result, MachineOffer{Tool: op.Tool, Cost: cost * 100})
 		}
 	}
-	return append(result, MachineOffer{Tool: "Dispatch rack", Cost: 45000}, MachineOffer{Tool: "Maintenance bay", Cost: 95000})
+	return append(result, MachineOffer{Tool: "Dispatch rack", Cost: 45000}, MachineOffer{Tool: "Maintenance bay", Cost: 95000}, MachineOffer{Tool: "Transfer belt", Cost: 70000})
+}
+
+func supportTool(tool string) bool {
+	return tool == "Dispatch rack" || tool == "Maintenance bay" || tool == "Transfer belt"
 }
 
 func (w *World) buildWorkshop(a Action) error {
@@ -85,7 +89,7 @@ func (w *World) buildWorkshop(a Action) error {
 			return errors.New("unknown machine")
 		}
 		for _, b := range s.Layout {
-			if b.Kind == a.Tool && (a.Tool == "Dispatch rack" || a.Tool == "Maintenance bay") {
+			if b.Kind == a.Tool && supportTool(a.Tool) {
 				return errors.New("machine already on site")
 			}
 		}
@@ -126,7 +130,7 @@ func (w *World) buildWorkshop(a Action) error {
 	if draft.Quote+100000 > w.Cash {
 		return errors.New("purchase would use the crew’s $1,000 operating reserve")
 	}
-	if a.Tool != "East hall" && a.Tool != "Maintenance bay" && a.Tool != "Dispatch rack" {
+	if a.Tool != "East hall" && !supportTool(a.Tool) {
 		p := w.Portfolio
 		if p.Serial == nil {
 			p.Serial = map[string]int{}
@@ -170,7 +174,7 @@ func (w *World) discover() {
 
 func (w *World) requestRemoval(tool string) error {
 	p := w.Portfolio
-	if !(slices.Contains(p.Tools, tool) || (tool == "Dispatch rack" || tool == "Maintenance bay") && w.Site.asset(tool) != nil) || tool == "Assembly" || tool == "Test" || slices.Contains(p.Retiring, tool) {
+	if !(slices.Contains(p.Tools, tool) || supportTool(tool) && w.Site.asset(tool) != nil) || tool == "Assembly" || tool == "Test" || slices.Contains(p.Retiring, tool) {
 		return errors.New("choose a commissioned specialist machine")
 	}
 	p.Retiring = append(slices.Clone(p.Retiring), tool)
@@ -184,7 +188,7 @@ func (w *World) removeIdleTools() {
 		if a == nil {
 			continue
 		}
-		busy := false
+		busy := a.RepairLeft > 0 || tool == "Transfer belt" && s.Transfer.Lot != 0
 		for _, j := range w.Market.Jobs {
 			if j.Depart > 0 || j.Cancelled {
 				continue
@@ -199,7 +203,7 @@ func (w *World) removeIdleTools() {
 				break
 			}
 		}
-		if tool == "Dispatch rack" && slices.ContainsFunc(w.Market.Jobs, func(j Job) bool { return j.Loaded > 0 && j.Depart == 0 }) {
+		if tool == "Dispatch rack" && w.dockUsed() > 0 {
 			busy = true
 		}
 		if tool == "Maintenance bay" && w.repairTarget() != nil {
@@ -207,6 +211,10 @@ func (w *World) removeIdleTools() {
 		}
 		if busy {
 			continue
+		}
+		if tool == "Transfer belt" {
+			s.Transfer = Vehicle{}
+			s.BeltPowered = false
 		}
 		if tool == "Dispatch rack" {
 			p.Staging = 2

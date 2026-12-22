@@ -10,6 +10,9 @@ type Hire struct {
 	Due  int
 }
 type Site struct {
+	Transfer                                                                    Vehicle `json:",omitzero"`
+	BeltPowered                                                                 bool    `json:",omitempty"`
+	ServiceWait                                                                 int     `json:",omitempty"`
 	Lab                                                                         Research
 	Credit                                                                      Credit
 	Belt                                                                        Conveyor
@@ -55,6 +58,8 @@ func (s *Site) clone() *Site {
 		r := *s.Relocation
 		c.Relocation = &r
 	}
+	c.Transfer.Path = slices.Clone(s.Transfer.Path)
+	c.Transfer.Feed.Lots = slices.Clone(s.Transfer.Feed.Lots)
 	c.Fleet = slices.Clone(s.Fleet)
 	for i := range c.Fleet {
 		c.Fleet[i].Path = slices.Clone(c.Fleet[i].Path)
@@ -309,7 +314,7 @@ func (w *World) install() {
 				return
 			}
 			a.State = "Live"
-			if w.Mode == "Workshop" && (a.Kind == "Dispatch rack" || a.Kind == "Maintenance bay") {
+			if w.Mode == "Workshop" && supportTool(a.Kind) {
 				if a.Kind == "Dispatch rack" {
 					w.Portfolio.Staging = 8
 				}

@@ -40,10 +40,12 @@ func TestWorkshopBuild(t *testing.T) {
 	if err := send(s, plant.Action{Kind: "Build", Tool: "Grinder"}); err != nil {
 		t.Fatal(err)
 	}
-	w = command(t, s, "Advance", 10800)
+	command(t, s, "Advance", 10800)
+	// The second load reaches the customer ten minutes after the 11:00 truck.
+	w = command(t, s, "Advance", 11400)
 	seen := map[string]bool{}
 	for _, j := range w.Market.Jobs {
-		if j.Arrival > 0 && j.Arrival <= 180 {
+		if j.Arrival > 0 && j.Arrival <= 190 {
 			seen[j.Recipe.Code] = true
 		}
 	}
@@ -184,8 +186,7 @@ func TestWorkshopDemand(t *testing.T) {
 	}
 }
 func TestWorkshopWear(t *testing.T) {
-	s := market(t, "Workshop")
-	command(t, s, "Speed", 0)
+	s := physicalShop(t, "Saw", "Grinder", "Dispatch rack")
 	for _, n := range []int{7200, 14400, 21600, 28800} {
 		command(t, s, "Advance", n)
 	}
@@ -205,8 +206,7 @@ func TestWorkshopWear(t *testing.T) {
 }
 func TestWorkshopMaintenance(t *testing.T) {
 	run := func(bay bool) (int, int) {
-		s := market(t, "Workshop")
-		command(t, s, "Speed", 0)
+		s := physicalShop(t, "Saw", "Grinder", "Dispatch rack")
 		if bay {
 			if err := send(s, plant.Action{Kind: "Build", Tool: "Maintenance bay"}); err != nil {
 				t.Fatal(err)
@@ -254,15 +254,14 @@ func TestWorkshopCatalog(t *testing.T) {
 	}
 }
 func TestWorkshopRepairReplay(t *testing.T) {
-	s := market(t, "Workshop")
-	command(t, s, "Speed", 0)
+	s := physicalShop(t, "Saw", "Grinder", "Dispatch rack")
 	for _, n := range []int{7200, 14400} {
 		command(t, s, "Advance", n)
 	}
 	var w plant.World
 	for t0 := 14520; t0 <= 28800; t0 += 120 {
 		w = command(t, s, "Advance", t0)
-		if slices.ContainsFunc(w.Site.Layout, func(a plant.Asset) bool { return a.RepairLeft > 0 }) {
+		if slices.ContainsFunc(w.Site.Layout, func(a plant.Asset) bool { return a.RepairLeft > 0 && a.PartIssued && !a.Preventive }) {
 			break
 		}
 	}
@@ -397,7 +396,10 @@ func TestWorkshopRemoveOne(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	w := command(t, s, "Advance", 1200)
+	w := command(t, s, "Advance", 18*60)
+	for minute := 19; minute <= 40 && w.Market.Jobs[1].Operations[1].Station == ""; minute++ {
+		w = command(t, s, "Advance", minute*60)
+	}
 	if w.Market.Jobs[0].Operations[1].Station != "Grinder" || w.Market.Jobs[1].Operations[1].Station != "Grinder #2" {
 		t.Fatal(w.Market.Jobs)
 	}
@@ -463,10 +465,12 @@ func TestWorkshopQueue(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	command(t, s, "Advance", 1200)
-	for _, o := range s.Snapshot().Machines {
-		if o.Tool == "Grinder" && o.Running == 1 && o.Waiting == 1 {
-			return
+	for minute := 12; minute < 45; minute++ {
+		command(t, s, "Advance", minute*60)
+		for _, o := range s.Snapshot().Machines {
+			if o.Tool == "Grinder" && o.Running == 1 && o.Waiting == 1 {
+				return
+			}
 		}
 	}
 	t.Fatal("ready pump missing from grinder queue")

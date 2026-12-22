@@ -3,10 +3,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const data = JSON.parse(readFileSync(0, "utf8").replace(/^\uFEFF/, ""));
 assert.equal(data.catalog.length, 20);
-assert.equal(data.runs.length, 9);
+assert.equal(data.runs.length, 10);
 for (const trial of data.runs) {
   assert.equal(trial.Samples.length, 481);
-  for (const row of trial.Samples) assert.equal(row.length, 25);
+  for (const row of trial.Samples) assert.equal(row.length, 35);
 }
 const file = new URL("./index.html", import.meta.url);
 const html = readFileSync(file, "utf8");

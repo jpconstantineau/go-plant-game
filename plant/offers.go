@@ -52,6 +52,7 @@ func (w *World) outlook(t int) []Offer {
 	cash := max(int64(0), w.Cash-w.Site.Reserved)
 	var offers []Offer
 	catalog := w.salesCatalog()
+	trust := w.buyerTrust(t)
 	if w.Mode == "Workshop" {
 		catalog = w.customerInquiries(catalog, t)
 	}
@@ -61,6 +62,9 @@ func (w *World) outlook(t int) []Offer {
 			continue
 		}
 		earned := 1 << runs[r.Code]
+		if w.Mode == "Workshop" {
+			earned = min(earned, trustLimit(trust[buyers[r.Family]]))
+		}
 		target := min(earned, 1<<p.RepeatPolicy)
 		held := stock[r.Code][:min(target, len(stock[r.Code]))]
 		buy := min(target-len(held), int(cash/r.Cost))

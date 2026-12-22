@@ -10,7 +10,7 @@ Found a plant and watch the first order take shape. The crew runs the factory ev
 
 ## Study the plant
 
-Open the [interactive dynamics diagrams](docs/dynamics/index.html) in a local browser. Compare nine shifts recorded from the game, inspect a product route and follow a worker in the separate two-job demonstration. See the [stock and flow equations](docs/dynamics/README.md), [crew timeline](docs/dynamics/crew.svg) and [interactions still missing](docs/dynamics/experiments.md).
+Open the [interactive dynamics diagrams](docs/dynamics/index.html) in a local browser. Compare ten shifts recorded from the game, inspect a product route and follow a worker in the separate two-job demonstration. See the [stock and flow equations](docs/dynamics/README.md), [crew timeline](docs/dynamics/crew.svg) and [finite capacity and remaining approximations](docs/dynamics/experiments.md).
 
 ## Follow the work
 

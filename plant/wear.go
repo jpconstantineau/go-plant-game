@@ -28,15 +28,50 @@ func (w *World) positionTechnician() {
 	}
 }
 func (w *World) repairTools() {
+	s := w.Site
+	if s.SpareDue != 0 && s.SpareDue <= w.Time {
+		s.Spares++
+		s.SpareDue = 0
+	}
 	if len(w.People) < 3 || w.OffShift || w.onBreak(2) {
 		return
 	}
 	a := w.repairTarget()
+	// Schedule one preventive visit in a quiet window, only with
+	// a stocked spare. An interrupted job is never unfixtured for PM.
+	if a == nil && w.Time%7200 == 0 && s.Spares > 0 {
+		for i := range s.Layout {
+			b := &s.Layout[i]
+			if b.State == "Live" && b.ServiceAt > 0 && b.Wear*4 >= 3*b.ServiceAt && b.OutputLot == 0 && !w.occupied(b.key()) {
+				b.Preventive = true
+				b.RepairLeft = 5
+				return
+			}
+		}
+	}
 	if a == nil || !w.atPost(2, a.Port) {
 		return
 	}
+	if !a.PartIssued {
+		if s.Spares == 0 {
+			w.People[2].Duty = "Waiting for spare · " + a.key()
+			s.ServiceWait++
+			return
+		}
+		s.Spares--
+		a.PartIssued = true
+		const parts = 4200
+		s.Credit.protect(w.Cash-s.Reserved, parts, w.pay)
+		w.pay("Repair parts · "+a.key(), -parts)
+		s.SpareDue = w.Time + 20*60
+	}
 	a.RepairLeft--
 	if a.RepairLeft == 0 {
+		a.PartIssued = false
+		if a.Preventive {
+			a.Services++
+			a.Preventive = false
+		}
 		a.Wear = 0
 		a.ServiceAt = 0
 	}
@@ -65,18 +100,8 @@ func (w *World) wearTool(tool string, powered bool) bool {
 	a.Failures++
 	a.DownMinutes++
 	a.RepairLeft = 28 + s.draw(10)
-	if s.asset("Maintenance bay") != nil {
+	if bay := s.asset("Maintenance bay"); bay != nil && bay.State == "Live" && s.Usage[0] >= 20 {
 		a.RepairLeft /= 4
 	}
-	const parts = 4200
-	s.Credit.protect(w.Cash-s.Reserved, parts, w.pay)
-	w.pay("Repair parts · "+tool, -parts)
 	return true
-}
-
-func (w *World) serviceLoad() int {
-	if w.Mode == "Workshop" && w.Site.asset("Maintenance bay") != nil {
-		return 20
-	}
-	return 0
 }

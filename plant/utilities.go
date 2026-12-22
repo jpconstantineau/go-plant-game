@@ -13,50 +13,76 @@ var portRating = [4]int{80, 40, 40, 30}
 func (s *Site) Allocate(requests []Load) []string {
 	blocked := make([]string, len(requests))
 	s.Usage = [4]int{}
-	flow := map[Point][4]int{}
+	flow := serviceFlow{}
 	for i, r := range requests {
-		a := s.asset(r.Tool)
-		if a == nil {
-			blocked[i] = "Machine unavailable"
-			continue
+		blocked[i] = flow.reserve(s, r)
+	}
+	return blocked
+}
+
+type serviceFlow map[Point][4]int
+
+func (flow serviceFlow) reserve(s *Site, r Load) string {
+	a := s.asset(r.Tool)
+	if a == nil {
+		return "Machine unavailable"
+	}
+	path := s.path("Services", gate, a.Port, true)
+	if len(path) == 0 {
+		return "Disconnected"
+	}
+	for j, n := range r.Need {
+		if n > portRating[j] {
+			return utilityNames[j] + " port"
 		}
-		path := s.path("Services", gate, a.Port, true)
-		if len(path) == 0 {
-			blocked[i] = "Disconnected"
-			continue
+		if n+s.Usage[j] > s.Supply[j] {
+			return utilityNames[j] + " capacity"
 		}
-		for j, n := range r.Need {
-			if n > portRating[j] {
-				blocked[i] = utilityNames[j] + " port"
-				break
-			}
-			if n+s.Usage[j] > s.Supply[j] {
-				blocked[i] = utilityNames[j] + " capacity"
-				break
-			}
-			for _, p := range path {
-				if n+flow[p][j] > lineRating[j] {
-					blocked[i] = utilityNames[j] + " link"
-					break
-				}
-			}
-			if blocked[i] != "" {
-				break
-			}
-		}
-		if blocked[i] != "" {
-			continue
-		}
-		for j, n := range r.Need {
-			s.Usage[j] += n
-			for _, p := range path {
-				v := flow[p]
-				v[j] += n
-				flow[p] = v
+		for _, p := range path {
+			if n+flow[p][j] > lineRating[j] {
+				return utilityNames[j] + " link"
 			}
 		}
 	}
-	return blocked
+	for j, n := range r.Need {
+		s.Usage[j] += n
+		for _, p := range path {
+			v := flow[p]
+			v[j] += n
+			flow[p] = v
+		}
+	}
+	return ""
+}
+
+// Protect auxiliary services, then running jobs, then starts. Allocate
+// all four utilities atomically so a rejected job strands no capacity.
+func (w *World) beginServices() serviceFlow {
+	s := w.Site
+	s.Usage = [4]int{}
+	f := serviceFlow{}
+	if a := s.asset("Maintenance bay"); a != nil && a.State == "Live" {
+		f.reserve(s, Load{a.key(), [4]int{20}})
+	}
+	a := s.asset("Transfer belt")
+	s.BeltPowered = a != nil && a.State == "Live" && f.reserve(s, Load{a.key(), [4]int{5}}) == ""
+	return f
+}
+func (flow serviceFlow) supply(s *Site, station string) string {
+	a := s.asset(station)
+	if a == nil {
+		return "Missing unit"
+	}
+	need := [4]int{30, 0, 5, 0}
+	switch a.Kind {
+	case "Coater":
+		need = [4]int{30, 30, 20, 25}
+	case "Grinder", "Lathe", "Mill", "Gear cutter":
+		need = [4]int{30, 15, 10, 5}
+	case "Press", "Bender", "Packer":
+		need[2] = 25
+	}
+	return flow.reserve(s, Load{station, need})
 }
 
 // Cents per kWh or per hour of sustained flow at one rate unit.

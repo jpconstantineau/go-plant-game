@@ -39,7 +39,7 @@
 <text x="702" y="102" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">units still owed</text>
 <rect x="878" y="49" width="218" height="70" rx="14" fill="#eef2f9" stroke="#345e9d">
 </rect>
-<text x="987" y="80" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Buyer prepays</text>
+<text x="987" y="80" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Plant prepays</text>
 <text x="987" y="102" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">one set per new job</text>
 <rect x="23" y="197" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
 </rect>
@@ -56,23 +56,23 @@
 <rect x="878" y="197" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
 </rect>
 <text x="987" y="228" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Supply pipeline</text>
-<text x="987" y="250" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">prepaid parts in transit</text>
+<text x="987" y="250" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">vendor queue + transit</text>
 <rect x="23" y="345" width="218" height="70" rx="14" fill="#fdf0dd" stroke="#cf8c39">
 </rect>
 <text x="132" y="376" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Workstations</text>
-<text x="132" y="398" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">crew + setup + services</text>
+<text x="132" y="398" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">1 output per machine</text>
 <rect x="308" y="345" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
 </rect>
 <text x="417" y="376" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Finished goods</text>
-<text x="417" y="398" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">waiting or on the cart</text>
+<text x="417" y="398" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">at output or on cart</text>
 <rect x="593" y="345" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
 </rect>
 <text x="702" y="376" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Carrier staging</text>
-<text x="702" y="398" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">2 or 8 slots</text>
+<text x="702" y="398" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">2 or 8 · reserve first</text>
 <rect x="878" y="345" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
 </rect>
 <text x="987" y="376" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Outbound pipeline</text>
-<text x="987" y="398" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">10 min to customer</text>
+<text x="987" y="398" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">4 slots/h · 10 min trip</text>
 <path d="M242 84H307" fill="none" stroke="#345e9d" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#m345e9d)">
 </path>
 <path d="M527 84H592" fill="none" stroke="#345e9d" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#m345e9d)">
@@ -94,11 +94,11 @@
 <path d="M987 120V196" fill="none" stroke="#345e9d" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#m345e9d)">
 </path>
 <text x="974" y="164" text-anchor="end" fill="#345e9d" font-size="14" font-weight="600">pay supplier</text>
-<text x="16" y="170" text-anchor="start" fill="#106e63" font-size="14" font-weight="700">02    PURCHASING &amp; RECEIVING     /     4–10 MIN LEAD  +  TRAVEL</text>
+<text x="16" y="170" text-anchor="start" fill="#106e63" font-size="14" font-weight="700">02    PURCHASING &amp; RECEIVING     /     4–10 MIN BASE  +  QUEUE</text>
 <path d="M132 268V344" fill="none" stroke="#106e63" stroke-width="2.3" marker-end="url(#m106e63)">
 </path>
 <text x="151" y="312" text-anchor="middle" fill="#106e63" font-size="14" font-weight="500">deliver</text>
-<text x="300" y="312" text-anchor="start" fill="#106e63" font-size="14" font-weight="700">03    MAKE &amp; SHIP     /     ONE CART  +  SCHEDULED PICKUPS</text>
+<text x="300" y="312" text-anchor="start" fill="#106e63" font-size="14" font-weight="700">03    MAKE &amp; SHIP     /     PICKUP FREES THE SOURCE PORT</text>
 <path d="M25 381H7V290H105V344" fill="none" stroke="#106e63" stroke-width="2.3" marker-end="url(#m106e63)">
 </path>
 <text x="24" y="303" text-anchor="start" fill="#106e63" font-size="13" font-weight="600">loaded</text>
@@ -135,5 +135,5 @@
 <text x="721" y="25" text-anchor="middle" fill="#345e9d" font-size="14" font-weight="600">cash available for orders</text>
 <path d="M987 543V591H1V84H22" fill="none" stroke="#b04b24" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#mb04b24)">
 </path>
-<text x="561" y="585" text-anchor="middle" fill="#b04b24" font-size="15" font-weight="650">Service history sets the next request size. Receipt also clears the obligation.</text>
+<text x="561" y="585" text-anchor="middle" fill="#b04b24" font-size="15" font-weight="650">Delivery history affects all products for that buyer. Receipt clears the obligation.</text>
 </svg>

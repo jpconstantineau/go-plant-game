@@ -36,7 +36,7 @@ func (w *World) dispatchStation(tool, product string, busy map[string]string, av
 	best := math.MaxInt
 	for i := range w.Site.Layout {
 		a := &w.Site.Layout[i]
-		if a.Kind != tool || a.State != "Live" || a.RepairLeft > 0 || w.superseded(a) {
+		if a.Kind != tool || a.State != "Live" || a.RepairLeft > 0 || a.OutputLot != 0 || w.superseded(a) {
 			continue
 		}
 		key := a.key()
@@ -109,9 +109,9 @@ func (w *World) staffWorkshop(recruit bool) bool {
 	staffed := true
 	for _, key := range required {
 		credential := trade(w.Site.asset(key).Kind)
-		idx := slices.IndexFunc(w.People[10:], func(p Person) bool { return p.Role == key && p.Trade == credential })
+		idx := slices.IndexFunc(w.People[10:], func(p Person) bool { return p.Role == key && p.qualified(credential) })
 		if idx < 0 {
-			idx = slices.IndexFunc(w.People[10:], func(p Person) bool { return p.Role == "Workshop relief" && p.Trade == credential })
+			idx = slices.IndexFunc(w.People[10:], func(p Person) bool { return p.Role == "Workshop relief" && p.qualified(credential) })
 			if idx < 0 {
 				if !recruit || w.Time%10 != 0 {
 					staffed = false
@@ -125,6 +125,7 @@ func (w *World) staffWorkshop(recruit bool) bool {
 			w.People[10+idx].Role = key
 		}
 	}
+	w.selectTraining()
 	for i := 10; i < len(w.People); i++ {
 		if w.onBreak(i) {
 			continue
@@ -133,11 +134,15 @@ func (w *World) staffWorkshop(recruit bool) bool {
 		a := w.Site.asset(op.Role)
 		if op.Role == "Workshop relief" {
 			a = w.Site.asset("Receiving")
+			if op.MentorID > 0 {
+				a = w.Site.asset(w.People[op.MentorID-1].Role)
+			}
 		}
 		if a != nil && w.walk(op, a.Port) && op.Duty == "Walk to station" {
 			op.Duty = "Available"
 		}
 	}
+	w.study()
 	return staffed
 }
 

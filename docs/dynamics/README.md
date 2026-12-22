@@ -2,7 +2,7 @@
 
 [Open the interactive SVG diagrams](index.html) · [Standalone plant map](overview.svg) · [Workshop design](../workshop.md) · [Interaction gaps and experiments](experiments.md)
 
-**Where did the queue go?** Two saws feeding a single grinder left grinding work waiting at 157 of 481 minute marks. A second grinder cut that to 29. Both workshops shipped and delivered 10 units by the end of the shift. The second workshop ended with $1,815.44 less cash. The queue was real. The case for spending on it depended on the rest of the plant.
+**Where did the queue go?** Two saws feeding a single grinder left grinding work waiting at 194 of 481 minute marks. A second grinder cut that to 27. Both shops dispatched ten units and delivered eight by shift end. Two were in transit. The second shop ended with $1,360.73 less cash. Inspect the output ports and truck schedule before investing in another machine.
 
 ![Workshop material, information and cash flows](overview.svg)
 
@@ -18,21 +18,22 @@ This interpretation follows [MIT's introduction to stocks, flows and feedback](h
 
 ## A shift with the same starting plant
 
-Two saws in every run. New workshop, original leased benches, automatic bay selection, purchases in the listed sequence before the clock moves. Each row is a separate eight-hour shift. Rack means eight staging slots instead of two. Bay means faster repairs and a continuous 20 kW load. Auto means powered assembly. Figures are cumulative through 16:00 except closing cash.
+Two saws in every run. New workshop, original leased benches, automatic bay selection, purchases in the listed sequence before the clock moves. Each row is a separate eight-hour shift. Rack means eight staging slots instead of two. Bay means faster repairs and a continuous 20 kW load. Extra means powered assembly or the overhead transfer belt. Blocked seconds sum occupied output time across machines, including loading and breaks during the shift, excluding the off shift. Figures are cumulative through 16:00 except closing cash.
 
-| Grinders | Rack | Bay | Auto | Booked units | Shipped | Received | Late orders | Faults | Interrupted machine-min | Cash |
-|---:|:---:|:---:|:---:|---:|---:|---:|---:|---:|---:|---:|
-|1|–|–|–|14|10|10|1|6|302|$8,757.93|
-|2|–|–|–|10|10|10|2|4|315|$6,942.49|
-|1|yes|–|–|11|11|11|2|5|196|$8,655.13|
-|2|yes|–|–|18|15|14|1|10|442|$7,025.81|
-|1|–|yes|–|18|14|12|0|8|91|$8,532.53|
-|2|–|yes|–|18|15|14|0|9|111|$7,270.39|
-|1|yes|yes|–|18|18|18|0|11|119|$8,513.09|
-|2|yes|yes|–|18|18|17|0|11|107|$7,154.11|
-|2|yes|yes|yes|22|19|18|0|13|107|$6,038.27|
+| Grinders | Rack | Bay | Extra | Booked units | Shipped | Received | Late orders | Faults | Interrupted machine-min | Blocked s | Cash |
+|---:|:---:|:---:|:---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|1|–|–|–|10|10|8|2|4|164|20352|$8,288.37|
+|2|–|–|–|10|10|8|2|4|164|17476|$6,927.64|
+|1|yes|–|–|11|11|10|1|5|192|13341|$9,397.26|
+|2|yes|–|–|14|12|10|2|6|325|13997|$6,289.13|
+|1|–|yes|–|10|10|8|2|4|34|21507|$7,316.41|
+|2|–|yes|–|14|11|10|0|7|169|13105|$6,393.20|
+|1|yes|yes|–|14|13|11|1|7|94|17824|$7,577.09|
+|2|yes|yes|–|14|13|11|1|7|139|5359|$6,216.94|
+|2|yes|yes|auto|14|13|11|1|5|64|8510|$5,503.99|
+|2|yes|yes|belt|14|13|11|1|7|150|4840|$5,509.94|
 
-**Interaction test.** At the original dock, the effect of adding a grinder on receipts changes by `(14 − 12) − (10 − 10) = 2` units when the maintenance bay is installed. With the rack, the equivalent contrast is `(17 − 18) − (14 − 11) = −4`. With both the rack and the bay, one and two grinders both shipped 18. One unit from the two-grinder run was still in transit at shift end. These are separate runs with demand feedback.
+**Interaction test.** With the original dock, adding a grinder changed receipts by two units with a maintenance bay and zero without it. With a rack the corresponding changes were both zero. In the two-grinder shop with a rack and bay, the belt handled 42 moves. Blocked time fell from 5,359 to 4,840 machine-seconds, yet buyers received 11 units in both runs. The belt drew another 5 kW. A local improvement can shift waiting downstream without changing the last truck.
 
 The same initial random state does not keep later shocks identical. The sequence of wear draws, mix, promises, staffing and pickup opportunities changes as stations start and stop. Multiple broken units can accumulate more than 480 interrupted machine-minutes. Late counts include only orders whose deadlines have passed. Cash includes capital purchases and timing of receipts, so it is a poor stand-in for profit. The samples establish outcomes for these layouts. They do not isolate a unique cause of every missed truck.
 
@@ -74,13 +75,13 @@ These identities assume one job per unit and no cancellations or speculative sto
 
 ```mermaid
 flowchart TD
-  pay([Buyer prepays]) --> pipe[Inbound before ETA]
+  pay([Plant prepays]) --> vendor[Supplier queue] -->|3 parts per minute| pipe[In transit]
   pipe --> eta([Lead time elapses]) --> recv[Due at receiving]
   recv --> book([Reserve pallet]) --> fork[Approach, load and forklift travel]
   fork --> put([Unload]) --> raw[Store · unissued purchased lots]
   raw --> match([Reserve one destination for the step])
-  semi[Intermediate at source port] --> match
-  match --> move[Cart or forklift · load and travel]
+  semi[One output per source] --> match
+  match --> move[Cart, forklift or powered shuttle]
   move --> docked[Input lots at reserved station]
   docked --> issue([All inputs here and crew present])
   issue --> held[Lots issued to one station]
@@ -88,10 +89,10 @@ flowchart TD
   crossing -.-> move
   held --> convert([Finish and consume source lots])
   convert -->|more steps| semi
-  convert -->|last step| ready[Saleable output in Store]
-  ready --> collect([Reserve cart]) --> cart[Product on outbound move]
+  convert -->|last step| ready[Product on final port]
+  ready --> collect([Reserve dock and cart]) --> cart[Product on outbound move]
   cart -->|via Finished| slots[Carrier staging]
-  slots --> pickup([Pickup]) --> carrier[In transit] --> customer([Customer receipt])
+  slots --> pickup([4 slots each hour]) --> carrier[In transit] --> customer([Customer receipt])
   slots -. "free space gates collection" .-> collect
   shifts[Drivers and shifts] -.-> fork
   shifts -.-> cart
@@ -101,12 +102,12 @@ flowchart TD
 
 | Location or stock | Units and change | Gate or delay |
 |---|---|---|
-| Purchasing pipeline | Parts prepaid less parts reaching ETA | Fixed lead of 6 or 10 minutes by catalog product, 4 for kits. The supplier has no simulated queue. |
+| Purchasing pipeline | Parts prepaid less parts reaching ETA | Three components per minute per supplier in job order. A single kit takes 4, 6 or 10 minutes including baseline travel. Competing kits add queue time. Promise, actual ETA and estimated delay are separate. |
 | Receiving | Due parts less parts reserved on a pallet | One forklift takes due parts of one job, up to the smaller of receiving limit and 12. The default limit is 36. This limits grouping, with no hard cap on accumulated due parts. |
 | Reserved, pallet and vehicle | Items assigned less items put away | One representative lot carries the inbound trip. Companion lots move into Store on the same unload. Both vehicles also feed workstations. Avoid counting the vehicle and its lots twice. |
 | Raw store | Inbound unloads less reservations for work | Exact job claims. Each part needs another trip to the machine. |
-| Intermediate output | Step completions less collections, by source port | Output stays at the producing unit until collected. Output storage has no independent slot cap. |
-| Internal transfer | Lots booked less lots unloaded | One cart or forklift and its driver. Group lots only for the same source and destination step within vehicle capacity. A driver cannot work two moves. |
+| Intermediate output | Step completions less collections, by source port | A single piece blocks the serial until a carrier finishes loading. Approach and loading count as occupied. Completion at another serial cannot clear this one. |
+| Internal transfer | Lots booked less lots unloaded | One cart or forklift and its driver, or one overhead carrier on the optional 5 kW belt. Only vehicles collect from Raw. A vehicle slows by six seconds when passing another busy vehicle. Group lots only for the same source and destination step within vehicle capacity. A driver cannot work two moves. |
 | Machine input | Delivered components less issues | One assigned operation per unit including its staging time. Wait for every required lot at that unit. |
 | Machine or bench | Input lots issued less lots consumed at completion | Setup, work, utility holds and faults. A finished operation produces one output lot with all parent IDs and summed input cost. Piece counts change at joins. |
 | Finished goods | Final outputs less departures | Includes waiting product, cart reservations, movement and staged goods. Finished is a waypoint on the cart path. The WIP and Hold floor areas do not enforce workshop storage or inspection. |
@@ -141,22 +142,31 @@ flowchart TD
   I -->|− R2| F
   U -->|+ after cycle| X([Completion])
   X -->|−| A
-  X -->|+ if all parts present| J[Next station queue]
+  X -->|+| O[Occupied output port]
+  O -->|− B13| S
+  O -->|+ if all parts present| J[Next station queue]
+  J -->|+ destination reserved| K[Carrier demand]
+  K -->|after approach and loading| L([Physical pickup])
+  L -->|−| O
+  K -->|+| M
   B[Maintenance bay] -->|+| T
   B -->|+| P
 ```
+
+**Follow a stoppage.** Choose the one-grinder layout and inspect minutes 400 through 420. The last test bench held lot 68 throughout that interval. Its blocked counter rose from 528 to 1,728 seconds and its wear stayed at 31. A second output was occupied by minute 405. The cart eventually cleared the bench, which completed another job. The truck left at 480 and the customer received lot 68 at 490, beyond the chart's cutoff. The [public-session regression](../../plant/dynamics_test.go) continues through the arrival.
 
 Repeat this structure for **each serial**, sharing the ready pool by machine type. Each rotation of the scheduler inspects released jobs and their steps in stored order. A step can start when its own material dependencies have cleared. Independent operations can overlap, including two branches of the same job. A compact drive requires turning then grinding on one branch, gear cutting on another, plus bought-in bearings and a motor at assembly. A second grinder cannot produce a missing gear. The [route view](index.html) derives all catalog edges from [step inputs and outputs](../../plant/catalog.go). The kit is the leased [fallback recipe](../../plant/workshop.go).
 
 | Quantity | Discrete rule and nonlinearity |
 |---|---|
 | Ready queue for tool k | Count unassigned released steps with every input available and assigned steps whose inputs have all arrived. During staging the operation leaves this count. Waiting for delivery, changing setup and running are distinct states. |
-| Eligible serial | Live, free, serviceable, staffed at port or automatic, reachable services. Prefer compatible setup, then lower wear, then layout order. Leave a draining unit for committed work only if no retained alternative. |
+| Eligible serial | Live, free with an empty output, serviceable, staffed at port or automatic, reachable services. Prefer compatible setup, then lower wear, then layout order. Leave a draining unit for committed work only if no retained alternative. |
 | Concurrent starts | Bounded by ready matches, free eligible units and `floor(remaining kW / 30)`. Existing operations get priority. This is an upper bound, since tools, job order and secondary services can prevent matches. |
+| Services | The same connected path must supply all four flows. Default plant limits in power/water/air/waste order are 100/60/50/45. Link limits are 160/60/50/45 and port limits 80/40/40/30. Ordinary stations request 30/0/5/0. Grinding, turning, milling and gear cutting use 30/15/10/5. Presses, benders and packers use 30/0/25/0. Coating uses 30/30/20/25. The bay and belt draw 20 and 5 kW first. |
 | Additional limits | Coating requires 25 waste units of 45. A color change adds four cleaning minutes and $3 beyond normal setup. Wiring and calibration require an electrical operator plus the same roaming technician at the port. Repairs take priority. Supervised work pauses when the technician leaves. Packing needs sufficient staging rating for one unit. |
 | Work remaining | Base recipe minutes plus setup and special delays. Automatic Assembly and Test use `ceil(base / 2)`. Each serial remembers the part fixture. The two pump variants use a common saw fixture. A new grinding profile takes three minutes. See [setup rules](#setup-and-transport). Truing can repeat its base time, with 5% risk at workshop staffing. A suspended minute extends the due completion by one. |
-| Wear and faults | A powered, on-shift minute of active work adds one wear unit. Draw the next threshold after reset as `30 + draw(0…8) − min(2 × failures, 12)`. At threshold, retain the job, debit $42, increment failures and start a repair. |
-| Repair backlog | Remaining technician-minutes summed over failed serials. Each fault adds 28–37 minutes, or the integer part of one quarter of that for new faults with a live bay. At most one such minute clears per working minute after walking. Reset wear at completion, keep accumulated failures. |
+| Wear and faults | A powered, on-shift minute of active work adds one wear unit. Draw the next threshold after reset as `30 + draw(0…8) − min(2 × failures, 12)`. At threshold, retain the job, increment failures and start a repair. |
+| Repair backlog | Remaining technician-minutes summed over failed serials. Each fault adds 28–37 minutes, or the integer part of one quarter of that for new faults with a live bay. At most one such minute clears per working minute after walking. One spare is stocked. Issue it at the port and prepay $42 for direct replacement in 20 minutes. Without one, wait. Every two hours on duty an unoccupied serial at 75% of its interval can instead receive five minutes of preventive service. Reset wear at completion, keep accumulated failures. |
 | Utilities | 100 kW supply plus 40 if expanded. Subtract 20 while the bay is live, then 30 for each running operation. Capacity steps are 3, 2, 4 and 4 for base, bay, extension, both. Electricity and waste use accrue charges, with integer rounding on cumulative consumption. |
 
 [Assignment](../../plant/stations.go) · [Work and setup](../../plant/market.go) · [Special operations](../../plant/portfolio.go) · [Wear](../../plant/wear.go) · [Interruption order](../../plant/forecast.go) · [Metering](../../plant/utilities.go)
@@ -202,8 +212,8 @@ flowchart LR
 
 - **Manager and installer.** The core roster grows toward nine hires beyond the founder. Hiring costs $25 each with initial arrival delays of 120 seconds plus ten per role index. The installer follows an aisle, typically adding 25 seconds for a machine plus two per path step. Reserve the quote immediately and pay as equipment goes live. Construction must leave $1,000 clear when purchased. Only the builder changes the footprint or orders equipment.
 - **Sales, buyer and planner.** These named workers report actions of the common scheduler. Sales reviews compatible requests, the buyer prepays and the planner tracks receipts. They have no independent inbox processing times or learning model. Receiving support is a duty label. Its headcount does not multiply forklift speed.
-- **Operators and relief.** Required posts come from attended units. Compatible relief precedes recruitment. Hand assembly and sawing share a credential. Wiring and calibration share another. Other operator trades are separate. If needed, the crew checks for additional operators every ten seconds on shift. Commissioned automation replaces new hand starts. An occupied bench keeps its operator through completion. Removing the last automatic cell allows manual work again. Relief stays on payroll. A newly freed worker may just wait if there is no vacant post.
-- **Technician and drivers.** A single technician walks to failed equipment in layout order. Each vehicle has a dedicated qualified driver who walks to it before driving. Vehicles carry inputs between all production stages. Individual walking takes two seconds per cell plus one at fatigue 10,000 or above. Active seconds raise fatigue by one to 18,000. Break and off-duty seconds remove ten to zero. Wages accrue on paid seconds at $24/hour for the manager and $18/hour otherwise. Current workshop fatigue affects walking, with no direct general defect or machining penalty.
+- **Operators and relief.** Required posts come from attended units. Compatible relief precedes recruitment. Hand assembly and sawing share a credential. Wiring and calibration share another. Other operator trades are separate. If needed, the crew checks for additional operators every ten seconds on shift. Commissioned automation replaces new hand starts. An occupied bench keeps its operator through completion. Removing the last automatic cell allows manual work again. Relief stays on payroll. Released jobs take priority over training. With no vacancy, a learner can earn a second trade after 1,800 shared seconds with an idle specialist at their port. A mentor cannot simultaneously operate.
+- **Technician and drivers.** A single technician walks to failed equipment in layout order. Each vehicle has a dedicated qualified driver who walks to it before driving. Vehicles carry inputs between all production stages. Individual walking takes two seconds per cell plus one at fatigue 10,000 or above. Active seconds raise fatigue by one to 18,000. Break and off-duty seconds remove ten to zero. Wages accrue on paid seconds at $24/hour for the manager and $18/hour otherwise. After 5,400 fatigue seconds, attended operations add one percentage point of correction risk per 600 further seconds, capped at 15%. Each failed check adds three minutes to gauge and correct the same clamped work plus $2.50. There is no second roll.
 - **Removal.** Sales re-evaluates the route. A last specialist retains promised work, and jobs that used the serial protect it through departure. Salvage is one quarter of cost. A rack must clear staged loads and the maintenance bay waits for repairs. Acquired floor space and worker availability are separate effects.
 
 **Clock boundary.** The plant steps each simulated second. The default shift is 08:00–16:00 with a 30-minute break at noon and a staggered relief break. The minute scheduler blocks starts during the common break and checks the unmodified recipe time against shift end. Attended work, including setup, holds without its qualified operator at the port. Automatic Assembly and Test can finish unattended. Loading, walking, repairs and wear observe calendar gates. The machine scheduler resolves time in whole minutes and transport in seconds.
@@ -219,7 +229,8 @@ flowchart TD
   cash[Unreserved cash] -->|+ B1| accept([Units booked])
   accept -->|+| pay([Prepayments])
   pay -->|−| cash
-  pay -->|+ after lead| input[Material available]
+  pay -->|+| queue[Supplier work outstanding]
+  queue -->|+ delay| input[Material available]
   input -->|+ if released| made([Production])
   made -->|+| stage[Slots occupied]
   stage -->|− B8| room[Space for next load]
@@ -234,6 +245,8 @@ flowchart TD
   size -->|+ at review| accept
   accept -->|+ near saturation| delay[Time to last unit]
   delay -->|− B2| streak
+  delay -->|miss| trust[Buyer confidence]
+  trust -->|caps every variant| size
   cash -->|−| gap[Protected shortfall]
   gap -->|+ B10| draw([Credit draw])
   draw -->|+| cash
@@ -245,8 +258,8 @@ flowchart TD
 
 1. A route is eligible when every tool kind has a live retained unit. A breakdown leaves capability installed. If no specialist route qualifies, the crew offers seal kits. Named buyers represent standing demand for each product. An inquiry is information. Only booking creates a contract.
 2. A changed product set prompts review on the next minute. Otherwise Sales normally reviews every 90 minutes through minute 400 on staffed days. Rotate among feasible products and consider at most two different products per pass. Each product waits for its previous delivery. This gate is by **product**, even when the buyer is the same.
-3. For product p, the on-time streak is capped at two and resets on a miss. Requested units are `2^streak`. In a fresh workshop the ordinary booked amount is bounded by that request and `floor(max(0, cash − reserved) / material cost)`, consuming the available budget in review order. The buyer prepays immediately. A review with no affordable offer and no outstanding work can finance one restart.
-4. Due time is acceptance plus 180 minutes. Reviews append pickup opportunities at offsets 60, 120, 170, 230, 290 and 350 minutes. These times are shared across orders, even when a review books nothing. Capacity normally resets to 12 **per order** at a pickup. There is no single workshop truck competing across all orders. Actual dock space and cart availability still limit what can load.
+3. For product p, the on-time streak is capped at two and resets on a miss. Requested units are the smaller of `2^streak` and the buyer-wide cap. Each missed order subtracts 48 from 100 confidence across the account. Each loss decays by one every 30 minutes. Below 60 the cap is one, below 85 two, otherwise four. Accepted quantities stay fixed. In a fresh workshop the ordinary booked amount is bounded by that request and `floor(max(0, cash − reserved) / material cost)`, consuming the available budget in review order. The buyer prepays immediately. A review with no affordable offer and no outstanding work can finance one restart.
+4. Due time is acceptance plus 180 minutes. A shared truck departs at minutes 60, 120, …, 480 each day with four slots for the entire manifest. Check each staged unit in order. A job that does not fit remains at the dock. Storage costs $0.01 per finished slot-minute on site. Handling costs $0.50 per slot at staging.
 5. Each departure earns unit revenue. A complete dispatch projected to arrive on time may earn $800 once per 180-minute **acceptance** window. Customer receipt comes ten minutes later. A one-minute pickup miss can postpone payment and reset the next order size. A due order remains open.
 6. Cash changes by shipment revenue, setup credit, salvage and borrowing, less prepayments, installation, recruiting, payroll, utility charges, repair parts, cleaning and debt service. A reservation changes affordability before it changes cash. Emergency draws cover designated gaps and add a 5% fee rounded up to cents. At setup payment, available cash above reserved funds plus $948 pays fees first and then principal.
 
@@ -261,8 +274,8 @@ go run docs/dynamics/observe.go | node docs/dynamics/render.mjs
 node docs/dynamics/check.mjs
 ```
 
-[Observer](observe.go) uses isolated temporary SQLite saves, the public session, actual clock and snapshot APIs. Each sample checks the unit partition, dispatched units, WIP and staging bounds, the site cash ledger and the electricity ceiling. [Renderer](render.mjs) embeds the samples and catalog into the HTML. [Browser check](check.mjs) exercises the diagrams and exports the SVG. The seal kit is defined separately in the workshop and mirrored in the route view. The nine runs use an unchanged starting seed. The fifth tab and [crew timeline](crew.svg) are a separate illustrative two-job example. Its cell distances, roster, fixture time and dispatch sequence are independent of the recorded runs. These are regression observations, not independent statistical replications.
+[Observer](observe.go) uses isolated temporary SQLite saves, the public session, actual clock and snapshot APIs. Each sample checks the unit partition, dispatched units, WIP and staging bounds, the site cash ledger and the electricity ceiling. [Renderer](render.mjs) embeds the samples and catalog into the HTML. [Browser check](check.mjs) exercises the diagrams and exports the SVG. The seal kit is defined separately in the workshop and mirrored in the route view. The ten runs use an unchanged starting seed. The fifth tab and [crew timeline](crew.svg) are a separate illustrative two-job example. Its cell distances, roster, fixture time and dispatch sequence are independent of the recorded runs. These are regression observations, not independent statistical replications.
 
 For flow studies, sum job-seconds over the interval and divide by elapsed seconds for average released WIP. Compare this with completion rate times mean residence time only on a consistent, sufficiently stable boundary. Opening and closing cohorts distort a one-shift comparison. For example, shipped units include goods still in transit, while completed jobs can be sitting at the dock. Use per-unit timestamps to explain a single delay.
 
-Continue to the [scenario map and proposed experiments](experiments.md).
+Continue to the [scenario map and capacity tests](experiments.md).

@@ -162,6 +162,7 @@ try {
       "Dispatch rack",
       "Maintenance bay",
       "Assembly",
+      "Transfer belt",
     ]) {
       const count = await p.locator("#shopAssets>div").count();
       await p.selectOption("#shopTool", tool);
@@ -196,6 +197,7 @@ try {
       null,
       { timeout: 30000 },
     );
+    assert.match(await p.innerText("#shopOrders"), /4 shared spaces/);
     await shot("parallel-run");
     await click("#speed0");
     await p.waitForFunction(() =>
@@ -205,6 +207,7 @@ try {
     await p.waitForSelector("#line h2");
     assert.match(await p.innerText("#line"), /Saw(?: #2)? → Grinder/i);
     assert.match(await p.innerText("#line"), /Raw → Saw/i);
+    assert.match(await p.innerText("#line"), /Transfer belt · Powered/i);
     await shot("physical-moves");
     await click("#switch");
     await p.locator('#shopAssets button[aria-label="Remove Grinder"]').click();

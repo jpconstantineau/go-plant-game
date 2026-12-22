@@ -52,3 +52,21 @@ func (w *World) review() {
 	s.Review = 0
 	l.Held--
 }
+
+// A failed in-process check keeps the work clamped. The same qualified
+// operator needs one minute to gauge it and two to correct it. No second
+// material issue, no second risk roll, and no output until correction.
+func (w *World) inspectWork(op *Operation) {
+	s := w.Site
+	s.Inspected++
+	risk := min(15, max(0, (w.People[op.Operator-1].Fatigue-5400)/600))
+	s.QualitySeed = 1664525*s.QualitySeed + 1013904223
+	if int((uint64(s.QualitySeed)*100)>>32) >= risk {
+		s.FirstPass++
+		return
+	}
+	op.Rework = 3
+	op.End += op.Rework
+	w.Portfolio.ReworkMinutes += op.Rework
+	w.pay("Correct fixture · "+op.Station, -250)
+}

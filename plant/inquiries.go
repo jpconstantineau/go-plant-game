@@ -5,6 +5,7 @@ import "slices"
 // Each customer has a standing inquiry per product. A request isn't a
 // commitment until sales assigns an order number and prepays the materials.
 type Inquiry struct {
+	Trust                        int
 	Code, Product, Family, Buyer string
 	Quantity, Order              int
 	Materials, Tools, Missing    []string
@@ -30,6 +31,7 @@ func (w *World) missingTools(r Recipe) []string {
 func (w *World) requests(t int) []Inquiry {
 	runs, _ := w.customerHistory(t)
 	pending := w.openAccounts(t)
+	trust := w.buyerTrust(t)
 	var result []Inquiry
 	for _, product := range w.salesCatalog() {
 		r := product.Recipe
@@ -37,7 +39,8 @@ func (w *World) requests(t int) []Inquiry {
 		if r.Code == "kit" && order == 0 && !slices.Contains(w.Portfolio.Selected, "kit") {
 			continue
 		}
-		q := Inquiry{Materials: r.Parts, Code: r.Code, Product: r.Name, Family: r.Family, Buyer: buyers[r.Family], Quantity: 1 << runs[r.Code], Order: order, Missing: w.missingTools(r)}
+		score := trust[buyers[r.Family]]
+		q := Inquiry{Trust: score, Materials: r.Parts, Code: r.Code, Product: r.Name, Family: r.Family, Buyer: buyers[r.Family], Quantity: min(1<<runs[r.Code], trustLimit(score)), Order: order, Missing: w.missingTools(r)}
 		for _, step := range r.Steps {
 			if !slices.Contains(q.Tools, step.Tool) {
 				q.Tools = append(q.Tools, step.Tool)
@@ -58,4 +61,32 @@ func (w *World) openAccounts(t int) map[string]int {
 		}
 	}
 	return pending
+}
+
+// Derive the account from the retained contracts, including old saves.
+// A miss damages every variant for that buyer for a full day. A later
+// receipt does not erase it. Each miss fades independently.
+func (w *World) buyerTrust(t int) map[string]int {
+	scores := map[string]int{}
+	for _, name := range buyers {
+		scores[name] = 100
+	}
+	for _, o := range w.Market.Orders {
+		if !o.Missed || o.Buyer == "" {
+			continue
+		}
+		loss := max(0, 48-(t-o.Due)/30)
+		scores[o.Buyer] = max(0, scores[o.Buyer]-loss)
+	}
+	return scores
+}
+
+func trustLimit(score int) int {
+	if score < 60 {
+		return 1
+	}
+	if score < 85 {
+		return 2
+	}
+	return 4
 }

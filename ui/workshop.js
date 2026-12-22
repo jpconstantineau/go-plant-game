@@ -27,6 +27,8 @@ const use = {
   Truing: "Aligns spoked wheels.",
   "Rail punch": "Punches rails.",
   "Dispatch rack": "Six more spaces for loads waiting on trucks.",
+  "Transfer belt":
+    "One powered overhead shuttle between machine ports. Uses 5 kW and frees drivers for dock work.",
   "Maintenance bay": "Faster repairs. Running the bay uses 20 kW.",
 };
 export function workshopUI($, act, guard, scene) {
@@ -115,7 +117,7 @@ export function workshopUI($, act, guard, scene) {
             document.createElement("br"),
             summary(q),
             document.createElement("br"),
-            "Parts · " + parts,
+            "Parts · " + parts + " · Buyer confidence " + q.Trust + "%",
           );
           return row;
         }),
@@ -180,6 +182,20 @@ export function workshopUI($, act, guard, scene) {
       " staffed · " +
       spare +
       " on relief";
+    for (const p of ops) {
+      if (p.MentorID)
+        $("#crewUse").textContent +=
+          "\n" +
+          p.Name +
+          " · " +
+          p.Learning +
+          " practice " +
+          Math.floor((p.Study || 0) / 60) +
+          "/30 min";
+      else if (p.SecondTrade)
+        $("#crewUse").textContent +=
+          "\n" + p.Name + " · also qualified for " + p.SecondTrade;
+    }
     const assets = s.Layout.filter(
       (a) => a.Cost > 0 && v.Machines.some((x) => x.Tool === a.Kind),
     );
@@ -192,8 +208,9 @@ export function workshopUI($, act, guard, scene) {
       tools.replaceChildren(
         ...v.Machines.filter(
           (o) =>
-            !["Dispatch rack", "Maintenance bay"].includes(o.Tool) ||
-            !assets.some((a) => a.Kind === o.Tool),
+            !["Dispatch rack", "Maintenance bay", "Transfer belt"].includes(
+              o.Tool,
+            ) || !assets.some((a) => a.Kind === o.Tool),
         ).map(
           (o) =>
             new Option(
@@ -248,16 +265,24 @@ export function workshopUI($, act, guard, scene) {
       const task = activeJob?.Operations.find(
         (o) => o.Station === key && !o.Output,
       );
-      const state = a.RepairLeft
-        ? "Repair"
-        : activeJob
-          ? task.Hold ||
-            (task.SetupLeft
-              ? "Setup · " + task.SetupLeft + " min"
-              : !task.End
-                ? "Staging #" + activeJob.ID
-                : "Job " + activeJob.ID)
-          : person?.Name || "";
+      const state = a.OutputLot
+        ? "Blocked · lot " + a.OutputLot
+        : a.Kind === "Transfer belt"
+          ? s.Transfer?.Stage || "Waiting for power"
+          : a.RepairLeft
+            ? a.Preventive
+              ? "Service"
+              : !a.PartIssued && !s.Spares
+                ? "Awaiting spare"
+                : "Repair"
+            : activeJob
+              ? task.Hold ||
+                (task.SetupLeft
+                  ? "Setup · " + task.SetupLeft + " min"
+                  : !task.End
+                    ? "Staging #" + activeJob.ID
+                    : (task.Rework ? "Correcting job " : "Job ") + activeJob.ID)
+              : person?.Name || "";
       row.firstChild.dataset.status = state;
     }
     buy.disabled = pick.disabled = s.Expanding || !tools.value;
@@ -317,6 +342,15 @@ export function workshopUI($, act, guard, scene) {
     const others = m.Orders.filter(
       (o, i) => i !== current && o.Received < o.Qty,
     );
+    const full = s.Layout.filter((a) => a.OutputLot);
+    if (full.length)
+      $("#shopCause").textContent +=
+        "\n" +
+        full
+          .map(
+            (a) => unit(a) + " · output #" + a.OutputLot + " awaiting pickup",
+          )
+          .join("\n");
     if (others.length)
       $("#shopCause").textContent +=
         "\nAlso open · " + others.map((o) => o.Customer).join(", ");
@@ -347,6 +381,20 @@ export function workshopUI($, act, guard, scene) {
       "/" +
       s.Supply[0] +
       " kW";
+    const reserved = (s.Fleet || [])
+      .filter((v) => v.Lot && v.Destination === "Carrier staging")
+      .reduce((sum, v) => sum + m.Jobs[m.Lots[v.Lot - 1].Claim - 1].Slots, 0);
+    $("#shopOrders").textContent +=
+      (reserved ? " · " + reserved + " reserved" : "") +
+      "\nHourly truck · 4 shared spaces";
+    if (s.SpareDue)
+      $("#shopCause").textContent +=
+        "\nReplacement spare in " +
+        Math.ceil((s.SpareDue - w.Time) / 60) +
+        " min";
+    if (p.ReworkMinutes)
+      $("#shopCause").textContent +=
+        "\n" + p.ReworkMinutes + " min of extra work assigned";
     point = stall?.Port || at;
     $("#shopLocate").hidden = !point;
     $("#shopLog").textContent =

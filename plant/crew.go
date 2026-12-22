@@ -25,7 +25,7 @@ func (w *World) operatorAt(key string) int {
 	}
 	for i := 10; i < len(w.People); i++ {
 		p := w.People[i]
-		if p.Role == key && p.Trade == trade(a.Kind) && w.atPost(i, a.Port) {
+		if p.Role == key && !p.Teaching && p.qualified(trade(a.Kind)) && w.atPost(i, a.Port) {
 			return p.ID
 		}
 	}

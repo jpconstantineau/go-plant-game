@@ -1,6 +1,9 @@
 package plant
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 func availableLot(place string) bool {
 	return place == "Store" || strings.HasPrefix(place, "Output · ")
@@ -40,6 +43,9 @@ func (w *World) feed(v *Vehicle, driver int) {
 					continue
 				}
 				from := j.source(id)
+				if driver == 0 && from == "Raw" {
+					continue
+				}
 				if !w.book(v, id, from, op.Station, "Input · "+op.Station) {
 					continue
 				}
@@ -100,4 +106,89 @@ func (w *World) staging() map[string]*Operation {
 		}
 	}
 	return result
+}
+
+// One finished piece can occupy a machine's output port. A reservation
+// leaves it physically there until the driver finishes loading. Rebuild
+// from lot ownership so older saves with multiple pieces drain safely.
+func (w *World) syncOutputs() {
+	for i := range w.Site.Layout {
+		w.Site.Layout[i].OutputLot = 0
+	}
+	for _, j := range w.Market.Jobs {
+		if j.Depart > 0 || j.Cancelled {
+			continue
+		}
+		for k, op := range j.Operations {
+			if op.Output == 0 {
+				continue
+			}
+			place := w.Market.Lots[op.Output-1].Place
+			if availableLot(place) || place == "Reserved" {
+				if a := w.Site.asset(j.station(k)); a != nil && a.OutputLot == 0 {
+					a.OutputLot = op.Output
+				}
+			}
+		}
+	}
+	for i := 10; i < len(w.People); i++ {
+		p := &w.People[i]
+		if p.Duty == "Output awaiting pickup" {
+			if a := w.Site.asset(p.Role); a != nil && a.OutputLot == 0 {
+				p.Duty = "Available"
+			}
+		}
+	}
+}
+
+// A single powered overhead shuttle follows the aisle. It must travel
+// empty to its next pickup, and cannot take a second load en route.
+func (w *World) transfer() {
+	s := w.Site
+	v := &s.Transfer
+	if !s.BeltPowered {
+		if v.Lot != 0 && v.Due >= w.Time {
+			v.Due++
+		}
+		return
+	}
+	if v.Kind == "" {
+		a := s.asset("Transfer belt")
+		if a == nil {
+			return
+		}
+		*v = Vehicle{Kind: a.Kind, At: a.Port, Capacity: 1, Stage: "Idle"}
+	}
+	if v.Lot != 0 && v.Due <= w.Time {
+		w.drive(v)
+	}
+	if v.Lot == 0 && !slices.Contains(w.Portfolio.Retiring, v.Kind) {
+		w.feed(v, 0)
+	}
+}
+
+func (w *World) dockUsed() int {
+	n := 0
+	for _, j := range w.Market.Jobs {
+		if j.Loaded > 0 && j.Depart == 0 {
+			n += j.Slots
+		}
+	}
+	for _, v := range w.Site.Fleet {
+		if v.Lot != 0 && v.Destination == "Carrier staging" {
+			n += w.Market.Jobs[w.loadLot(v.Lot).Claim-1].Slots
+		}
+	}
+	return n
+}
+func (w *World) carryingCost(t int) {
+	var slots int
+	for _, j := range w.Market.Jobs {
+		if j.Ready > 0 && j.Ready < t && j.Depart == 0 {
+			slots += j.Slots
+		}
+	}
+	if slots > 0 {
+		w.pay("Finished storage", -int64(slots))
+	}
 }

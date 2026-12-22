@@ -15,6 +15,8 @@ func (c *Crossing) Reserve(now, duration int) int {
 }
 
 type Vehicle struct {
+	Yielded                          bool     `json:",omitempty"`
+	PassingSeconds                   int      `json:",omitempty"`
 	Feed                             FeedMove `json:",omitzero"`
 	Entering                         bool
 	Kind, Stage, Destination, Reason string
@@ -87,7 +89,22 @@ func (w *World) drive(v *Vehicle) {
 			v.Wait++
 			return
 		}
-		if next == (Point{7, 4}) && !v.Entering {
+		// A loaded vehicle or a loading crew occupies part of the aisle.
+		// Pass at reduced speed on the second lane, once per encounter.
+		if w.Mode == "Workshop" && v.Kind != "Transfer belt" && !v.Yielded {
+			for i := range w.Site.Fleet {
+				other := &w.Site.Fleet[i]
+				if other != v && other.At == next && other.Lot != 0 {
+					v.Yielded = true
+					v.Reason = "Passing " + other.Kind
+					v.PassingSeconds += 6
+					v.Wait += 6
+					v.Due = w.Time + 6
+					return
+				}
+			}
+		}
+		if v.Kind != "Transfer belt" && next == (Point{7, 4}) && !v.Entering {
 			if len(v.Path) > 1 && w.Site.Crossing.Lanes == 1 {
 				for _, other := range w.Site.Fleet {
 					if other.Kind == v.Kind || other.At != v.Path[1] || other.Lot == 0 {
@@ -117,6 +134,7 @@ func (w *World) drive(v *Vehicle) {
 			}
 			return
 		}
+		v.Yielded = false
 		v.Entering = false
 		v.At = v.Path[0]
 		v.Path = v.Path[1:]
@@ -156,6 +174,9 @@ func (w *World) drive(v *Vehicle) {
 				w.loadLot(id).Place = v.Kind
 			}
 		}
+		if w.Mode == "Workshop" && len(lot.Sources) > 0 {
+			w.syncOutputs()
+		}
 		v.Path = path[1:]
 		v.Due = w.Time + 2
 	case "Travel":
@@ -173,7 +194,11 @@ func (w *World) drive(v *Vehicle) {
 			if v.Feed.To != "" {
 				w.dropInputs(v)
 			} else if v.Destination == "Carrier staging" {
-				w.Market.Jobs[lot.Claim-1].Loaded = (w.Time + 59) / 60
+				j := &w.Market.Jobs[lot.Claim-1]
+				j.Loaded = (w.Time + 59) / 60
+				if w.Mode == "Workshop" {
+					w.pay("Outbound handling", -50*int64(j.Slots))
+				}
 			} else {
 				for i := range w.Market.Lots {
 					l := &w.Market.Lots[i]

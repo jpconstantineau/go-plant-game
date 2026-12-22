@@ -28,7 +28,7 @@ try {
     await p.locator("nav button").nth(i).click();
     const sel = p.locator(i === 3 ? "#s2" : "select");
     const n = await sel.locator("option").count();
-    assert.equal(n, [0, 16, 21, 25][i]);
+    assert.equal(n, [0, 18, 21, 35][i]);
     for (let j = 0; j < n; j++) {
       await sel.selectOption(String(j));
       assert.equal(await diagram.count(), 1);
@@ -67,9 +67,9 @@ try {
   await p.locator("#s1").selectOption("3");
   await p.locator("#s2").selectOption("6");
   await p.locator("input").fill("480");
-  assert.match(await p.innerText("#read"), /14.*17/);
+  assert.match(await p.innerText("#read"), /10.*11/);
   await p.locator('[data-pair="3"]').click();
-  assert.match(await p.innerText("#read"), /18.*17/);
+  assert.match(await p.innerText("#read"), /11.*11/);
   await p.locator("nav button").nth(4).click();
   for (let mask = 0; mask < 32; mask++) {
     for (let k = 0; k < 5; k++)
@@ -105,7 +105,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "PASS · overview, 16 loops, 21 routes, 25 metrics, 32 crew layouts, minute 480, narrow screen",
+    "PASS · overview, 18 loops, 21 routes, 35 metrics, 32 crew layouts, minute 480, narrow screen",
   );
 } finally {
   await browser.close();

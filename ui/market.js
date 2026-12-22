@@ -242,6 +242,21 @@ export function marketReport(panel, w) {
   );
   for (const j of m.Jobs) {
     add("strong", j.Recipe.Name + " · r" + j.Recipe.Revision);
+    if (j.Purchase) {
+      const q = j.Purchase;
+      add(
+        "div",
+        q.Supplier +
+          " · " +
+          (q.Start - q.Placed) +
+          " min queued · promised " +
+          q.Promise +
+          " · ETA " +
+          q.ETA +
+          " · expected " +
+          q.Expected,
+      );
+    }
     for (const [i, o] of j.Operations.entries()) {
       add(
         "div",
@@ -258,6 +273,7 @@ export function marketReport(panel, w) {
                     ? "Staging inputs"
                     : "waiting")) +
           (o.Setup ? " · changeover " + o.Setup + " min" : "") +
+          (o.Rework ? " · inspect and correct " + o.Rework + " min" : "") +
           (o.Operator ? " · " + w.People[o.Operator - 1].Name : ""),
       );
       for (const trip of o.Moves || [])
@@ -265,7 +281,7 @@ export function marketReport(panel, w) {
           "small",
           trip.Vehicle +
             " · " +
-            w.People[trip.Driver - 1].Name +
+            (trip.Driver ? w.People[trip.Driver - 1].Name : "Powered") +
             " · " +
             trip.From +
             " → " +

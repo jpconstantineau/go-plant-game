@@ -309,6 +309,14 @@ func Tick(s *Session, now time.Time) {
 }
 func (w *World) step() {
 	w.observe()
+	if w.Mode == "Workshop" && !w.OffShift {
+		for i := range w.Site.Layout {
+			a := &w.Site.Layout[i]
+			if a.OutputLot != 0 {
+				a.BlockedSeconds++
+			}
+		}
+	}
 	w.Time++
 	// A break cannot finish a partly loaded cart or an installation.
 	if w.Mode == "Workshop" && (w.OffShift || w.onBreak(6)) {
@@ -317,6 +325,9 @@ func (w *World) step() {
 		}
 		if w.Site.NextWork >= w.Time {
 			w.Site.NextWork++
+		}
+		if v := &w.Site.Transfer; v.Lot != 0 && v.Due >= w.Time {
+			v.Due++
 		}
 		for i := range w.Site.Fleet {
 			v := &w.Site.Fleet[i]

@@ -227,3 +227,19 @@ Tested Windows package hashes (SHA-256)
 
 - Executable `1966474E19E7859543DDCD3766E68B9252125A6B8A885118AB750B3CB7CC8CE6`
 - ZIP `1DD43D767CD390D916796956629D9E76C7550AF490C88EFDA03CC7858A680449`
+
+## Finite capacity
+
+Windows workshop checks for [issues 88–93](https://github.com/jpconstantineau/go-plant-game/issues/88). The [ten recorded shifts](docs/dynamics/README.md) supersede the earlier timings for the autonomous workshop.
+
+- Reproduced a saw taking work at minute 16 with its prior output still on the machine. Verified the reservation persists across SQLite reopen, the source clears on completed loading, and the blocked bench accumulates no wear. In the two-saw, one-grinder run, lot 68 held the test bench from at least minute 400 through 420 and reached its customer at 490. Another job finished on the same bench without intervention.
+- Checked the supplier burst, shared four-slot manifests, handling charges, customer confidence, paid supervised training, fatigue corrections, powered transport, service usage, spare consumption, planned service and recovery. A light bench run avoided failure through preventive work. With one saw, one grinder and a rack, adding a maintenance bay changed interrupted machine-minutes from 263 to 125.
+- The first Windows run exposed a mentor continuing practice while a second pump needed grinding. Replayed the opening and gave released work priority. Both grinders then operated concurrently. Production showed the automatic saw-to-grinder transfer, and the draining unit survived a paused reopen. The two-grinder comparison finished the second grinding operation at minute 34 versus 41 with one.
+- Windows playthrough passed the 20 managed products and mix, 15 policy/challenge combinations, commercial trials, ten line variants, shift and camera controls, save recovery, 500-worker comparison, service restoration and graphics failure handling. Expected challenge failures were checked against their respective policies. The isolated package passed installation, replacement, removal and save preservation.
+- Edge exercised 18 feedback loops, 21 routes, 35 comparison measures and 32 illustrative crew configurations. Ten independent saves supplied 4,810 minute samples with unit, WIP, dock, cash and power checks. Nine Mermaid diagrams rendered. See [finite storage and shared resources](docs/dynamics/experiments.md#finite-capacity-in-the-autonomous-workshop).
+- Windows 1080p qualification on the RTX 5060 Ti 16 GB measured 57.2 fps in Shell and 57.5 fps in Works with 500 people, with no overdue events. The ordinary 60 fps goal and the 8 GB card check remain open. This was automated testing.
+
+Tested Windows package hashes (SHA-256)
+
+- Executable `D92E18D112AFB5EE9130C18745EBD271F8A311C521CA73A8A4B24954634310B9`
+- ZIP `189DCBCAB629826486BA6FDCACCEE21853E0FFE19C0CF90EA1B71D79D45D038D`

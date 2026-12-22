@@ -208,7 +208,20 @@ export function factory(host, pick) {
   }
   const annex = box(scene, 136, -0.15, 40, 32, 0.3, 80, 0x93a6b1);
   const preview = box(scene, 0, 0.5, 0, 1, 1, 1, 0x6dbfff);
+  const rail = box(scene, 0, 3.35, 9, 1, 0.12, 0.16, steel);
+  const shuttle = box(scene, 0, 3.14, 9, 0.95, 0.23, 0.8, yellow);
+  const overhead = box(scene, 0, 2.81, 9, 0.65, 0.45, 0.65, 0xca9464);
   function access(s) {
+    const carrier = s?.Transfer;
+    rail.visible = shuttle.visible = !!carrier?.Kind;
+    overhead.visible =
+      shuttle.visible && ["Travel", "Unload"].includes(carrier.Stage);
+    if (shuttle.visible) {
+      const width = s.Extended ? 124 : 32;
+      rail.scale.x = width;
+      rail.position.x = width / 2;
+      shuttle.position.x = overhead.position.x = carrier.At.X * 2 + 1;
+    }
     const b = s?.Belt;
     belt.visible = !!b && (b.Planned || b.Live);
     if (b) {
@@ -224,7 +237,16 @@ export function factory(host, pick) {
     }
   }
   function layout(assets) {
-    const key = JSON.stringify(assets);
+    const key = JSON.stringify(assets, [
+      "Unit",
+      "Kind",
+      "X",
+      "Z",
+      "State",
+      "Width",
+      "Depth",
+      "Turn",
+    ]);
     if (key === lastLayout) return;
     lastLayout = key;
     site.clear();
@@ -601,9 +623,11 @@ export function factory(host, pick) {
           (a) => (a.Unit || a.Kind) === k && a.State === "Live",
         );
       if (!b || (w.Site && !asset)) return;
-      const c = asset?.RepairLeft
-        ? { Reason: "Repair · " + asset.RepairLeft + " min" }
-        : w.Line?.Cells[i] || ops.get(k);
+      const c = asset?.OutputLot
+        ? { Reason: "Blocked · #" + asset.OutputLot }
+        : asset?.RepairLeft
+          ? { Reason: "Repair · " + asset.RepairLeft + " min" }
+          : w.Line?.Cells[i] || ops.get(k);
       b.classList.toggle("fault", !!asset?.RepairLeft);
       const head = heads.get(k);
       if (head) head.userData.busy = !!c?.Active && !c?.Reason;

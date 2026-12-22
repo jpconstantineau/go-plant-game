@@ -31,6 +31,7 @@ func drives() Recipe {
 }
 
 type Operation struct {
+	Rework                    int        `json:",omitempty"`
 	Hold                      string     `json:",omitempty"`
 	Operator                  int        `json:",omitempty"`
 	SetupLeft                 int        `json:",omitempty"`
@@ -41,6 +42,7 @@ type Operation struct {
 	Inputs                    []int
 }
 type Job struct {
+	Purchase                                    *KitOrder `json:",omitempty"`
 	FastSetup                                   bool
 	Slots                                       int
 	Cancelled                                   bool
@@ -270,15 +272,20 @@ func (w *World) work(t int) {
 		}
 	}
 	watts := 100
+	var flow serviceFlow
 	if w.Portfolio != nil {
-		load := w.serviceLoad()
-		watts = w.Site.Supply[0] - load
-		w.Site.Usage = [4]int{load}
+		w.Site.Usage = [4]int{}
+		watts = w.Site.Supply[0]
+		if w.Mode == "Workshop" {
+			flow = w.beginServices()
+		}
 	}
 	for _, j := range m.Jobs {
 		for i, op := range j.Operations {
 			if op.End > t && !op.Suspended {
-				if w.Portfolio != nil {
+				if flow != nil {
+					flow.supply(w.Site, j.station(i))
+				} else if w.Portfolio != nil {
 					w.Site.Usage[0] += 30
 					if j.Recipe.Steps[i].Tool == "Coater" {
 						w.Site.Usage[3] += 25
@@ -294,6 +301,9 @@ func (w *World) work(t int) {
 				busy[j.station(i)] = j.Recipe.Name
 				if op.SetupLeft > 0 {
 					busy[j.station(i)] = "Setup · " + j.Recipe.Name
+				}
+				if op.Rework > 0 {
+					busy[j.station(i)] = "Inspect and correct · " + j.Recipe.Name
 				}
 				if op.Suspended {
 					busy[j.station(i)] = "Utility hold"
@@ -318,14 +328,14 @@ func (w *World) work(t int) {
 			if step.Tool == "Grinder" && t < m.Project.Ready {
 				continue
 			}
-			if op.End > 0 || watts < 30 || t%1440 >= 480 || t%1440 >= 240 && t%1440 < 240+w.BreakMinutes || t%1440+step.Minutes > 480 {
+			if op.End > 0 || flow == nil && watts < 30 || t%1440 >= 480 || t%1440 >= 240 && t%1440 < 240+w.BreakMinutes || t%1440+step.Minutes > 480 {
 				continue
 			}
 			station := step.Tool
 			ids := op.Inputs
 			if w.Mode == "Workshop" && op.Station != "" {
 				station = op.Station
-				if staging[station] != op || !w.supplied(op) {
+				if a := w.Site.asset(station); a == nil || a.OutputLot != 0 || staging[station] != op || !w.supplied(op) {
 					continue
 				}
 			} else {
@@ -348,6 +358,13 @@ func (w *World) work(t int) {
 			}
 			if w.Portfolio != nil && !w.checkStep(step, station, j, t, busy) {
 				continue
+			}
+			if flow != nil {
+				if reason := flow.supply(w.Site, station); reason != "" {
+					w.Portfolio.Wait = station + " · " + reason
+					w.Site.ServiceWait++
+					continue
+				}
 			}
 			profile := j.Recipe.Code
 			if w.Mode == "Workshop" {
@@ -412,7 +429,7 @@ func (w *World) work(t int) {
 		if p.Role == "Stock auditor" || (w.Mode == "Holiday" && i == 7) || w.Portfolio != nil && i < 10 {
 			continue
 		}
-		if w.Mode == "Workshop" && p.Walking {
+		if w.Mode == "Workshop" && (p.Walking || p.Teaching || p.MentorID > 0) {
 			continue
 		}
 		if w.Mode == "Workshop" && p.Role == "Workshop relief" {
@@ -420,6 +437,11 @@ func (w *World) work(t int) {
 			continue
 		}
 		p.Duty = busy[p.Role]
+		if w.Mode == "Workshop" {
+			if a := w.Site.asset(p.Role); a != nil && a.OutputLot != 0 {
+				p.Duty = "Output awaiting pickup"
+			}
+		}
 		if p.Duty == "" && staging[p.Role] != nil {
 			p.Duty = "Awaiting input delivery"
 		}
@@ -437,9 +459,11 @@ func (w *World) ship(t int) {
 			m.Lots[j.Operations[len(j.Operations)-1].Output-1].Place = "Delivered"
 		}
 	}
-	if !slices.Contains(m.Pickups, t) {
+	shared := w.Mode == "Workshop"
+	if shared && (t%60 != 0 || t%1440 < 60 || t%1440 > 480) || !shared && !slices.Contains(m.Pickups, t) {
 		return
 	}
+	remaining := 4
 	for oi := range m.Orders {
 		o := &m.Orders[oi]
 		capacity := 12
@@ -464,6 +488,12 @@ func (w *World) ship(t int) {
 		var credit int64
 		for _, i := range ready[:min(capacity, len(ready))] {
 			j := &m.Jobs[i]
+			if shared {
+				if remaining < j.Slots {
+					continue
+				}
+				remaining -= j.Slots
+			}
 			credit += j.Recipe.Price
 			j.Depart = t
 			j.Arrival = t + 10

@@ -53,6 +53,14 @@ func (w *World) forecasts(t int, quoted bool) []int {
 				sim.OffShift = sim.Time%86400 >= 28800
 				sim.pallets()
 				if sim.Mode == "Workshop" {
+					for i := range sim.People {
+						p := &sim.People[i]
+						if sim.OffShift || sim.onBreak(i) {
+							p.Fatigue = max(0, p.Fatigue-10)
+						} else {
+							p.Fatigue = min(18000, p.Fatigue+1)
+						}
+					}
 					sim.staffWorkshop(false)
 					sim.positionTechnician()
 				}
@@ -83,8 +91,10 @@ func (w *World) process(t int) {
 		w.cover()
 	}
 	if w.Portfolio != nil {
-		power, waste := w.Site.Supply[0]-w.serviceLoad(), w.Site.Supply[3]
+		power, waste := w.Site.Supply[0], w.Site.Supply[3]
+		var flow serviceFlow
 		if w.Mode == "Workshop" {
+			flow = w.beginServices()
 			w.repairTools()
 		}
 		for i := range m.Jobs {
@@ -105,8 +115,12 @@ func (w *World) process(t int) {
 					op.Hold = "Utility hold"
 				}
 				if w.Mode == "Workshop" {
-					if hold := w.workshopHold(tool); hold != "" {
-						op.Hold = hold
+					op.Hold = w.workshopHold(tool)
+					if op.Hold == "" {
+						op.Hold = flow.supply(w.Site, tool)
+						if op.Hold != "" {
+							w.Site.ServiceWait++
+						}
 					}
 					if w.wearTool(tool, op.Hold == "") {
 						op.Hold = "Repair"
@@ -119,6 +133,9 @@ func (w *World) process(t int) {
 				} else {
 					if op.SetupLeft > 0 {
 						op.SetupLeft--
+					}
+					if w.Mode == "Workshop" && op.End == t && op.Operator > 0 && op.Rework == 0 {
+						w.inspectWork(op)
 					}
 					power -= 30
 					waste -= drain
@@ -141,6 +158,10 @@ func (w *World) process(t int) {
 		}
 	}
 	m.complete(t)
+	if w.Mode == "Workshop" {
+		w.syncOutputs()
+		w.carryingCost(t)
+	}
 	w.release(t)
 	for i := range m.Jobs {
 		j := &m.Jobs[i]

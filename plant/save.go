@@ -17,15 +17,18 @@ import (
 )
 
 type Person struct {
-	Trade                 string `json:",omitempty"`
-	Walking               bool   `json:",omitempty"`
-	WalkTo                Point  `json:",omitzero"`
-	Fatigue, NextWalk     int
-	Wages                 int64
-	ID                    int
-	Name, Role, Duty      string
-	X, Z, Changes, Worked int
-	History               uint64 `json:",string"`
+	SecondTrade, Learning    string `json:",omitempty"`
+	Study, StudyAt, MentorID int    `json:",omitempty"`
+	Teaching                 bool   `json:",omitempty"`
+	Trade                    string `json:",omitempty"`
+	Walking                  bool   `json:",omitempty"`
+	WalkTo                   Point  `json:",omitzero"`
+	Fatigue, NextWalk        int
+	Wages                    int64
+	ID                       int
+	Name, Role, Duty         string
+	X, Z, Changes, Worked    int
+	History                  uint64 `json:",string"`
 }
 type World struct {
 	WorkshopSpeed                              int `json:",omitempty"`
@@ -381,6 +384,7 @@ func (s *Session) load(id string, recoverOlder bool) (View, error) {
 		}
 		if w.Mode == "Workshop" {
 			w.qualifyIncumbents()
+			w.syncOutputs()
 		}
 		s.view = View{World: w}
 		if w.Mode == "Workshop" && !recoverOlder {
