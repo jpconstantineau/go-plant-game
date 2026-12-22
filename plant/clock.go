@@ -318,34 +318,14 @@ func (w *World) step() {
 		}
 	}
 	w.Time++
-	// A break cannot finish a partly loaded cart or an installation.
-	if w.Mode == "Workshop" && (w.OffShift || w.onBreak(6)) {
-		if w.Site.Finish >= w.Time {
-			w.Site.Finish++
-		}
-		if w.Site.NextWork >= w.Time {
-			w.Site.NextWork++
-		}
-		if v := &w.Site.Transfer; v.Lot != 0 && v.Due >= w.Time {
-			v.Due++
-		}
-		for i := range w.Site.Fleet {
-			v := &w.Site.Fleet[i]
-			if v.Lot != 0 && v.Due >= w.Time {
-				v.Due++
-			}
-		}
-		for i := range w.People {
-			p := &w.People[i]
-			if p.Walking && p.NextWalk >= w.Time {
-				p.NextWalk++
-			}
-		}
-	}
+	w.pauseTransit()
 	for i := range w.People {
 		p := &w.People[i]
 		if p.Duty != "Off shift" && p.Duty != "Break" {
 			p.Worked++
+			if p.Finishing {
+				p.Overtime++
+			}
 			p.Fatigue = min(18000, p.Fatigue+1)
 		} else {
 			p.Fatigue = max(0, p.Fatigue-10)
@@ -401,7 +381,9 @@ func (w *World) schedule() {
 			phase = (t + i*37) % 120
 		}
 		duty := "Inspect bay"
-		if w.OffShift {
+		if p.Finishing {
+			duty = "Overtime · finish cycle"
+		} else if w.OffShift {
 			duty = "Off shift"
 		} else if w.onBreak(i) {
 			duty = "Break"

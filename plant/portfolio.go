@@ -193,6 +193,9 @@ func (w *World) runPortfolio() {
 			s.Bay++
 		}
 	}
+	if w.Mode == "Workshop" {
+		s.Bay = w.receivingOccupancy(t)
+	}
 	for i, n := range s.Usage {
 		s.Consumed[i] += n * 59
 	}
@@ -217,7 +220,7 @@ func (w *World) orders(t int) {
 		}
 		product := offer.product
 		r := product.Recipe
-		m.Orders = append(m.Orders, Contract{Buyer: offer.Buyer, AcceptedAt: t, Customer: r.Name, Qty: offer.Qty, Due: t + 180, Requested: t + 180, Quoted: -1, Current: -1})
+		m.Orders = append(m.Orders, Contract{AlternativeFor: offer.AlternativeFor, Buyer: offer.Buyer, AcceptedAt: t, Customer: r.Name, Qty: offer.Qty, Due: t + 180, Requested: t + 180, Quoted: -1, Current: -1})
 		for _, i := range offer.stock {
 			m.Jobs[i].Order = len(m.Orders)
 			m.Jobs[i].Slots = product.Slots
@@ -433,6 +436,13 @@ func (w *World) retire(t int) {
 // Vehicles advance along the same aisle graph as the dedicated pump line.
 func (w *World) pallets() {
 	s := w.Site
+	if w.Mode == "Workshop" && w.Time%60 == 0 && w.Market.NextReceiving <= w.Time/60 {
+		w.Market.NextReceiving = w.Time/60 + 1
+		if len(w.People) > 8 && !w.onBreak(8) && !w.OffShift {
+			w.People[8].Duty = "Receiving"
+		}
+		w.receiving(w.Time / 60)
+	}
 	m := w.Market
 	if len(w.People) < 9 || w.OffShift || w.onBreak(6) {
 		return
@@ -498,6 +508,9 @@ func (w *World) orderMaterials(j *Job, product Product, t int) {
 			continue
 		}
 		lot.Place = "Inbound"
+		if w.Mode == "Workshop" {
+			lot.Place = "Supplier"
+		}
 		lot.Arrive = eta
 		if strings.HasSuffix(lot.Item, " Driver") {
 			lot.Arrive += w.Portfolio.Driver

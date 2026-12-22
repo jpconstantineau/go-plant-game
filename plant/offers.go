@@ -4,6 +4,7 @@ import "slices"
 
 // Offer is a read-only projection. The sales desk recalculates it when booking.
 type Offer struct {
+	AlternativeFor    string `json:",omitempty"`
 	Code, Name, Buyer string
 	Earned, Qty       int
 	Prepay            int64
@@ -52,9 +53,10 @@ func (w *World) outlook(t int) []Offer {
 	cash := max(int64(0), w.Cash-w.Site.Reserved)
 	var offers []Offer
 	catalog := w.salesCatalog()
+	var alternatives map[string]string
 	trust := w.buyerTrust(t)
 	if w.Mode == "Workshop" {
-		catalog = w.customerInquiries(catalog, t)
+		catalog, alternatives = w.customerInquiries(catalog, t, trust)
 	}
 	for _, product := range catalog {
 		r := product.Recipe
@@ -74,7 +76,7 @@ func (w *World) outlook(t int) []Offer {
 		if w.Mode == "Workshop" {
 			buyer = buyers[r.Family]
 		}
-		offers = append(offers, Offer{Buyer: buyer, Code: r.Code, Name: r.Name, Earned: earned, Qty: len(held) + buy, Prepay: cost, product: product, stock: held})
+		offers = append(offers, Offer{AlternativeFor: alternatives[r.Code], Buyer: buyer, Code: r.Code, Name: r.Name, Earned: earned, Qty: len(held) + buy, Prepay: cost, product: product, stock: held})
 	}
 	return offers
 }

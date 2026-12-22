@@ -17,6 +17,9 @@ import (
 )
 
 type Person struct {
+	Finishing                bool   `json:",omitempty"`
+	Overtime                 int    `json:",omitempty"`
+	TrafficWait              int    `json:",omitempty"`
 	SecondTrade, Learning    string `json:",omitempty"`
 	Study, StudyAt, MentorID int    `json:",omitempty"`
 	Teaching                 bool   `json:",omitempty"`
@@ -384,6 +387,11 @@ func (s *Session) load(id string, recoverOlder bool) (View, error) {
 		}
 		if w.Mode == "Workshop" {
 			w.qualifyIncumbents()
+			if f := w.Site.Fleet; len(f) == 2 && f[0].At == f[1].At && f[0].Lane == f[1].Lane {
+				f[1].Lane = 1 - f[0].Lane
+				f[0].Yielded = false
+				f[1].Yielded = false
+			}
 			w.syncOutputs()
 		}
 		s.view = View{World: w}

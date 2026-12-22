@@ -50,19 +50,22 @@ func (w *World) forecasts(t int, quoted bool) []int {
 		if sim.Portfolio != nil {
 			for sim.Time < minute*60 {
 				sim.Time++
+				sim.pauseTransit()
 				sim.OffShift = sim.Time%86400 >= 28800
-				sim.pallets()
 				if sim.Mode == "Workshop" {
 					for i := range sim.People {
 						p := &sim.People[i]
-						if sim.OffShift || sim.onBreak(i) {
+						if sim.OffShift && !p.Finishing || sim.onBreak(i) {
 							p.Fatigue = max(0, p.Fatigue-10)
 						} else {
 							p.Fatigue = min(18000, p.Fatigue+1)
 						}
 					}
 					sim.staffWorkshop(false)
+					sim.pallets()
 					sim.positionTechnician()
+				} else {
+					sim.pallets()
 				}
 			}
 		}
@@ -94,6 +97,9 @@ func (w *World) process(t int) {
 		power, waste := w.Site.Supply[0], w.Site.Supply[3]
 		var flow serviceFlow
 		if w.Mode == "Workshop" {
+			if t%1440 == 480 {
+				w.finishShift(t)
+			}
 			flow = w.beginServices()
 			w.repairTools()
 		}
@@ -156,6 +162,9 @@ func (w *World) process(t int) {
 				}
 			}
 		}
+	}
+	if w.Mode == "Workshop" && w.OffShift {
+		w.releaseOvertime(t)
 	}
 	m.complete(t)
 	if w.Mode == "Workshop" {

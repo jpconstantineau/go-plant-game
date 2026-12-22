@@ -243,3 +243,16 @@ Tested Windows package hashes (SHA-256)
 
 - Executable `D92E18D112AFB5EE9130C18745EBD271F8A311C521CA73A8A4B24954634310B9`
 - ZIP `189DCBCAB629826486BA6FDCACCEE21853E0FFE19C0CF90EA1B71D79D45D038D`
+
+## Freight and traffic
+
+- After [#94](https://github.com/jpconstantineau/go-plant-game/issues/94) and [#95](https://github.com/jpconstantineau/go-plant-game/issues/95), replayed a save with a kit on a supplier truck and another during a forklift lane change. Fixed an early unload caused by processing one minute twice during paused advances. The receiving apron stays occupied until actual pickup. The Windows run paused at unloading, showed both grinders active, checked the supplier trip history in Production and reopened a draining unit. See the [receiving door](evidence/truck-at-gate.png).
+- The [coverage check](docs/workshop-coverage.md) exercised every recipe in separate workshop layouts and accounted for 22 station types and 20 operator qualifications. A hiring label mismatch had advertised a saw post for the technician. The opening roster now agrees with hiring notices. The staffed calibration test checked premium pay and clock-out for both people. The late-order test preserved all four heavy units and checked a subsequent buyer choice at the next morning review.
+- Eleven isolated plants yielded 5,291 samples. With a rack but no bay, adding a second grinder increased bookings from 10 to 14 while receipts fell from 10 to 9. Waiting for inbound trucks rose from 24 to 100 cumulative minutes. These measured layouts supersede the timings in the previous entry. Edge checked 21 loops, 21 routes, 41 measures and 32 illustrative crew configurations. All 12 Mermaid diagrams rendered.
+- Go vet, the uncached Go suite and automated Windows playthrough passed, including the 20 managed products and mix, 15 challenge/strategy combinations, commercial and line trials, 500-worker save comparison, graphics fallback and isolated installation, replacement and removal. The ordinary challenge strategies intentionally include unsuccessful outcomes. WebView2 logged a missing optional custom.js during startup. The graphics failure test deliberately disables WebGL.
+- At 1080p on an RTX 5060 Ti 16 GB, Shell measured 59.7 fps and Works measured 59.9 fps with 500 people. Neither reported overdue events. The ordinary 60 fps target, qualification on an 8 GB card and independent first-time player observation remain open.
+
+Tested Windows package hashes (SHA-256)
+
+- Executable `806E701AA9EFAA6E198DFF6635AB2FCCDBB7A7B7BB570B048AD85FCFC831A344`
+- ZIP `0659E2F81662D5911AD2879EEE61687591A5938E9116355D9F33A8BE14277196`

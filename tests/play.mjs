@@ -146,7 +146,8 @@ try {
       assert.equal(await p.isVisible(sel), false, sel);
     await p.waitForFunction(
       () =>
-        document.querySelector("#shopOrders").innerText.includes("Seal kit"),
+        document.querySelector("#shopOrders").innerText.includes("Seal kit") &&
+        document.querySelector("#shopCause").innerText.includes("Unloading"),
       null,
       { timeout: 12000 },
     );
@@ -154,6 +155,7 @@ try {
     await p.waitForFunction(() =>
       document.querySelector("#clock").innerText.includes("Paused"),
     );
+    await shot("receiving-door");
     for (const tool of [
       "Saw",
       "Saw",
@@ -208,6 +210,10 @@ try {
     assert.match(await p.innerText("#line"), /Saw(?: #2)? → Grinder/i);
     assert.match(await p.innerText("#line"), /Raw → Saw/i);
     assert.match(await p.innerText("#line"), /Transfer belt · Powered/i);
+    assert.match(
+      await p.innerText("#line"),
+      /Atlas Components [12].*gate.*received.*return/i,
+    );
     await shot("physical-moves");
     await click("#switch");
     await p.locator('#shopAssets button[aria-label="Remove Grinder"]').click();

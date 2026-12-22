@@ -236,7 +236,7 @@ func (w *World) removeIdleTools() {
 // Rotate inquiries as the shop develops. An existing customer waits for
 // their previous delivery. The shipping crew takes at most two new accounts
 // per review, and gives different accounts the first chance next time.
-func (w *World) customerInquiries(all []Product, t int) []Product {
+func (w *World) customerInquiries(all []Product, t int, trust map[string]int) ([]Product, map[string]string) {
 	p := w.Portfolio
 	var matching, offers []Product
 	pending := w.openAccounts(t)
@@ -245,8 +245,46 @@ func (w *World) customerInquiries(all []Product, t int) []Product {
 			matching = append(matching, product)
 		}
 	}
+	alternatives := map[string]string{}
+	deferred := map[string]bool{}
+	for _, r := range matching {
+		if pending[r.Recipe.Code] != 0 || trust[buyers[r.Recipe.Family]] >= 85 {
+			continue
+		}
+		// Buyers have explicitly authorized a simpler future requirement
+		// for these two pairs. Never replace a part on a booked contract.
+		basic := ""
+		switch r.Recipe.Code {
+		case "heavy-pump":
+			basic = "pump"
+		case "heavy-drive":
+			basic = "drive"
+		default:
+			continue
+		}
+		if pending[basic] != 0 || !slices.Contains(p.Selected, basic) {
+			continue
+		}
+		for k := len(w.Market.Orders) - 1; k >= 0; k-- {
+			o := w.Market.Orders[k]
+			if o.AlternativeFor == r.Recipe.Name {
+				break
+			}
+			if o.Customer != r.Recipe.Name {
+				continue
+			}
+			if o.Missed && o.Received == o.Qty {
+				alternatives[basic] = r.Recipe.Name
+				deferred[r.Recipe.Code] = true
+			}
+			break
+		}
+	}
 	for i := range matching {
 		product := matching[(2*p.Round+i)%len(matching)]
+		if deferred[product.Recipe.Code] {
+			continue
+		}
 		if pending[product.Recipe.Code] == 0 {
 			offers = append(offers, product)
 		}
@@ -254,5 +292,5 @@ func (w *World) customerInquiries(all []Product, t int) []Product {
 			break
 		}
 	}
-	return offers
+	return offers, alternatives
 }

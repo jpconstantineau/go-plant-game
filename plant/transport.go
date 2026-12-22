@@ -1,8 +1,9 @@
 package plant
 
 type Crossing struct {
-	Lanes int
-	Free  [2]int
+	WalkUntil int `json:",omitempty"`
+	Lanes     int
+	Free      [2]int
 }
 
 func (c *Crossing) Reserve(now, duration int) int {
@@ -15,6 +16,8 @@ func (c *Crossing) Reserve(now, duration int) int {
 }
 
 type Vehicle struct {
+	SlowPass                         bool     `json:",omitempty"`
+	Lane                             int      `json:",omitempty"`
 	Yielded                          bool     `json:",omitempty"`
 	PassingSeconds                   int      `json:",omitempty"`
 	Feed                             FeedMove `json:",omitzero"`
@@ -89,20 +92,8 @@ func (w *World) drive(v *Vehicle) {
 			v.Wait++
 			return
 		}
-		// A loaded vehicle or a loading crew occupies part of the aisle.
-		// Pass at reduced speed on the second lane, once per encounter.
-		if w.Mode == "Workshop" && v.Kind != "Transfer belt" && !v.Yielded {
-			for i := range w.Site.Fleet {
-				other := &w.Site.Fleet[i]
-				if other != v && other.At == next && other.Lot != 0 {
-					v.Yielded = true
-					v.Reason = "Passing " + other.Kind
-					v.PassingSeconds += 6
-					v.Wait += 6
-					v.Due = w.Time + 6
-					return
-				}
-			}
+		if w.Mode == "Workshop" && v.Kind != "Transfer belt" && !w.clearLane(v, next) {
+			return
 		}
 		if v.Kind != "Transfer belt" && next == (Point{7, 4}) && !v.Entering {
 			if len(v.Path) > 1 && w.Site.Crossing.Lanes == 1 {
@@ -122,7 +113,14 @@ func (w *World) drive(v *Vehicle) {
 				w.Site.Jam = "Circular wait · no exit"
 				return
 			}
-			end := w.Site.Crossing.Reserve(w.Time, 20)
+			c := &w.Site.Crossing
+			var end int
+			if w.Mode == "Workshop" {
+				end = max(w.Time, c.Free[v.Lane], c.WalkUntil) + 20
+				c.Free[v.Lane] = end
+			} else {
+				end = c.Reserve(w.Time, 20)
+			}
 			v.Wait += end - w.Time - 20
 			v.Due = end
 			v.Entering = true
@@ -135,6 +133,7 @@ func (w *World) drive(v *Vehicle) {
 			return
 		}
 		v.Yielded = false
+		v.SlowPass = false
 		v.Entering = false
 		v.At = v.Path[0]
 		v.Path = v.Path[1:]
@@ -168,6 +167,9 @@ func (w *World) drive(v *Vehicle) {
 		}
 		v.Stage = "Travel"
 		lot.Place = v.Kind
+		if w.Mode == "Workshop" && v.Destination == "Store" {
+			w.Site.Bay = w.receivingOccupancy(w.Time / 60)
+		}
 		if v.Feed.To != "" {
 			v.Feed.Loaded = w.Time
 			for _, id := range v.Feed.Lots {

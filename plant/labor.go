@@ -16,7 +16,7 @@ func (w *World) payroll() {
 		if i == 0 {
 			rate = 2400
 		}
-		p.Wages = int64(p.Worked) * rate / 3600
+		p.Wages = (int64(p.Worked)*rate + int64(p.Overtime)*rate/2) / 3600
 		total += p.Wages
 	}
 	if total > w.Site.Payroll {
@@ -82,4 +82,43 @@ func (w *World) operator(i int) int {
 		}
 	}
 	return -1
+}
+
+// A qualified operator already at the fixture can finish that cycle.
+// Nobody comes back after clocking out. No new material is dispatched.
+func (w *World) finishShift(t int) {
+	for _, j := range w.Market.Jobs {
+		for k, op := range j.Operations {
+			if op.Operator == 0 || op.End < t || op.Output != 0 || op.Suspended || op.SetupLeft != 0 || op.End > t+30 {
+				continue
+			}
+			a := w.Site.asset(j.station(k))
+			if a == nil || a.RepairLeft > 0 {
+				continue
+			}
+			p := &w.People[op.Operator-1]
+			p.Finishing = true
+			if needsTech(a.Kind) {
+				w.People[2].Finishing = true
+			}
+		}
+	}
+}
+func (w *World) releaseOvertime(t int) {
+	for i := range w.People {
+		w.People[i].Finishing = false
+	}
+	if t%1440 >= 510 {
+		return
+	}
+	for _, j := range w.Market.Jobs {
+		for k, op := range j.Operations {
+			if op.Operator != 0 && op.End > t && !op.Suspended && op.Output == 0 {
+				w.People[op.Operator-1].Finishing = true
+				if needsTech(j.Recipe.Steps[k].Tool) {
+					w.People[2].Finishing = true
+				}
+			}
+		}
+	}
 }

@@ -160,6 +160,7 @@ func (w *World) plan(a Action) error {
 }
 
 var roles = []string{"Installer", "Saw operator", "Grinder operator", "Assembler", "Inspector", "Cart driver", "Forklift driver", "Receiver", "Relief operator"}
+var workshopRoles = []string{"Installer", "Technician", "Buyer", "Sales", "Planner", "Cart driver", "Forklift driver", "Receiver", "Relief operator"}
 var names = []string{"June Park", "Lee Chen", "Joe Singh", "Liv Moore", "Ana Torres", "Tim Vega", "Ben Ellis", "Ian Brooks", "Polly Liu"}
 
 func (w *World) manage() {
@@ -208,23 +209,22 @@ func (w *World) manage() {
 		site.Staffing = "Manager off duty"
 		return
 	}
+	posts := roles
+	if w.Mode == "Workshop" {
+		posts = workshopRoles
+	}
 	for len(site.Hires) > 0 && site.Hires[0].Due <= w.Time {
 		h := site.Hires[0]
 		site.Hires = site.Hires[1:]
-		role := h.Role
-		if w.Mode == "Workshop" {
-			switch role {
-			case "Saw operator":
-				role = "Technician"
-			case "Grinder operator":
-				role = "Buyer"
-			case "Assembler":
-				role = "Sales"
-			case "Inspector":
-				role = "Planner"
-			}
+		idx := slices.Index(posts, h.Role)
+		if idx < 0 {
+			idx = slices.Index(roles, h.Role) // hiring already in progress on older saves
 		}
-		w.People = append(w.People, Person{ID: len(w.People) + 1, Name: names[slices.Index(roles, h.Role)], Role: role, X: 1, Z: 9, Duty: "Available"})
+		if idx < 0 {
+			site.Warning = "Unknown staff role"
+			continue
+		}
+		w.People = append(w.People, Person{ID: len(w.People) + 1, Name: names[idx], Role: posts[idx], X: 1, Z: 9, Duty: "Available"})
 	}
 	site.Staffing = "Staff target met"
 	if site.Target == 0 {
@@ -235,11 +235,11 @@ func (w *World) manage() {
 	}
 	for i := len(w.People) - 1 + len(site.Hires); i < site.Target; i++ {
 		if w.Cash-site.Reserved < 2500 {
-			site.Staffing = "Insufficient funds for " + roles[i]
+			site.Staffing = "Insufficient funds for " + posts[i]
 			break
 		}
-		site.Hires = append(site.Hires, Hire{roles[i], w.Time + 120 + i*10})
-		w.pay("Recruit "+roles[i], -2500)
+		site.Hires = append(site.Hires, Hire{posts[i], w.Time + 120 + i*10})
+		w.pay("Recruit "+posts[i], -2500)
 		site.Staffing = "Recruiting " + site.Hires[0].Role
 	}
 	if site.Reserved > 0 && len(w.People) > 1 {
@@ -283,14 +283,28 @@ func (w *World) install() {
 					duration = 25
 				}
 				s.Finish = w.Time + len(s.Walk)*2 + duration
-				if w.Mode == "Workshop" && len(s.Walk) > 0 {
-					s.NextWork = w.Time + 2
-					return
-				}
 			}
 			s.Progress = a.key() + " · " + a.State
 			worker.Duty = s.Progress
 			s.NextWork = w.Time + 1
+			if w.Mode == "Workshop" && len(s.Walk) > 0 {
+				if worker.Walking {
+					worker.X = 2*worker.WalkTo.X + 1
+					worker.Z = 2*worker.WalkTo.Z + 1
+					worker.Walking = false
+					s.Walk = s.Walk[1:]
+				}
+				if len(s.Walk) > 0 {
+					duration := 2 + worker.Fatigue/10000
+					if w.startWalk(worker, s.Walk[0], duration) {
+						s.Finish += duration - 2
+					} else {
+						s.Finish++
+					}
+					s.NextWork = worker.NextWalk
+					return
+				}
+			}
 			if len(s.Walk) > 0 {
 				worker.X = 2*s.Walk[0].X + 1
 				worker.Z = 2*s.Walk[0].Z + 1

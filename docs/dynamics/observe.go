@@ -30,6 +30,44 @@ func sample(v plant.View) []int {
 	w := v.World
 	m := w.Market
 	var ports, blocked, queued, training, passing, pm int
+	var road, loadingWait, unloaded, dockWait, footWait, extra int
+	trucks := map[string]bool{}
+	track := func(q plant.KitOrder) {
+		now := w.Time / 60
+		if q.Road == 0 {
+			return
+		}
+		if q.Truck != "" && q.Stage != "Returned" {
+			if trucks[q.Truck] {
+				panic("double-booked supplier vehicle")
+			}
+			trucks[q.Truck] = true
+			road++
+		}
+		if now >= q.Finish {
+			end := q.Loading
+			if end == 0 {
+				end = now
+			}
+			loadingWait += end - q.Finish
+		}
+		if q.Gate > 0 && now >= q.Gate {
+			end := q.Unload
+			if end == 0 {
+				end = now
+			}
+			dockWait += end - q.Gate
+		}
+		if q.Received > 0 {
+			unloaded++
+		}
+	}
+	for _, q := range m.SpareRuns {
+		track(q)
+	}
+	if f := w.Site.Fleet; len(f) > 1 && f[0].At == f[1].At && (f[0].Lane == f[1].Lane || f[0].Yielded || f[1].Yielded) {
+		panic("overlapping aisle claims")
+	}
 	trust := 100
 	for _, q := range v.Inquiries {
 		trust = min(trust, q.Trust)
@@ -37,6 +75,10 @@ func sample(v plant.View) []int {
 	var walking, feeding, setup, moves, staged int
 	for _, p := range w.People {
 		training += p.Study
+		footWait += p.TrafficWait
+		if p.Finishing {
+			extra++
+		}
 		if p.Walking {
 			walking++
 		}
@@ -64,6 +106,9 @@ func sample(v plant.View) []int {
 		}
 	}
 	for _, j := range m.Jobs {
+		if j.Purchase != nil {
+			track(*j.Purchase)
+		}
 		if j.Purchase != nil && j.Purchase.Finish*60 > w.Time {
 			queued++
 		}
@@ -105,7 +150,7 @@ func sample(v plant.View) []int {
 		}
 		if len(l.Sources) == 0 && !onFeed[l.ID] {
 			switch l.Place {
-			case "Inbound", "Reserved", "Pallet", "Forklift":
+			case "Supplier", "Supplier truck", "Inbound", "Reserved", "Pallet", "Forklift":
 				inputs += l.Qty
 			case "Store":
 				raw += l.Qty
@@ -138,7 +183,7 @@ func sample(v plant.View) []int {
 	if orders != pending+m.WIP()+finished+travel+received || received+travel != shipped || dock > w.Portfolio.Staging || m.WIP() > m.Limit || ledger != w.Cash || w.Site.Usage[0] > w.Site.Supply[0] {
 		panic(fmt.Sprintf("unbalanced snapshot at %d s: orders %d, cash %d ledger %d", w.Time, orders, w.Cash, ledger))
 	}
-	return []int{orders, pending, m.WIP(), finished, dock, travel, received, late, running, waiting, down, faults, inputs, raw, semi, active, w.Site.Usage[0], len(w.People), int(w.Cash), shipped, walking, feeding, setup, moves, staged, ports, blocked, queued, trust, training, w.Portfolio.ReworkMinutes, passing, w.Site.ServiceWait, pm, w.Site.Transfer.Trips}
+	return []int{orders, pending, m.WIP(), finished, dock, travel, received, late, running, waiting, down, faults, inputs, raw, semi, active, w.Site.Usage[0], len(w.People), int(w.Cash), shipped, walking, feeding, setup, moves, staged, ports, blocked, queued, trust, training, w.Portfolio.ReworkMinutes, passing, w.Site.ServiceWait, pm, w.Site.Transfer.Trips, road, loadingWait, unloaded, dockWait, footWait, extra}
 }
 
 func measure(name string, buys ...string) run {
@@ -184,6 +229,7 @@ func main() {
 		measure("Two grinders + bay", "Saw", "Saw", "Grinder", "Grinder", "Maintenance bay"),
 		measure("One grinder + rack + bay", "Saw", "Saw", "Grinder", "Dispatch rack", "Maintenance bay"),
 		measure("Two + rack + bay + belt", "Saw", "Saw", "Grinder", "Grinder", "Dispatch rack", "Maintenance bay", "Transfer belt"),
+		measure("Packing line · supervised", "Mill", "Wiring", "Calibration"),
 	}
 	check(json.NewEncoder(os.Stdout).Encode(map[string]any{"catalog": catalog, "runs": runs}))
 }

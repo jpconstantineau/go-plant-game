@@ -12,7 +12,7 @@ func trade(kind string) string {
 	return kind
 }
 func (w *World) atPost(i int, port Point) bool {
-	if i >= len(w.People) || w.OffShift || w.onBreak(i) {
+	if i >= len(w.People) || w.OffShift && !w.People[i].Finishing || w.onBreak(i) {
 		return false
 	}
 	p := w.People[i]
@@ -53,10 +53,7 @@ func (w *World) workshopWalk(p *Person, dest Point) bool {
 		p.NextWalk = w.Time + 10
 		return false
 	}
-	p.Walking = true
-	p.WalkTo = path[1]
-	p.Duty = "Walk to station"
-	p.NextWalk = w.Time + 2 + p.Fatigue/10000
+	w.startWalk(p, path[1], 2+p.Fatigue/10000)
 	return false
 }
 

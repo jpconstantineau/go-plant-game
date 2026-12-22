@@ -54,6 +54,7 @@ type Job struct {
 	Operations                                  []Operation
 }
 type Contract struct {
+	AlternativeFor             string `json:",omitempty"`
 	Buyer                      string `json:",omitempty"`
 	SetupPaid                  bool
 	AcceptedAt                 int
@@ -66,24 +67,26 @@ type Contract struct {
 	Due, Qty, Received         int
 }
 type Market struct {
-	Trial        DispatchTrial
-	Buyer        Buyer
-	Finance      Credit
-	Project      Project
-	Missing      bool
-	Repeat       int
-	Limit, Stock int
-	Kit          bool
-	Backlog      string
-	CartFree     int
-	Claims       []Need
-	Jobs         []Job
-	Orders       []Contract
-	Lots         []Lot
-	Ledger       []EntryCash
-	Next, Setups int
-	Last         map[string]string
-	Pickups      []int
+	NextReceiving int        `json:",omitempty"`
+	SpareRuns     []KitOrder `json:",omitempty"`
+	Trial         DispatchTrial
+	Buyer         Buyer
+	Finance       Credit
+	Project       Project
+	Missing       bool
+	Repeat        int
+	Limit, Stock  int
+	Kit           bool
+	Backlog       string
+	CartFree      int
+	Claims        []Need
+	Jobs          []Job
+	Orders        []Contract
+	Lots          []Lot
+	Ledger        []EntryCash
+	Next, Setups  int
+	Last          map[string]string
+	Pickups       []int
 }
 
 func marketMode(mode string) bool {

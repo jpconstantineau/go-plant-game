@@ -242,11 +242,19 @@ export function marketReport(panel, w) {
   );
   for (const j of m.Jobs) {
     add("strong", j.Recipe.Name + " · r" + j.Recipe.Revision);
+    const alt = m.Orders[j.Order - 1]?.AlternativeFor;
+    if (alt)
+      add("div", "Buyer chose this for the next order after a late " + alt);
     if (j.Purchase) {
       const q = j.Purchase;
       add(
         "div",
-        q.Supplier +
+        (q.Truck || q.Supplier) +
+          (q.Stage ? " · " + q.Stage : "") +
+          (q.Depart ? " · dep " + q.Depart + " · gate " + q.Gate : "") +
+          (q.Received
+            ? " · received " + q.Received + " · return " + q.Return
+            : "") +
           " · " +
           (q.Start - q.Placed) +
           " min queued · promised " +

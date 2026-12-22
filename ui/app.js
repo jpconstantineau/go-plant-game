@@ -149,6 +149,8 @@ function paint(v) {
     p.Duty +
     (p.Trade ? " · Qualified for " + p.Trade : "") +
     " · 08–16 h" +
+    (p.Overtime ? " · " + Math.floor(p.Overtime / 60) + " min overtime" : "") +
+    (p.TrafficWait ? " · " + p.TrafficWait + " s waiting to walk" : "") +
     (w.PendingBreak ? " · Planned break " + w.PendingBreak + " min" : "");
   $("#breaks").value = String(w.PendingBreak || w.BreakMinutes);
   $("#clock").textContent =
@@ -254,7 +256,7 @@ function paint(v) {
       " paid · " +
       Math.round(p.Fatigue / 180) +
       "% fatigue";
-    scene?.traffic(s.Fleet || []);
+    scene?.traffic(s.Fleet || [], w.Mode === "Workshop" ? w.Market : null);
     s.Supply.forEach((v, i) => ($("#supply" + i).value = v));
     $("#stores").textContent = [
       s.Status,
@@ -338,7 +340,7 @@ function paint(v) {
       Number(b.textContent) * 60 > w.Time + 7200;
   }
   workshop.paint(v, showLine);
-  scene?.update(w.People, selected);
+  scene?.update(w.People, selected, w.Mode === "Workshop" ? w.Site : null);
 }
 async function act(Kind, Value, fields = {}) {
   const { ID, Revision } = view.World,

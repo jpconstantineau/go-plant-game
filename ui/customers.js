@@ -32,6 +32,16 @@ export function stage(w, job) {
       "Awaiting transfer",
       job.Operations.at(-1).Station || job.Recipe.Steps.at(-1).Tool,
     );
+  const run = job.Purchase;
+  if (run?.Road && !run.Received)
+    return port(
+      (run.Truck || run.Supplier) +
+        " · " +
+        (w.Time < run.Start * 60 ? "Production queue" : run.Stage) +
+        " · ETA " +
+        run.ETA,
+      "Receiving",
+    );
   if (m.Lots.some((l) => l.Claim === job.ID && l.Place === "Inbound"))
     return port(
       job.Purchase

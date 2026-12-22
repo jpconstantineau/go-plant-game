@@ -2,7 +2,7 @@
 
 [Current workshop](README.md) · [Interactive diagrams and shift data](index.html)
 
-The default workshop now enforces physical input moves, employee travel, qualifications, exclusive assignments and setup changes. The small controlled scenarios below still have different clocks and resource rules. Their results cannot be pooled with the ten workshop shifts. A trial that moves stock on a timer can test an isolated ordering rule but cannot establish physical feasibility.
+The default workshop now enforces physical input moves, employee travel, qualifications, exclusive assignments and setup changes. The small controlled scenarios below still have different clocks and resource rules. Their results cannot be pooled with the eleven workshop shifts. A trial that moves stock on a timer can test an isolated ordering rule but cannot establish physical feasibility.
 
 ## Mechanics present elsewhere in the game
 
@@ -79,6 +79,75 @@ flowchart LR
 | Maintenance holiday | Service debt, available spares, repair, verification and deferred expense determine future availability. |
 | Second line | A funded annex still needs its connection before new commitments can use it. |
 
+## Inbound freight and spare parts
+
+```mermaid
+flowchart LR
+  production[Prepaid kit or spare] -->|production finishes| dock[Vendor loading queue]
+  fleet[Two vehicles per vendor] -->|one available| load[Load for one minute]
+  dock --> load
+  load --> road[One pallet on road]
+  road --> gate[Wait outside gate]
+  crew[Receiver at berth on shift] -.-> unload[Unload for one minute]
+  gate -->|oldest arrival and room| unload
+  unload -->|empty return trip| fleet
+  unload -->|production kit| fork[Forklift to Raw]
+  unload -->|replacement part| cabinet[Spare at Receiving]
+  cabinet -->|technician walks to collect| repair[Carry part to failed machine]
+```
+
+Orders reserve production independently of transport. A truck holds one pallet of at most six parts. A spare shipment competes with kits at the same receiving door. The one-way journey takes the catalog lead less production and both handling minutes, with a one-minute minimum. A parts courier spends 16 minutes on the road each way. Outside roads use elapsed route times. The supplier employs the drivers, so they are outside the plant payroll.
+
+## Aisles and right of way
+
+```mermaid
+flowchart TD
+  move[Cart or forklift wants next cell] --> safe{Current lane clear}
+  safe -->|parked or moving obstruction| change{Other lane free here}
+  change -->|no| wait[Wait and recheck]
+  wait --> move
+  change -->|yes| both[Claim both lanes here for six seconds]
+  both --> next[Switch lane and allow two seconds for travel]
+  next --> move
+  safe -->|yes| near{Active load alongside}
+  near -->|yes| slow[Slow for six seconds once per segment]
+  near -->|no| crossing{At shared crossing}
+  slow --> crossing
+  crossing -->|yes| guard[Wait for pedestrian clearance then reserve lane for 20 seconds]
+  crossing -->|no| enter[Enter free cell]
+  guard --> recheck{Still clear}
+  recheck -->|no| wait
+  recheck -->|yes| enter
+  feet[Worker or installer] --> claim[Claim directional footpath segment]
+  claim -->|crossing free| walk[Walk two or three seconds]
+  claim -->|busy| retry[Retry next second]
+  retry --> claim
+  walk -. protects crossing .-> guard
+  guard -. blocks entry .-> claim
+```
+
+Vehicles in different lanes may pass at the same aisle coordinate. Workers use separate paths and step aside at their post. The overhead carrier bypasses ground traffic. The [traffic and replay tests](../../plant/realism_test.go) sample the first 1,630 seconds from second 170, check lane and walking segment exclusivity, then follow the order through receipt. A separate save restores the forklift partway through the pass.
+
+## Finishing a cycle and changing a future request
+
+```mermaid
+flowchart LR
+  shift[Shift ending] --> active{Running after setup and due within 30 minutes}
+  active -->|no| hold[Wait for staff next shift]
+  active -->|yes| team[Retain operator and required supervisor]
+  team --> cost[Pay time and a half]
+  team --> done{Completes before cap}
+  done -->|yes| output[Occupy output until pickup]
+  done -->|interruption or timeout| hold
+  late[Late heavy product] --> complete[Finish original delivery]
+  complete --> trust{Confidence below 85}
+  trust -->|yes and both routes free| alternate[Eligible buyer chooses simpler next variant]
+  alternate --> future[New booking with its own route and price]
+  trust -->|otherwise| ordinary[Normal sales rotation]
+```
+
+Only the high-duty pump and heavy drive have approved alternatives. The existing contract is immutable. A buyer can revert to the heavy product on a subsequent review. The [coverage table](../workshop-coverage.md) separates job assignments from qualifications.
+
 ## Finite capacity in the autonomous workshop
 
 Each serial has a single output position. Watch one piece move from completion through loading in the [shift explorer](index.html). The observed port count is instantaneous. The cumulative blocked time also captures stops shorter than one minute.
@@ -126,7 +195,7 @@ flowchart LR
     wear --> visits[Faults or preventive visits]
     visits -->|consume| parts[Spare stock]
     parts -->|limits| service[Technician work]
-    visits -->|order replacement| supply[20 minute parts delay]
+    visits -->|order replacement| supply[20 minute base plus queue]
     supply --> parts
     service -->|restores| starts
     fatigue[Fatigue] --> correction[Inspection and correction]
@@ -145,6 +214,10 @@ flowchart LR
 | [#91](https://github.com/jpconstantineau/go-plant-game/issues/91) | Late orders lower the cap across the buyer’s products. Trust recovers with time. | Miss one pump variant. Check the other variant, an unaffected account and the same account next morning. |
 | [#92](https://github.com/jpconstantineau/go-plant-game/issues/92) | The truck manifest, reserved dock space, carrying cost and handling bill are shared constraints. | Sum job slots for each departure. A wider rack provides no extra truck. |
 | [#93](https://github.com/jpconstantineau/go-plant-game/issues/93) | Every connected service segment and port must admit the load. A belt consumes 5 kW. Planned and reactive service share one technician and one replenished spare. | Compare the matched belt/no-belt pair. Check power, shuttle trips, blocked time, interrupted minutes and receipts. |
+| [#94](https://github.com/jpconstantineau/go-plant-game/issues/94) | Supplier fleets, return trips and one staffed unloading berth. | Advance twice across the same minute, save on the road and verify actual receipt times. |
+| [#95](https://github.com/jpconstantineau/go-plant-game/issues/95) | Separate lane claims, shared crossing and timed footpath reservations. | Save during a lane change next to a parked cart. Compare drivers, stock and vehicle positions after reopening. |
+| [#96](https://github.com/jpconstantineau/go-plant-game/issues/96) | [Coverage by route](../workshop-coverage.md) records 22 station types and 20 operator trades. | Exercise each product through customer receipt, including branches and supervised steps. |
+| [#97](https://github.com/jpconstantineau/go-plant-game/issues/97) | Paid overtime and limited buyer alternatives. | Verify both workers receive the premium, and a new inquiry preserves the preceding contract. |
 
 ### Reality checks for future changes
 
@@ -152,4 +225,4 @@ flowchart LR
 2. For each person, sort assignments by start time. Use half-open intervals. Require a compatible credential, no overlap and sufficient elapsed walking time between locations. Include setup, supervision, repairs, training and handoffs. Sleeping, paused or saved time cannot repair a scheduling conflict.
 3. For each machine, keep the fixture, input reservation and remaining work on that serial. A setup consumes machine time. A blocked or broken job cannot complete a second time after restore.
 4. Vary one constraint at a time, then a pair. Measure receipts, WIP age, delay causes and net cash. Record the concrete physical explanation for a surprising result. If none exists, reproduce the behavior as a bug before approving the change.
-5. Keep known approximations visible. The rate, travel and risk parameters are game assumptions. Vendor transport and direct-to-technician spare delivery use elapsed lead times. There is no supplier fleet or individual spare courier. Vehicle passing is a delay model, without detailed collision avoidance. Customers do not operate their own simulated plants. Overtime, buyer substitution and speculative ordering experiments remain outside the workshop. Legacy trials use their own rules.
+5. Keep known approximations visible. Roads use elapsed time, a finite vendor fleet and a shared receiving door. Aisles model discrete cells and directed segments. Steering geometry and crowded work pads remain simplified. Customers do not operate their own simulated plants. The workshop buys to order. Speculative replenishment belongs to separate controlled trials.

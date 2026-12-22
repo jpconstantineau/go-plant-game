@@ -387,11 +387,43 @@ export function workshopUI($, act, guard, scene) {
     $("#shopOrders").textContent +=
       (reserved ? " · " + reserved + " reserved" : "") +
       "\nHourly truck · 4 shared spaces";
-    if (s.SpareDue)
+    if (s.SpareDue) {
+      const spare = m.SpareRuns?.at(-1);
       $("#shopCause").textContent +=
-        "\nReplacement spare in " +
-        Math.ceil((s.SpareDue - w.Time) / 60) +
+        "\nReplacement spare · " +
+        (spare?.Stage || "Ordered") +
+        " · " +
+        Math.max(
+          0,
+          Math.ceil(((spare?.ETA * 60 || s.SpareDue) - w.Time) / 60),
+        ) +
         " min";
+    }
+    const receiving = m.Jobs.filter(
+      (j) => j.Purchase?.Road && !j.Purchase.Received,
+    );
+    if (receiving.length)
+      $("#shopCause").textContent +=
+        "\nInbound · " +
+        receiving.map((j) => "#" + j.ID + " " + j.Purchase.Stage).join(", ");
+    const waiting = (s.Fleet || []).filter((v) => v.Reason && v.Lot);
+    for (const vehicle of waiting)
+      $("#shopCause").textContent +=
+        "\n" +
+        vehicle.Kind +
+        " · Lane " +
+        ((vehicle.Lane || 0) + 1) +
+        " · " +
+        vehicle.Reason;
+    if (order?.AlternativeFor)
+      $("#shopOrders").textContent +=
+        "\nBuyer switched from " + order.AlternativeFor;
+    const extra = w.People.filter((p) => p.Finishing);
+    if (extra.length) {
+      $("#shopNews").textContent = "Finishing on overtime";
+      $("#shopCause").textContent =
+        extra.map((p) => p.Name).join(", ") + " · completing the last cycle";
+    }
     if (p.ReworkMinutes)
       $("#shopCause").textContent +=
         "\n" + p.ReworkMinutes + " min of extra work assigned";

@@ -3,6 +3,12 @@ package plant
 // One technician attends failures in installation order. The route and
 // working calendar are shared by the actual and forecast plants.
 func (w *World) repairTarget() *Asset {
+	// Do not redirect a technician already carrying an issued part.
+	for i := range w.Site.Layout {
+		if w.Site.Layout[i].PartIssued {
+			return &w.Site.Layout[i]
+		}
+	}
 	for i := range w.Site.Layout {
 		a := &w.Site.Layout[i]
 		if a.RepairLeft > 0 {
@@ -17,6 +23,15 @@ func (w *World) positionTechnician() {
 	}
 	person := &w.People[2]
 	if a := w.technicianPost(); a != nil {
+		if a.RepairLeft > 0 && !a.PartIssued {
+			if w.walk(person, w.Site.asset("Receiving").Port) {
+				person.Duty = "Collect spare · " + a.key()
+				if w.Site.Spares == 0 {
+					person.Duty = "Waiting for spare · " + a.key()
+				}
+			}
+			return
+		}
 		if w.walk(person, a.Port) {
 			person.Duty = "Supervise " + a.key()
 			if a.RepairLeft > 0 {
@@ -29,7 +44,7 @@ func (w *World) positionTechnician() {
 }
 func (w *World) repairTools() {
 	s := w.Site
-	if s.SpareDue != 0 && s.SpareDue <= w.Time {
+	if len(w.Market.SpareRuns) == 0 && s.SpareDue != 0 && s.SpareDue <= w.Time {
 		s.Spares++
 		s.SpareDue = 0
 	}
@@ -49,10 +64,13 @@ func (w *World) repairTools() {
 			}
 		}
 	}
-	if a == nil || !w.atPost(2, a.Port) {
+	if a == nil {
 		return
 	}
 	if !a.PartIssued {
+		if !w.atPost(2, s.asset("Receiving").Port) {
+			return
+		}
 		if s.Spares == 0 {
 			w.People[2].Duty = "Waiting for spare · " + a.key()
 			s.ServiceWait++
@@ -63,7 +81,12 @@ func (w *World) repairTools() {
 		const parts = 4200
 		s.Credit.protect(w.Cash-s.Reserved, parts, w.pay)
 		w.pay("Repair parts · "+a.key(), -parts)
-		s.SpareDue = w.Time + 20*60
+		t := w.Time / 60
+		s.SpareDue = (t + 20) * 60
+		w.Market.SpareRuns = append(w.Market.SpareRuns, KitOrder{Supplier: "Service Parts", Stage: "Production", Parts: 1, Placed: t, Start: t, Finish: t + 2, Road: 16, ETA: t + 20, Promise: t + 20})
+	}
+	if !w.atPost(2, a.Port) {
+		return
 	}
 	a.RepairLeft--
 	if a.RepairLeft == 0 {
@@ -87,7 +110,7 @@ func (w *World) wearTool(tool string, powered bool) bool {
 		a.DownMinutes++
 		return true
 	}
-	if !powered || w.OffShift || w.onBreak(2) {
+	if !powered || w.onBreak(2) {
 		return false
 	}
 	if a.ServiceAt == 0 {

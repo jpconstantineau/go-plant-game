@@ -6,11 +6,11 @@ Windows 11 manufacturing simulation in Go, Wails v3, SQLite and Three.js. Work i
 
 Found a plant and watch the first order take shape. The crew runs the factory even if you touch nothing. Spend on machines, choose a bay or let the installer find one. Inspect a worker, order or machine. Pause whenever you want to build, remove or look closer. There is no finish line.
 
-[Workshop design](docs/workshop.md) · [What we learned from SimCity](docs/research/city-builder-engagement.md) · [Building](evidence/workshop-build.png) · [First new orders](evidence/workshop-run.png)
+[Workshop design](docs/workshop.md) · [Product, machine and role coverage](docs/workshop-coverage.md) · [What we learned from SimCity](docs/research/city-builder-engagement.md) · [Building](evidence/workshop-build.png) · [First new orders](evidence/workshop-run.png)
 
 ## Study the plant
 
-Open the [interactive dynamics diagrams](docs/dynamics/index.html) in a local browser. Compare ten shifts recorded from the game, inspect a product route and follow a worker in the separate two-job demonstration. See the [stock and flow equations](docs/dynamics/README.md), [crew timeline](docs/dynamics/crew.svg) and [finite capacity and remaining approximations](docs/dynamics/experiments.md).
+Open the [interactive dynamics diagrams](docs/dynamics/index.html) in a local browser. Compare eleven shifts recorded from the game, inspect a product route and follow a worker in the separate two-job demonstration. See the [stock and flow equations](docs/dynamics/README.md), [crew timeline](docs/dynamics/crew.svg) and [finite capacity and remaining approximations](docs/dynamics/experiments.md).
 
 ## Follow the work
 

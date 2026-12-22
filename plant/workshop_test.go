@@ -230,6 +230,8 @@ func TestWorkshopMaintenance(t *testing.T) {
 	}
 }
 func TestWorkshopCatalog(t *testing.T) {
+	skills := map[string]bool{}
+	posts := map[string]bool{}
 	for _, product := range plant.Library("").Catalog() {
 		s := market(t, "Workshop")
 		command(t, s, "Speed", 0)
@@ -246,11 +248,34 @@ func TestWorkshopCatalog(t *testing.T) {
 		command(t, s, "Advance", 21600)
 		w := command(t, s, "Advance", 28800)
 		if !slices.ContainsFunc(w.Market.Jobs, func(j plant.Job) bool {
-			return j.Recipe.Code == product.Recipe.Code && j.Arrival > 0 && j.Arrival <= 480
+			if j.Recipe.Code != product.Recipe.Code || j.Arrival == 0 || j.Arrival > 480 {
+				return false
+			}
+			for i, step := range j.Recipe.Steps {
+				op := j.Operations[i]
+				if op.Output == 0 || op.Operator <= 0 || w.People[op.Operator-1].Role != op.Station {
+					t.Fatal("missing attended step", j.Recipe.Code, step.Tool, op)
+				}
+				operator := w.People[op.Operator-1]
+				if operator.Trade == "" {
+					t.Fatal("unqualified operator", operator)
+				}
+				skills[operator.Trade] = true
+				posts[step.Tool] = true
+				if !slices.ContainsFunc(w.Site.Layout, func(a plant.Asset) bool {
+					return a.Kind == step.Tool && (a.Kind == op.Station || a.Unit == op.Station) && a.State == "Live"
+				}) {
+					t.Fatal("missing station", step.Tool)
+				}
+			}
+			return true
 		}) {
 			t.Fatal(product.Recipe.Code, w.Portfolio, w.Market.Orders)
 		}
 		s.Close()
+	}
+	if len(skills) != 20 || len(posts) != 22 {
+		t.Fatal("incomplete workshop coverage", skills, posts)
 	}
 }
 func TestWorkshopRepairReplay(t *testing.T) {

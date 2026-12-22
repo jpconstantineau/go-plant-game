@@ -83,8 +83,45 @@ export function factory(host, pick) {
       box(walls, x + 1 + i, 4.3, 0.02, 0.96, 1.55, 0.1, 0x6996a4);
     box(walls, x + 3, 1, 0.03, 6, 0.12, 0.12, teal);
   }
-  for (let z = 0; z < 80; z += 8)
-    box(walls, 0, 2.5, z + 4, 0.15, 5, 7.9, light);
+  let receivingWall;
+  for (let z = 0; z < 80; z += 8) {
+    const panel = box(walls, 0, 2.5, z + 4, 0.15, 5, 7.9, light);
+    if (z === 8) receivingWall = panel;
+  }
+  const inbound = new T.Group(),
+    truck = new T.Group();
+  scene.add(inbound);
+  inbound.add(truck);
+  const officeStaff = [0, 3, 4, 5, 9];
+  for (const i of officeStaff.keys()) {
+    const x = 2 + i * 1.45;
+    box(inbound, x, 0.43, 1.7, 1.3, 0.82, 0.7, steel, "Office");
+    box(inbound, x, 0.89, 1.7, 1.4, 0.1, 0.78, light);
+    box(inbound, x, 1.21, 1.55, 0.68, 0.45, 0.08, black);
+    box(inbound, x, 1.21, 1.6, 0.61, 0.38, 0.04, teal);
+  }
+  box(inbound, -4, -0.12, 11, 8, 0.22, 4, steel, "Receiving apron");
+  for (const z of [9.55, 12.45]) {
+    box(inbound, -4, 0.015, z, 8, 0.03, 0.12, yellow);
+    box(inbound, 0, 2, z, 0.24, 4, 0.28, yellow);
+  }
+  box(inbound, 0, 4, 11, 0.3, 0.3, 3.25, steel, "Receiving");
+  box(inbound, 0, 2.5, 14.25, 0.15, 5, 3.4, light);
+  box(truck, -2.85, 1.8, 11, 5.3, 2.45, 2.32, light, "Supplier truck");
+  box(truck, -2.85, 1.4, 11, 5.32, 0.35, 2.35, teal);
+  box(truck, -6.49, 1.35, 11, 1.86, 1.86, 2.3, teal);
+  box(truck, -6.68, 1.98, 11, 1.52, 0.6, 2.36, steel);
+  box(truck, -3.8, 0.59, 11, 7.3, 0.4, 2.12, black);
+  for (const x of [-6.55, -2, -1])
+    for (const z of [9.94, 12.06]) {
+      const tire = new T.Mesh(
+        new T.CylinderGeometry(0.45, 0.45, 0.33, 16),
+        mat(black),
+      );
+      tire.rotation.x = Math.PI / 2;
+      tire.position.set(x, 0.45, z);
+      truck.add(tire);
+    }
   for (let i = 0; i < 4; i++)
     box(
       floor,
@@ -399,12 +436,24 @@ export function factory(host, pick) {
     const cargo = box(g, 0.32, 0.77, 0, 0.64, 0.5, 0.82, 0xca9464);
     return { g, cargo };
   });
-  function traffic(fleet) {
+  const laneZ = (v) => (v.Lane ? 0.49 : -0.49);
+  function traffic(fleet, workshop) {
+    inbound.visible = !!workshop;
+    receivingWall.visible = !workshop;
+    truck.visible =
+      !!workshop &&
+      (workshop.Jobs.some((j) => j.Purchase?.Stage === "Unloading") ||
+        workshop.SpareRuns?.some((q) => q.Stage === "Unloading"));
     movers.forEach(({ g, cargo }, i) => {
       const v = fleet[i];
       g.visible = !!v;
       if (v) {
-        g.position.set(v.At.X * 2 + 1, 0.08, v.At.Z * 2 + 1);
+        g.scale.z = workshop ? 0.78 : 1;
+        g.position.set(
+          v.At.X * 2 + 1,
+          0.08,
+          v.At.Z * 2 + 1 + (workshop ? laneZ(v) : 0),
+        );
         cargo.visible = v.Stage === "Travel" || v.Stage === "Unload";
       }
     });
@@ -457,7 +506,27 @@ export function factory(host, pick) {
     mode,
     following = false;
   const matrix = new T.Matrix4();
-  function update(list, idx) {
+  function update(list, idx, shop) {
+    if (shop)
+      list = list.map((p, i) => {
+        const vehicle = shop.Fleet?.[i - 6];
+        if (
+          vehicle &&
+          !p.Walking &&
+          p.X === vehicle.At.X * 2 + 1 &&
+          p.Z === vehicle.At.Z * 2 + 1
+        )
+          return { ...p, X: p.X - 0.36, Z: p.Z + laneZ(vehicle) };
+        if (p.Walking)
+          return { ...p, Z: p.Z + (p.WalkTo.X * 2 + 1 > p.X ? -0.88 : 0.88) };
+        const desk = officeStaff.indexOf(i);
+        if (desk >= 0) return { ...p, X: 2 + desk * 1.45, Z: 2.6 };
+        return {
+          ...p,
+          X: p.X + (i === 2 || p.MentorID ? 0.46 : -0.35),
+          Z: p.Z + (i === 8 ? 0.91 : -0.91),
+        };
+      });
     people = list;
     for (const { m, x, y, z, w, h, d } of parts) {
       m.count = list.length;

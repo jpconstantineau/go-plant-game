@@ -52,11 +52,11 @@
 <rect x="593" y="197" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
 </rect>
 <text x="702" y="228" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Receiving queue</text>
-<text x="702" y="250" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">due, awaiting collection</text>
+<text x="702" y="250" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">1 staffed berth · 36 parts</text>
 <rect x="878" y="197" width="218" height="70" rx="3" fill="#e3f3ed" stroke="#106e63">
 </rect>
 <text x="987" y="228" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Supply pipeline</text>
-<text x="987" y="250" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">vendor queue + transit</text>
+<text x="987" y="250" text-anchor="middle" fill="#546b71" font-size="14" font-weight="500">2 trucks per vendor</text>
 <rect x="23" y="345" width="218" height="70" rx="14" fill="#fdf0dd" stroke="#cf8c39">
 </rect>
 <text x="132" y="376" text-anchor="middle" fill="#193840" font-size="17" font-weight="650">Workstations</text>
@@ -94,7 +94,7 @@
 <path d="M987 120V196" fill="none" stroke="#345e9d" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#m345e9d)">
 </path>
 <text x="974" y="164" text-anchor="end" fill="#345e9d" font-size="14" font-weight="600">pay supplier</text>
-<text x="16" y="170" text-anchor="start" fill="#106e63" font-size="14" font-weight="700">02    PURCHASING &amp; RECEIVING     /     4–10 MIN BASE  +  QUEUE</text>
+<text x="16" y="170" text-anchor="start" fill="#106e63" font-size="14" font-weight="700">02    PURCHASING &amp; RECEIVING     /     TRUCK RETURN  +  DOCK QUEUE</text>
 <path d="M132 268V344" fill="none" stroke="#106e63" stroke-width="2.3" marker-end="url(#m106e63)">
 </path>
 <text x="151" y="312" text-anchor="middle" fill="#106e63" font-size="14" font-weight="500">deliver</text>
