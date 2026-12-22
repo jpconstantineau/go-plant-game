@@ -41,7 +41,14 @@ type Operation struct {
 	Start, End, Output, Setup int
 	Inputs                    []int
 }
+
+// Zero in older saves means a single unit.
+func (j *Job) units() int { return max(1, j.Batch) }
+
 type Job struct {
+	Batch                                       int       `json:",omitempty"`
+	PartsBin, GoodsBin                          string    `json:",omitempty"`
+	StoredAt, RetrievedAt                       int       `json:",omitempty"`
 	ReleaseCheck, Manifest, Count, Checked      int       `json:",omitempty"`
 	Purchase                                    *KitOrder `json:",omitempty"`
 	FastSetup                                   bool
@@ -175,7 +182,7 @@ func (m *Market) Load(tool string) int {
 	for _, j := range m.Jobs {
 		for _, st := range j.Recipe.Steps {
 			if st.Tool == tool {
-				n += st.Minutes
+				n += st.Minutes * j.units()
 			}
 		}
 	}
@@ -191,7 +198,7 @@ func (w *World) bookCash(reason string, delta int64) {
 }
 func (m *Market) newLot(j *Job, item string, cost int64, parents []int) int {
 	id := len(m.Lots) + 1
-	m.Lots = append(m.Lots, Lot{ID: id, Item: item, Place: "Store", Qty: 1, Claim: j.ID, Cost: cost, Sources: parents})
+	m.Lots = append(m.Lots, Lot{ID: id, Item: item, Place: "Store", Qty: j.units(), Claim: j.ID, Cost: cost, Sources: parents})
 	return id
 }
 func (w *World) buy(j *Job) {
@@ -199,8 +206,8 @@ func (w *World) buy(j *Job) {
 		return
 	}
 	j.Paid = true
-	w.bookCash("Prepay "+j.Recipe.Name, -j.Recipe.Cost)
-	remaining := j.Recipe.Cost
+	w.bookCash("Prepay "+j.Recipe.Name, -j.Recipe.Cost*int64(j.units()))
+	remaining := j.Recipe.Cost * int64(j.units())
 	for i, k := range j.Recipe.Parts {
 		cost := remaining / int64(len(j.Recipe.Parts)-i)
 		remaining -= cost
@@ -392,7 +399,7 @@ func (w *World) work(t int) {
 				op.Station = station
 			}
 			op.Start = t
-			w.consumeDie(station)
+			w.consumeDie(station, j.units())
 			minutes := w.cycle(op, step)
 			if step.Tool == "Cure oven" {
 				minutes = step.Minutes
@@ -402,7 +409,7 @@ func (w *World) work(t int) {
 					minutes = (minutes + 1) / 2
 				}
 			}
-			op.End = t + minutes + op.Setup
+			op.End = t + minutes*j.units() + op.Setup
 			if w.Portfolio != nil {
 				w.chargeStep(step, j, op, t)
 				if w.Mode == "Workshop" {
@@ -464,7 +471,7 @@ func (w *World) ship(t int) {
 	for i := range m.Jobs {
 		j := &m.Jobs[i]
 		if j.Order > 0 && j.Arrival > 0 && j.Arrival == t {
-			m.Orders[j.Order-1].Received++
+			m.Orders[j.Order-1].Received += j.units()
 			m.Lots[j.Operations[len(j.Operations)-1].Output-1].Place = "Delivered"
 		}
 	}
@@ -510,7 +517,7 @@ func (w *World) ship(t int) {
 				}
 				remaining -= j.Slots
 			}
-			credit += j.Recipe.Price
+			credit += j.Recipe.Price * int64(j.units())
 			j.Depart = t
 			j.Arrival = t + 10
 			if f := w.Factory; f != nil {

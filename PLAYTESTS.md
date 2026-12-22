@@ -285,3 +285,28 @@ The final suite passed Go vet, Go tests, the Windows application playthrough, al
 - The Windows [toolbox](evidence/toolbox-catalog.png) rendered 51 distinct thumbnails across eight groups. The pointer test placed a [bay and two machines](evidence/toolbox-plan.png) at selected coordinates through Customer demand. It observed [radiator orders](evidence/toolbox-floor.png), running and repair states and toggled the optional labels. The [stopped bench](evidence/toolbox-maintenance.png) shows crossed bars. The [guide](docs/dynamics/toolbox.html) passed the hide-names and radiator search checks. Distinct images alone cannot establish how reliably players recognize every machine.
 - Go vet, the complete Go suite, Windows playthrough and graphical qualification passed. The desktop suite included three strategies for each of five rescue scenarios, expected losses, ten line variants, save recovery and an intentional WebGL outage. The district reported 3,034 on duty, 99 shipped and zero late. The separate 500-worker Works benchmark measured 59.9 fps at 1920 × 1080 on an RTX 5060 Ti. Only the selected hall is drawn in the district.
 - All 43 Mermaid diagrams rendered in Edge and the interactive dynamics checks passed. Isolated Windows installation, cold start, replacement and removal preserved the save and its copy. Archive SHA256 `1CE01EEE11618FF8B3E81448DDAE12D7871598E80C5164DFD5483640586CD4B8`.
+
+## Atlas Works
+
+22 December 2026 · [Issue 105](https://github.com/jpconstantineau/go-plant-game/issues/105) · [Interactive storage comparison](docs/dynamics/batches.html) · [Layout and batch rules](docs/dynamics/industrial.md#batch-transfers-and-rack-capacity)
+
+**Load the showcase.** Open **Atlas Works · 120 halls**. The plant is paused on day one at 13:05 with Hall 11 selected. [Live production](evidence/atlas-board.png) lists machines in process and in changeover. Select any machine to go to it. The [tent line](evidence/atlas-batch.png) shows multiple variants at once. Hall 1 contains [two custom bays and a pair of racks](evidence/atlas-hub.png). Use 1× for individual trips and 10× to watch queues develop.
+
+**Reproduce the checkpoint.** Run `go run ./cmd/showcase` to create a new save. Set `PLANT_SAVES` to a separate directory for an isolated run. The generator builds in a normal district and advances the public session to a busy point. It closes and reopens the SQLite save to verify pause state, hall activity and market history. The Windows test uses a copy of that file. Set `SHOWCASE` to its full SQLite path and run `npm run playtest` to check selection from the library, card navigation, resuming production and returning to the library. Clear both environment variables afterwards.
+
+| Observed at minute 305 | Count |
+| --- | ---: |
+| Staff on duty | 3,038 |
+| Machines processing | 103 |
+| Machines in setup | 25 |
+| Distinct products in process | 48 |
+| Two-unit batches in process | 21 |
+| Units shipped so far | 287 |
+
+The 3D scene shows the selected hall. The board reports every hall. The standard district regression uses a different Hall 1. At minute 120 that case had 3,034 people on duty and 97 units shipped. See [observations](docs/dynamics/industrial.md#observations) for the change from the previous build.
+
+**Physical checks.** The [public session tests](plant/design_test.go) exercised a hand-built aisle, six pads, all four service directions across the suite, rotated footprints, competing work, reserved pads, supplier freight, verification at a new rack, complete paired transfers, a separate goods retrieval and shipment. A checkpoint in transit reproduced the same market history after reopening. The [Windows pointer test](tests/builder.mjs) placed [a manual connection, rotated bay, two racks and another crimper](evidence/designed-plan.png), followed [the inbox](evidence/batch-in.png) and [outbox](evidence/batch-out.png), and verified movement and processing. The skill comparison measures minutes per unit over two production days because grouping kits reduces inspection count per order.
+
+**Qualification.** The Windows benchmark at 1920 × 1080 measured 57.5 fps for the separate 500-worker Works case on an RTX 5060 Ti. The installer passed a cold start, replacement and removal with saves retained. Windows preview archive SHA256 `E16559788DB284AA98D4F7188488D79F3C31074951AB1975361C0ADB4FA5C95E`.
+
+Go vet and the full Go suite passed. The final Windows run passed the placement and batch checks, all five rescue scenarios at three strategy settings, the district, the controlled product and line trials, empty-shell commissioning, save recovery and the deliberately disabled WebGL case. The rescue comparisons include expected losses. All 44 Mermaid diagrams rendered. The interactive storage comparison displayed the measured values in all three layouts. The original workshop SVG checks also passed.

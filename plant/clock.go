@@ -8,6 +8,8 @@ import (
 )
 
 type Action struct {
+	Turn, Length    int
+	Manual          bool
 	Tool            string
 	X, Z            int
 	ID, Kind        string

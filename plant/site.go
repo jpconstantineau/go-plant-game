@@ -359,7 +359,7 @@ func (w *World) install() {
 				if a.Kind == "Dispatch rack" {
 					w.Portfolio.Staging = 8
 				}
-			} else if w.Mode == "Workshop" && a.zone() && a.Kind != "Feeder" && a.Kind != "Annex store" {
+			} else if w.Mode == "Workshop" && a.zone() && !rack(a.Kind) && a.Kind != "Feeder" && a.Kind != "Annex store" {
 				w.Portfolio.Tools = append(slices.Clone(w.Portfolio.Tools), a.key())
 				w.discover()
 			}

@@ -6,7 +6,12 @@ import (
 	"slices"
 )
 
+type LiveLine struct {
+	Product, Tool, Station  string
+	Units, Setup, Job, X, Z int
+}
 type HallSummary struct {
+	Lines                                                 []LiveLine `json:",omitempty"`
 	Number, Staff, OnDuty, Running, Shipped, Booked, Late int
 	Cash                                                  int64
 	Products, Processing                                  []string
@@ -29,12 +34,15 @@ func (w *World) projectHall(v *View) {
 		}
 		for _, j := range h.Market.Jobs {
 			if j.Depart > 0 {
-				a.Shipped++
+				a.Shipped += j.units()
 				continue
 			}
-			for _, op := range j.Operations {
+			for k, op := range j.Operations {
 				if op.Start > 0 && op.Output == 0 && !op.Suspended {
 					a.Running++
+					if b := h.Site.asset(j.station(k)); b != nil {
+						a.Lines = append(a.Lines, LiveLine{Product: j.Recipe.Name, Tool: b.Kind, Station: b.key(), Units: j.units(), Setup: op.SetupLeft, Job: j.ID, X: b.X, Z: b.Z})
+					}
 					if !slices.Contains(a.Processing, j.Recipe.Code) {
 						a.Processing = append(a.Processing, j.Recipe.Code)
 					}

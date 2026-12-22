@@ -212,16 +212,16 @@ func (w *World) results() {
 		ledger = market.Ledger
 		for _, j := range market.Jobs {
 			if j.Ready > 0 && j.Ready*60 == w.Time {
-				m.ShopCount++
-				m.ShopMinutes += j.Ready - j.ReleaseAt
+				m.ShopCount += j.units()
+				m.ShopMinutes += (j.Ready - j.ReleaseAt) * j.units()
 			}
 			if j.Ready > 0 {
-				completed++
+				completed += j.units()
 			}
 			if j.Depart > 0 {
-				shipped++
+				shipped += j.units()
 				if j.Depart*60 == w.Time {
-					m.Variable += j.Recipe.Cost
+					m.Variable += j.Recipe.Cost * int64(j.units())
 				}
 			}
 		}

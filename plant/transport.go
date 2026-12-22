@@ -16,6 +16,7 @@ func (c *Crossing) Reserve(now, duration int) int {
 }
 
 type Vehicle struct {
+	VerticalPickup, VerticalDrop     bool     `json:",omitempty"`
 	SlowPass                         bool     `json:",omitempty"`
 	Lane                             int      `json:",omitempty"`
 	Yielded                          bool     `json:",omitempty"`
@@ -46,6 +47,7 @@ func (w *World) book(v *Vehicle, id int, from, to, destination string) bool {
 		v.Reason = "Disconnected"
 		return false
 	}
+	v.VerticalPickup, v.VerticalDrop = a.Turn%2 == 1, b.Turn%2 == 1
 	v.Origin = a.Port
 	v.End = b.Port
 	v.Path = path[1:]
@@ -153,23 +155,32 @@ func (w *World) drive(v *Vehicle) {
 	}
 	if f := w.Factory; f != nil && v.Kind != "Transfer belt" && (v.Stage == "Approach" || v.Stage == "Travel") {
 		// Swing into a recessed load bay. The forklift's tail sweeps the adjacent port.
-		pad, elbow := f.locks(v.At.Z)
-		x := v.At.X
-		lo, hi := x, x
+		sweep := [3]Point{v.At}
+		n := 1
 		if v.Kind == "Forklift" {
-			lo = max(0, x-1)
-			hi = min(75, x+1)
+			step := Point{1, 0}
+			if v.Stage == "Approach" && v.VerticalPickup || v.Stage == "Travel" && v.VerticalDrop {
+				step = Point{0, 1}
+			}
+			for _, p := range []Point{v.At.plus(step), v.At.plus(Point{-step.X, -step.Z})} {
+				if p.inside() {
+					sweep[n] = p
+					n++
+				}
+			}
 		}
-		for k := lo; k <= hi; k++ {
-			if elbow[k] > w.Time || pad[k] > w.Time {
+		for _, p := range sweep[:n] {
+			pad, elbow := f.locks(p.Z)
+			if elbow[p.X] > w.Time || pad[p.X] > w.Time {
 				v.Wait++
 				v.Due = w.Time + 1
 				v.Reason = "Bay occupied"
 				return
 			}
 		}
-		for k := lo; k <= hi; k++ {
-			elbow[k] = w.Time + 6
+		for _, p := range sweep[:n] {
+			_, elbow := f.locks(p.Z)
+			elbow[p.X] = w.Time + 6
 		}
 		f.Turns++
 	}
@@ -186,7 +197,7 @@ func (w *World) drive(v *Vehicle) {
 		}
 	case "Load":
 		path := w.Site.path("Aisle", v.At, v.End, true)
-		if w.Portfolio != nil && v.Destination == "Carrier staging" {
+		if w.Portfolio != nil && v.Destination == "Carrier staging" && w.Market.Jobs[lot.Claim-1].GoodsBin == "" {
 			via := w.Site.asset("Finished")
 			if via == nil {
 				return
@@ -203,9 +214,20 @@ func (w *World) drive(v *Vehicle) {
 			v.Reason = "Disconnected"
 			return
 		}
+		if v.Destination == "Carrier staging" && w.Portfolio != nil {
+			if j := &w.Market.Jobs[lot.Claim-1]; j.GoodsBin != "" {
+				j.RetrievedAt = w.Time
+			}
+		}
 		v.Stage = "Travel"
 		lot.Place = v.Kind
 		if w.Mode == "Workshop" && v.Destination == "Store" {
+			for k := range w.Market.Lots {
+				l := &w.Market.Lots[k]
+				if l.Place == "Pallet" && l.Claim == lot.Claim {
+					l.Place = v.Kind
+				}
+			}
 			w.Site.Bay = w.receivingOccupancy(w.Time / 60)
 		}
 		if v.Feed.To != "" {
@@ -240,6 +262,8 @@ func (w *World) drive(v *Vehicle) {
 		if w.Portfolio != nil {
 			if v.Feed.To != "" {
 				w.dropInputs(v)
+			} else if v.Destination == "Warehoused" {
+				w.Market.Jobs[lot.Claim-1].StoredAt = w.Time
 			} else if v.Destination == "Carrier staging" {
 				j := &w.Market.Jobs[lot.Claim-1]
 				j.Loaded = (w.Time + 59) / 60
@@ -249,7 +273,7 @@ func (w *World) drive(v *Vehicle) {
 			} else {
 				for i := range w.Market.Lots {
 					l := &w.Market.Lots[i]
-					if l.Claim == lot.Claim && l.Place == "Pallet" {
+					if l.Claim == lot.Claim && (l.Place == "Pallet" || (l.Place == v.Kind && v.Destination == "Store" && w.Mode == "Workshop")) {
 						l.Place = "Store"
 					}
 				}

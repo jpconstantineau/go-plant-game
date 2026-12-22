@@ -38,6 +38,7 @@ export async function builder({ p, create, click, delay, shot }) {
     );
     await p.mouse.click(u, v);
   }
+  // Default bay retains its automatic link.
   await tile(7, 8);
   await p.waitForFunction(() =>
     document.querySelector("#buildingNote").textContent.includes("reserved"),
@@ -52,6 +53,26 @@ export async function builder({ p, create, click, delay, shot }) {
   await p.waitForSelector('[data-station="Leak test"]');
   assert.equal(await p.locator("#signs span:visible").count(), 0);
   await shot("toolbox-plan");
+  await p.fill("#runSize", "2");
+  await click("#addAisle");
+  await tile(10, 10);
+  await p.waitForSelector("#buildHint", { state: "hidden" });
+  await click("#rotateTool");
+  await click("#manualLink");
+  await click("#addBay");
+  await tile(12, 10);
+  await p.waitForSelector("#buildHint", { state: "hidden" });
+  await click("#addParts");
+  await tile(12, 10);
+  await p.waitForSelector("#buildHint", { state: "hidden" });
+  await click("#addGoods");
+  await tile(12, 11);
+  await p.waitForSelector("#buildHint", { state: "hidden" });
+  await click('#needs [data-tool="Tank crimper"]');
+  await p.keyboard.press("r");
+  await tile(9, 10);
+  await p.waitForSelector("#buildHint", { state: "hidden" });
+  await shot("designed-plan");
   await click("#home");
   await click("#speed60");
   await p.waitForFunction(
@@ -63,6 +84,46 @@ export async function builder({ p, create, click, delay, shot }) {
   await click("#speed10");
   await shot("toolbox-floor");
   await click("#speed0");
+  // Use short steps to see both sides of the handoff before the next pickup.
+  for (const step of ["in", "out", "move", "run"]) {
+    const found = await p.evaluate(async (step) => {
+      const { Call } = await import("/wails/runtime.js");
+      const api = "github.com/jpconstantineau/go-plant-game/plant.Session.";
+      let v = await Call.ByName(api + "Snapshot");
+      for (let i = 0; i < 400; i++) {
+        const { ID, Revision, Time } = v.World;
+        v = await Call.ByName(api + "Apply", {
+          ID,
+          Revision,
+          Kind: "Advance",
+          Value: Time + 12,
+        });
+        const { Market, Site } = v.World;
+        if (
+          (step === "in" &&
+            Market.Lots?.some((l) => l.Place.startsWith("Input · "))) ||
+          (step === "out" && Site.Layout.some((a) => a.OutputLot)) ||
+          (step === "move" &&
+            Site.Fleet.some((v) => v.Stage === "Travel" && v.Feed?.To)) ||
+          (step === "run" && v.Machines.some((m) => m.Running))
+        )
+          return true;
+      }
+      return false;
+    }, step);
+    assert(found, step);
+    const row = p.locator('#batchFlow [data-step="' + step + '"]').first();
+    await row.waitFor();
+    if (step === "out" || step === "in") {
+      await row.click();
+      await delay(220);
+      await shot("batch-" + step);
+    }
+  }
+  await click("#home");
+  console.log(
+    "PASS manual aisle, rotated equipment and racks, inbox, cycle, outbox, transfer",
+  );
   // Advance using the same public session as the game. Catch both normal
   // operation and a maintenance stop in a deterministic two-shift run.
   const seen = await p.evaluate(async () => {

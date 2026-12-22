@@ -12,7 +12,25 @@ Build the conditions for a factory. Let the people in it decide what work they c
 
 In **Factory**, read **Customer demand** to see the equipment for one inquiry or accepted order in the selected hall. A check means the station exists, a clock means it is scheduled and a plus gives the purchase price. The list covers released products. Looking at one leaves the crew free to make anything feasible. A check cannot guarantee a delivery date, available power or a free operator.
 
-Use the equipment pictures or click a requirement to pick up a placement tool. Click an equipped requirement to buy parallel capacity. To add floor space for equipment, use **Place a bay**. Point at the leftmost of four pads and check the highlighted connection and quote. Click to reserve construction or press Esc to drop the tool. Red indicates a rejected position. Machines can be queued on the planned pads. The installer completes access first. Work and construction wait while paused.
+Use the equipment pictures or click a requirement to pick up a placement tool. Click an equipped requirement to buy parallel capacity. To add floor space for equipment, use **Place a bay**. Choose a length in grid squares and point at the leftmost or topmost pad. Check the highlighted connection and quote. Click to reserve construction or press Esc to drop the tool. Red indicates a rejected position. Machines can be queued on the planned pads. The installer completes access first. Work and construction wait while paused.
+
+### Draw an aisle network
+
+The number field sets either pad count or aisle run length, from 1 to 60 within the floor boundary. Each square measures 2 m. Use **R** while a tool is selected or click the compass button. For aisles the arrow is the drawing direction. For machines and racks it points from the anchor square to the service port. For bays the arrow points from the pads to the parallel aisle. A bay facing east or west runs down the screen in Plan. North and south bays run across it. The orientation stays selected for the next purchase. Rotation is a placement choice. Existing equipment retains its original orientation.
+
+Use **Aisle** to add a straight connected segment. Join runs at adjacent squares to make corners. Enable **Manual bay links** to require the new bay aisle to touch an existing or queued route. With that option off, the quote includes a shortest available link. You can also place a machine directly beside an existing powered aisle without buying a separate bay. The crew installs from the connected end. The same network carries traffic and utilities. New runs extend reach while available power stays finite.
+
+Try the following layout on a fresh Factory floor in Plan. Coordinates appear in the preview.
+
+1. Point south and add three aisle squares starting at (7, 5).
+2. Set six pads, rotate to west, enable manual links and place a bay at (8, 8). Its aisle runs along column 7.
+3. Keep west selected. Place **Parts rack** at (8, 8), **Goods rack** at (8, 9), **Tank crimper** at (8, 10) and **Leak test** at (8, 11). Resume to watch the installer and first orders.
+
+### Batch flow
+
+A parts rack costs $400 and holds 12 purchased components. Receiving reserves space for the pallet before lift. The inventory clerk walks to the actual rack and verifies the goods in Factory mode. Each goods rack also costs $400 and holds eight outbound slots. With a finished rack installed, the carrier puts the batch away before a separate trip to shipping. **Dispatch rack** expands dock staging, a separate bottleneck.
+
+Click a **Batch flow** row to focus its station, rack or transfer destination. Read the job number across rows. The blue tray shows delivered parts and the orange tray shows completed units. An empty reserved inbox may still be waiting for a carrier. **Live production** in multi-hall factories shows current operations and setups. Select a card to focus the machine. Other halls keep running at the same speed.
 
 ### Reading the floor without captions
 
@@ -22,7 +40,7 @@ Use the equipment pictures or click a requirement to pick up a placement tool. C
 | Still machine with white lamp | Idle capacity |
 | Moving mechanism and turning green beacon | Active work |
 | Amber gate | Setup or a waiting operation. Inspect the station for the reason |
-| Strapped crate | Output still occupies the machine. Check pickup and downstream space |
+| Orange tray with workpieces | Output still occupies the machine. Check pickup and downstream space |
 | Red cross on top and front | Service stop. Check the technician and spare |
 
 Workers follow the simulation's timed route segments. At high speeds some short trips pass quickly. Use 1× to follow a walk. **Labels** is optional. The [equipment guide](dynamics/toolbox.html) includes a hide-names exercise and links tools to product families.
@@ -68,7 +86,7 @@ Buying a second grinder affects capacity. It creates no new buyer and guarantees
 
 [Industrial dynamics and measured shifts](dynamics/README.md) · [Interactive diagrams](dynamics/index.html) · [Physical transfers #85](https://github.com/jpconstantineau/go-plant-game/issues/85) · [Crew and setup #86](https://github.com/jpconstantineau/go-plant-game/issues/86)
 
-A released job can wait for parts. When all required lots exist, the scheduler reserves a specific destination. The forklift or cart travels to the source, loads, carries the parts on connected aisles and unloads at the assigned unit. **A machine with a full output stops.** Each serial has room for one finished piece. The lot stays there while a pickup is reserved, while the carrier approaches and throughout loading. The machine adds no wear and takes no new work. After loading, the port clears and the crew can start the next job without waiting for the previous piece to reach its destination. The label shows the blocked lot on the floor. The next step needs every input at its own port. It cannot borrow parts from a different job. A pending transfer pins the destination through removal or automation. The same two vehicles also serve receiving and dispatch.
+A released job can wait for parts. When all required lots exist, the scheduler reserves a specific destination. The forklift or cart travels to the source, loads, carries the parts on connected aisles and unloads at the assigned unit. **A machine with a full output stops.** Each serial has room for one completed batch. A Factory station can receive one more batch in its separate inbox while busy. The classic Workshop processes one unit per job. The lot stays there while a pickup is reserved, while the carrier approaches and throughout loading. The machine adds no wear and cannot start another cycle. After loading, the port clears and the crew can start the next job without waiting for the previous batch to reach its destination. The label shows the blocked lot on the floor. The next step needs every input at its own port. It cannot borrow parts from a different job. A pending transfer pins the destination through removal or automation. The same two vehicles also serve receiving and dispatch.
 
 Each operator has a persistent qualification. Bench and saw workers can cover one another, as can wiring and calibration workers. Other trades are specific to their tool. An individual walks between posts and cannot serve multiple jobs at once. Driver positions follow their own vehicle after walking to it. A repair takes priority over electrical supervision. An attended operation holds through absence or a break. The initial fixture is assumed ready. Later changes occupy that specific unit and its operator or run an automatic program change. Pump saw cuts share a fixture, while grinding the other shaft profile takes a three-minute change.
 

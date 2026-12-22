@@ -33,7 +33,7 @@ func (w *World) customerHistory(t int) (map[string]int, map[string][]int) {
 		d := &delivered[j.Order-1]
 		d.code = code
 		if j.Arrival > 0 && j.Arrival <= min(t, m.Orders[j.Order-1].Due) {
-			d.timely++
+			d.timely += j.units()
 		}
 	}
 	runs := make(map[string]int)

@@ -63,7 +63,7 @@ func (w *World) departments() {
 	if w.onBreak(10) {
 		return
 	}
-	for i, key := range []string{"Receiving", "Raw", "Shipping"} {
+	for i, key := range []string{"Receiving", w.countAt(), "Shipping"} {
 		p := &w.People[inspector+i]
 		if w.walk(p, w.Site.asset(key).Port) && p.Duty == "Walk to station" {
 			p.Duty = "Available"
@@ -197,7 +197,7 @@ func (w *World) office(t int) bool {
 			}
 			for i, op := range j.Operations {
 				if op.Output == 0 {
-					slack -= j.Recipe.Steps[i].Minutes
+					slack -= j.Recipe.Steps[i].Minutes * j.units()
 				}
 			}
 			if slack < best {
@@ -265,11 +265,11 @@ func (w *World) toolReady(key string, st Step, j *Job) bool {
 	}
 	if f.Setter == "" {
 		left := f.ToolLife[key]
-		if left > 0 && w.Market.Last[key] == fixture(j.Recipe, st) {
+		if left >= j.units() && w.Market.Last[key] == fixture(j.Recipe, st) {
 			return true
 		}
 		f.Setter = key
-		if left == 0 && w.Market.Last[key] != "" {
+		if left < j.units() && w.Market.Last[key] != "" {
 			f.Regrinds++
 			f.Dies[key] = -8
 		} else {
@@ -285,20 +285,20 @@ func (w *World) toolReady(key string, st Step, j *Job) bool {
 	}
 	return f.Dies[key] == 0
 }
-func (w *World) consumeDie(key string) {
+func (w *World) consumeDie(key string, n int) {
 	f := w.Factory
 	if f == nil {
 		return
 	}
 	if f.Setter == key {
-		if f.ToolLife[key] <= 0 {
+		if f.ToolLife[key] < n {
 			f.ToolLife[key] = 6
 		}
 		f.Setter = ""
 		w.People[setter].Duty = "Available"
 	}
 	if f.ToolLife[key] > 0 {
-		f.ToolLife[key]--
+		f.ToolLife[key] -= n
 	}
 }
 func (w *World) maintenanceIndex(a *Asset) int {

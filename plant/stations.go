@@ -36,17 +36,22 @@ func (w *World) dispatchStation(tool, product string, busy map[string]string, av
 	best := math.MaxInt
 	for i := range w.Site.Layout {
 		a := &w.Site.Layout[i]
-		if a.Kind != tool || a.State != "Live" || a.RepairLeft > 0 || a.OutputLot != 0 || w.superseded(a) {
+		if a.Kind != tool || a.State != "Live" || a.RepairLeft > 0 || w.superseded(a) {
 			continue
 		}
 		key := a.key()
-		if !available[key] || busy[key] != "" || staging[key] != nil {
+		occupied := busy[key] != "" || a.OutputLot != 0
+		if !available[key] || (occupied && w.Factory == nil) || staging[key] != nil {
 			continue
 		}
 		if slices.Contains(w.Portfolio.Retiring, key) && w.canRoute(tool) {
 			continue
 		}
 		score := a.Wear
+		// One independent staging slot can prepare the next run while a cycle finishes.
+		if occupied {
+			score += 10000
+		}
 		if last := w.Market.Last[key]; last != "" && last != product {
 			score += 100
 		}

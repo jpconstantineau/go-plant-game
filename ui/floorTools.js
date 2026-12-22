@@ -1,3 +1,4 @@
+import { batches } from "./batches.js";
 import * as T from "three";
 import { machine } from "./machines.js";
 
@@ -89,34 +90,89 @@ export function floorTools(renderer, scene, camera, box, mat) {
     opacity: 0.75,
     color: 0xff4141,
   });
-  function ghost(pt, tool, assets) {
+  const dir = [
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+    [1, 0],
+  ];
+  const stores = new Map();
+  const isRack = (a) => a.Kind === "Parts rack" || a.Kind === "Goods rack";
+  function rack(a) {
+    const root = new T.Group(),
+      c = a.Kind === "Parts rack" ? 0x35c7d1 : 0xffac49;
+    for (const x of [-0.87, 0.87])
+      for (const z of [-0.62, 0.62])
+        box(root, x, 1.16, z, 0.1, 2.32, 0.1, 0x1e4051);
+    for (let i = 0; i < 5; i++) {
+      box(root, 0, 0.12 + i * 0.54, 0, 1.86, 0.09, 1.32, 0x314253);
+      box(root, 0, 0.11 + i * 0.54, 0.68, 1.9, 0.12, 0.12, c);
+    }
+    return root;
+  }
+  function orientation(root, a) {
+    root.rotation.y = (-Math.PI * a.Turn) / 2;
+    if (!isRack(a)) root.scale.x = Math.max(a.Width, a.Depth) === 2 ? 1.64 : 1;
+  }
+  function ghost(pt, tool, assets, opts) {
     ghosts.clear();
     if (!assets) {
-      const span = tool === "Production bay" ? 4 : 1;
-      box(
-        ghosts,
-        pt.X * 2 + span,
-        0.18,
-        pt.Z * 2 + 1,
-        span * 2 - 0.08,
-        0.22,
-        1.92,
-        0,
-      ).material = bad;
+      const [dx, dz] = dir[opts.Turn];
+      const n = tool === "Production bay" || tool === "Aisle" ? opts.Length : 1;
+      for (let i = 0; i < n; i++) {
+        const step = tool === "Aisle" ? [dx, dz] : [Math.abs(dz), Math.abs(dx)];
+        box(
+          ghosts,
+          pt.X * 2 + 1 + i * step[0] * 2,
+          0.18,
+          pt.Z * 2 + 1 + i * step[1] * 2,
+          1.92,
+          0.22,
+          1.92,
+          0,
+        ).material = bad;
+      }
       return;
     }
     for (const a of assets) {
       if (a.Kind === "Services") continue;
       const x = a.X * 2 + a.Width,
-        z = a.Z * 2 + 1;
-      box(ghosts, x, 0.14, z, 2 * a.Width - 0.08, 0.12, 1.92, 0).material =
-        glass;
+        z = a.Z * 2 + a.Depth;
+      box(
+        ghosts,
+        x,
+        0.14,
+        z,
+        2 * a.Width - 0.08,
+        0.12,
+        a.Depth * 2 - 0.08,
+        0,
+      ).material = glass;
       if (a.Bay)
-        box(ghosts, x, 0.14, z - 2, 1.88, 0.16, 1.88, 0).material = glass;
+        box(
+          ghosts,
+          x - dir[a.PadFace || 0][0] * 2,
+          0.14,
+          z - dir[a.PadFace || 0][1] * 2,
+          1.88,
+          0.16,
+          1.88,
+          0,
+        ).material = glass;
       if (a.Kind === "Aisle") continue;
-      const { root } = machine(a.Kind, box, mat);
+      const root = isRack(a) ? rack(a) : machine(a.Kind, box, mat).root;
       root.position.set(x, 0.23, z);
-      root.scale.x = a.Width === 2 ? 1.64 : 1;
+      orientation(root, a);
+      box(
+        ghosts,
+        a.Port.X * 2 + 1,
+        0.22,
+        a.Port.Z * 2 + 1,
+        0.62,
+        0.21,
+        0.62,
+        0xffbd3b,
+      );
       root.traverse((p) => {
         if (p.isMesh) {
           p.material = glass;
@@ -128,38 +184,73 @@ export function floorTools(renderer, scene, camera, box, mat) {
   }
   function reset() {
     installed.clear();
+    stores.clear();
     guides.clear();
     guides.visible = !!handler;
   }
   function pad(site, a, assets) {
-    const x = a.X * 2 + 1,
-      z = a.Z * 2 - 1;
+    const face = a.PadFace || 0,
+      [dx, dz] = dir[face];
+    const px = a.X - dx,
+      pz = a.Z - dz,
+      x = px * 2 + 1,
+      z = pz * 2 + 1;
     if (
-      a.Z < 4 ||
+      pz < 3 ||
       assets.some(
         (b) =>
           b.Kind !== "Services" &&
-          b.X <= a.X &&
-          b.X + b.Width > a.X &&
-          b.Z <= a.Z - 1 &&
-          b.Z + b.Depth > a.Z - 1,
+          b.X <= px &&
+          b.X + b.Width > px &&
+          b.Z <= pz &&
+          b.Z + b.Depth > pz,
       )
     )
       return;
     if (a.Bay) {
-      box(site, x, 0.029, z, 1.94, 0.045, 1.94, 0x586f78, "Open bay");
+      const group = new T.Group();
+      group.position.set(x, 0, z);
+      group.rotation.y = (-face * Math.PI) / 2;
+      site.add(group);
+      box(group, 0, 0.029, 0, 1.94, 0.045, 1.94, 0x586f78, "Open bay");
       for (const s of [-1, 1])
-        box(site, x + 0.89 * s, 0.08, z, 0.07, 0.05, 1.87, 0xffcf54);
-      box(site, x, 0.08, z - 0.91, 1.86, 0.06, 0.07, 0xffcf54);
+        box(group, s * 0.89, 0.08, 0, 0.07, 0.05, 1.87, 0xffcf54);
+      box(group, 0, 0.08, -0.91, 1.86, 0.06, 0.07, 0xffcf54);
     }
     box(guides, x, 0.096, z, 1.82, 0.06, 1.82, 0x319a8a, "Free pad");
   }
   function install(site, a) {
     const id = a.Unit || a.Kind;
+    if (isRack(a)) {
+      const root = rack(a);
+      root.position.set(a.X * 2 + 1, 0.12, a.Z * 2 + 1);
+      orientation(root, a);
+      const goods = a.Kind === "Goods rack",
+        n = goods ? 2 : 3;
+      const slots = [];
+      for (let i = 0; i < 4 * n; i++)
+        slots.push(
+          box(
+            root,
+            (((i % n) - (n - 1) / 2) * 1.64) / n,
+            0.38 + Math.floor(i / n) * 0.54,
+            0,
+            1.5 / n,
+            0.41,
+            1.03,
+            goods ? 0xc8874c : 0x3b94a5,
+          ),
+        );
+      root.traverse((p) => (p.name = id));
+      if (a.State !== "Live") root.scale.y = 0.45;
+      stores.set(id, slots);
+      site.add(root);
+      return;
+    }
     const item = machine(a.Kind, box, mat, !a.Cost);
     const { root } = item;
-    root.position.set(a.X * 2 + a.Width, 0.14, a.Z * 2 + 1);
-    root.scale.x = a.Width === 2 ? 1.64 : 1;
+    root.position.set(a.X * 2 + a.Width, 0.14, a.Z * 2 + a.Depth);
+    orientation(root, a);
     root.traverse((mesh) => {
       if (mesh.isMesh) mesh.name = id;
     });
@@ -184,8 +275,27 @@ export function floorTools(renderer, scene, camera, box, mat) {
       const arm = box(cross, 0, 2.71, 0, 1.72, 0.13, 0.17, 0xf03924, id);
       arm.rotation.y = s * 0.75;
     }
-    const crate = box(root, 0.16, 0.59, 0.68, 0.82, 0.86, 0.59, 0xc57c34, id);
-    const strap = box(root, 0.16, 0.59, 0.68, 0.13, 0.89, 0.62, 0xffdb72, id);
+    // Recessed infeed and pickup trays stand on opposite sides of the port.
+    function tray(side, color, capacity) {
+      const base = new T.Group();
+      root.add(base);
+      base.position.set(side * 0.51, 0, 0.94);
+      box(base, 0, 0.32, 0, 0.76, 0.6, 0.36, 0x263841, id);
+      box(base, 0, 0.66, 0, 0.9, 0.1, 0.5, color, id);
+      box(base, 0, 0.77, 0.25, 0.9, 0.13, 0.06, color, id);
+      const pieces = [];
+      for (let i = 0; i < capacity; i++) {
+        const g = new T.Group();
+        base.add(g);
+        g.position.set(i % 2 ? 0.2 : -0.2, 0.86 + Math.floor(i / 2) * 0.32, 0);
+        box(g, 0, 0, 0, 0.34, 0.27, 0.36, side < 0 ? 0x49c4dd : 0xef9f37, id);
+        box(g, 0, 0.14, 0, 0.075, 0.024, 0.36, 0xffefbb, id);
+        pieces.push(g);
+      }
+      return pieces;
+    }
+    const input = tray(-1, 0x2bafc8, 10),
+      output = tray(1, 0xffad31, 2);
     const wait = new T.Group();
     root.add(wait);
     for (const x of [-0.6, 0.6])
@@ -213,8 +323,8 @@ export function floorTools(renderer, scene, camera, box, mat) {
       strip,
       cross,
       rotor,
-      crate,
-      strap,
+      input,
+      output,
       wait,
       draft,
       state: "idle",
@@ -224,6 +334,9 @@ export function floorTools(renderer, scene, camera, box, mat) {
   function status(w, ops, speed) {
     on = !!speed;
     if (!w) return;
+    const { bins } = batches(w);
+    for (const [key, slots] of stores)
+      slots.forEach((m, i) => (m.visible = i < (bins.get(key)?.stock || 0)));
     for (const a of w.Site?.Layout || []) {
       const id = a.Unit || a.Kind,
         p = installed.get(id);
@@ -250,7 +363,9 @@ export function floorTools(renderer, scene, camera, box, mat) {
       p.state = state;
       p.rotor.visible = state === "run";
       p.cross.visible = state === "repair";
-      p.crate.visible = p.strap.visible = state === "blocked";
+      const b = bins.get(id);
+      p.input.forEach((g, i) => (g.visible = i < (b?.input || 0)));
+      p.output.forEach((g, i) => (g.visible = i < (b?.output || 0)));
       p.wait.visible = state === "wait";
       p.lamp.material = p.strip.material = lamps[state];
     }

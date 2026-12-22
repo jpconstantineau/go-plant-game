@@ -281,6 +281,7 @@ export function factory(host, pick) {
   function layout(assets) {
     const key = JSON.stringify(assets, [
       "Bay",
+      "PadFace",
       "Unit",
       "Kind",
       "X",
@@ -489,7 +490,19 @@ export function factory(host, pick) {
       for (const z of [-0.45, 0.45])
         box(g, x, 0.22, z, 0.32, 0.44, 0.22, black);
     if (i) box(g, 0.72, 0.9, 0, 0.1, 1.65, 0.9, steel);
-    const cargo = box(g, 0.32, 0.77, 0, 0.64, 0.5, 0.82, 0xca9464);
+    const cargo = new T.Group();
+    g.add(cargo);
+    for (let k = 0; k < 12; k++)
+      box(
+        cargo,
+        0.33,
+        0.69 + Math.floor(k / 4) * 0.26,
+        ((k % 4) - 1.5) * 0.24,
+        0.61,
+        0.24,
+        0.21,
+        0xe8a455,
+      );
     return { g, cargo };
   });
   const laneZ = (v) => (v.Lane ? 0.49 : -0.49);
@@ -511,6 +524,21 @@ export function factory(host, pick) {
           v.At.Z * 2 + 1 + (workshop ? laneZ(v) : 0),
         );
         cargo.visible = v.Stage === "Travel" || v.Stage === "Unload";
+        if (cargo.visible) {
+          const lot = workshop?.Lots[v.Lot - 1];
+          const size =
+            v.Destination === "Store" && lot
+              ? workshop.Lots.filter(
+                  (l) =>
+                    l.Claim === lot.Claim &&
+                    (l.Place === v.Kind || l.Place === "Pallet"),
+                ).reduce((n, l) => n + l.Qty, 0)
+              : (v.Feed?.Lots?.length || 1) * (lot?.Qty || 1);
+          cargo.children.forEach((p, k) => {
+            p.visible = k < size;
+            p.position.z = ((k % 4) - (Math.min(size, 4) - 1) / 2) * 0.24;
+          });
+        }
       }
     });
   }
@@ -583,6 +611,23 @@ export function factory(host, pick) {
             ...p,
             X: p.X + Math.sign(dz) * 0.81,
             Z: p.Z - Math.sign(dx) * 0.81,
+          };
+        }
+        const workstation = shop.Layout.find(
+          (a) => (a.Unit || a.Kind) === p.Role && a.State === "Live",
+        );
+        if (
+          workstation &&
+          p.X === workstation.Port.X * 2 + 1 &&
+          p.Z === workstation.Port.Z * 2 + 1
+        ) {
+          const dx = workstation.X - workstation.Port.X,
+            dz = workstation.Z - workstation.Port.Z;
+          return {
+            ...p,
+            X: p.X + dx * 0.5 + dz * 0.36,
+            Z: p.Z + dz * 0.5 - dx * 0.36,
+            yaw: Math.atan2(dx, dz),
           };
         }
         if (p.Role === "Product engineer" || p.Role === "Expediter")
@@ -870,7 +915,8 @@ export function factory(host, pick) {
     for (const job of w.Market?.Jobs || []) {
       for (const [i, op] of job.Operations.entries())
         if (op.Station && !op.End) {
-          ops.set(op.Station, { Reason: "Staging inputs" });
+          if (!ops.has(op.Station))
+            ops.set(op.Station, { Reason: "Staging inputs" });
         } else if (op.Start * 60 <= w.Time && op.End * 60 > w.Time) {
           ops.set(op.Station || job.Recipe.Steps[i].Tool, {
             Active: job.ID,

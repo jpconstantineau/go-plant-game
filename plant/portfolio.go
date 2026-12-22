@@ -197,7 +197,7 @@ func (w *World) runPortfolio() {
 	s.Bay = 0
 	for _, l := range m.Lots {
 		if l.Place == "Store" && len(l.Sources) == 0 {
-			s.Stored++
+			s.Stored += l.Qty
 		}
 		if l.Place == "Inbound" && l.Arrive <= t {
 			s.Bay++
@@ -250,6 +250,13 @@ func (w *World) orders(t int) {
 			j := &m.Jobs[len(m.Jobs)-1]
 			j.FastSetup = r.Revision >= 2 && w.Site.Lab.Focus == 0
 			j.Slots = product.Slots
+			// A complete transfer batch must fit the vendor pallet, the finished
+			// handling limit and staging. Leave odd remainders as separate jobs.
+			if w.Factory != nil && product.Slots == 1 && n+1 < offer.Qty && 2*len(r.Parts) <= 6 && min(w.Portfolio.Vehicle, w.Portfolio.Staging) >= 2 {
+				j.Batch = 2
+				j.Slots *= 2
+				n++
+			}
 			w.orderMaterials(j, product, t)
 		}
 	}
@@ -378,11 +385,20 @@ func (w *World) outbound(j *Job, t int) int {
 		p.Wait = "Final inspection"
 		return 0
 	}
-	if len(s.Fleet) < 2 || s.Fleet[0].Lot != 0 || w.OffShift || w.onBreak(6) || w.Mode == "Workshop" && !w.driverReady(0) {
+	carrier := 0
+	if j.units() > 1 {
+		carrier = 1
+	}
+	if len(s.Fleet) < 2 || s.Fleet[carrier].Lot != 0 || w.OffShift || w.onBreak(6+carrier) || w.Mode == "Workshop" && !w.driverReady(carrier) {
 		return 0
 	}
 	if j.Slots > p.Vehicle {
 		p.Wait = "Vehicle cannot carry " + j.Recipe.Name
+		return 0
+	}
+	if w.Mode == "Workshop" && s.asset(goodsRack) != nil {
+		idx := len(j.Operations) - 1
+		w.routeGoods(&s.Fleet[carrier], j, j.station(idx), j.Operations[idx].Output)
 		return 0
 	}
 	used := w.dockUsed()
@@ -405,7 +421,7 @@ func (w *World) outbound(j *Job, t int) int {
 	extra := (len(path) + len(leg) - 2) / 12
 	p.ExtraTrips += extra
 	id := j.Operations[len(j.Operations)-1].Output
-	w.book(&s.Fleet[0], id, last.key(), "Shipping", "Carrier staging")
+	w.book(&s.Fleet[carrier], id, last.key(), "Shipping", "Carrier staging")
 	return 0
 }
 func (w *World) retire(t int) {
@@ -489,13 +505,20 @@ func (w *World) pallets() {
 				if lot.Place != "Inbound" || lot.Arrive*60 > w.Time {
 					continue
 				}
-				if w.book(v, lot.ID, "Receiving", "Raw", "Store") {
-					n := 1
+				bin := "Raw"
+				if w.Mode == "Workshop" {
+					bin = w.storage(partsRack, len(m.Jobs[lot.Claim-1].Recipe.Parts)*lot.Qty)
+				}
+				if bin != "" && w.book(v, lot.ID, "Receiving", bin, "Store") {
+					if w.Mode == "Workshop" {
+						m.Jobs[lot.Claim-1].PartsBin = bin
+					}
+					n := lot.Qty
 					for j := range m.Lots {
 						next := &m.Lots[j]
-						if next.Place == "Inbound" && next.Claim == lot.Claim && next.Arrive*60 <= w.Time && n < min(s.BayLimit, v.Capacity) {
+						if next.Place == "Inbound" && next.Claim == lot.Claim && next.Arrive*60 <= w.Time && n+next.Qty <= min(s.BayLimit, v.Capacity) {
 							next.Place = "Pallet"
-							n++
+							n += next.Qty
 						}
 					}
 				}

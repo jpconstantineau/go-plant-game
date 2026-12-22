@@ -20,6 +20,41 @@ export function toolbox($, scene, call, act, guard) {
     demand = $("#demandProduct"),
     palette = $("#palette"),
     hint = $("#buildHint");
+  const extras = new Map([
+    ["Aisle", "#addAisle"],
+    ["Parts rack", "#addParts"],
+    ["Goods rack", "#addGoods"],
+  ]);
+  let turn = 0,
+    pointer;
+  const run = () =>
+    Math.max(1, Math.min(60, Math.trunc(Number($("#runSize").value) || 1)));
+  const settings = () => ({
+    Turn: turn,
+    Length: run(),
+    Manual: $("#manualLink").checked,
+  });
+  function refresh() {
+    $("#rotateTool").textContent =
+      "↻ " + ["South ↓", "West ←", "North ↑", "East →"][turn];
+    $("#padCount").textContent =
+      run() + (run() === 1 ? " pad" : " pads") + " + aisle";
+    $("#runMetres").textContent = run() * 2 + " m";
+    lastCell = null;
+    if (armed && pointer) hover(pointer);
+  }
+  $("#rotateTool").onclick = () => {
+    turn = (turn + 1) % 4;
+    refresh();
+  };
+  $("#manualLink").onchange = refresh;
+  $("#runSize").oninput = refresh;
+  $("#runSize").onchange = () => {
+    $("#runSize").value = run();
+    refresh();
+  };
+  for (const [name, id] of extras)
+    $(id).onclick = () => (armed === name ? cancel() : arm(name));
   let view,
     context,
     armed = "",
@@ -35,11 +70,14 @@ export function toolbox($, scene, call, act, guard) {
   function highlight() {
     for (const b of document.querySelectorAll("#palette button,#needs button"))
       b.classList.toggle("chosen", b.dataset.tool === armed);
+    for (const [name, id] of extras)
+      $(id).classList.toggle("chosen", armed === name);
     $("#addBay").classList.toggle("chosen", armed === bay);
     $("#placeMachine").textContent = armed ? "Cancel" : "Place machine";
   }
   function cancel() {
     armed = "";
+    pointer = null;
     lastCell = null;
     token++;
     hint.hidden = true;
@@ -50,7 +88,7 @@ export function toolbox($, scene, call, act, guard) {
     if (!scene() || !tool) return;
     cancel();
     armed = tool;
-    if (tool !== bay) {
+    if (tool !== bay && !extras.has(tool)) {
       tools.value = tool;
       tools.onchange();
     }
@@ -60,8 +98,10 @@ export function toolbox($, scene, call, act, guard) {
       tool +
       "  ·  " +
       (tool === bay
-        ? "Pick the left pad of a four-pad bay"
-        : "Pick a square beside the powered aisle") +
+        ? "Pick the first pad · R rotates"
+        : tool === "Aisle"
+          ? "Pick the start of a connected run · R rotates"
+          : "Pick a square beside the powered aisle") +
       "  ·  Esc cancels";
     scene().pointTool(hover);
     highlight();
@@ -71,6 +111,7 @@ export function toolbox($, scene, call, act, guard) {
   }
   async function hover(hit) {
     if (!armed || !hit || pending) return;
+    pointer = hit;
     const at = cell(hit),
       id = at.X + ", " + at.Z;
     if (id === lastCell) return;
@@ -84,6 +125,7 @@ export function toolbox($, scene, call, act, guard) {
       preview = await call("PreviewBuild", {
         ID: w.ID,
         Tool: armed,
+        ...settings(),
         Value: w.Focus || 0,
         ...at,
       });
@@ -91,7 +133,7 @@ export function toolbox($, scene, call, act, guard) {
       why = String(e.message || e).replace(/^Error: /, "");
     }
     if (serial !== token) return;
-    scene().ghost(at, armed, preview?.Assets);
+    scene().ghost(at, armed, preview?.Assets, settings());
     hint.classList.toggle("invalid", !preview);
     hint.textContent =
       armed +
@@ -110,7 +152,7 @@ export function toolbox($, scene, call, act, guard) {
     pending = true;
     guard(async () => {
       try {
-        await act("Build", 0, { Tool: tool, ...at });
+        await act("Build", 0, { Tool: tool, ...at, ...settings() });
         cancel();
       } finally {
         pending = false;
@@ -127,6 +169,16 @@ export function toolbox($, scene, call, act, guard) {
   };
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && armed) cancel();
+    if (
+      e.key.toLowerCase() === "r" &&
+      armed &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      !e.metaKey &&
+      !e.repeat &&
+      e.target.tagName !== "INPUT"
+    )
+      $("#rotateTool").click();
   });
   const button = (parent, name, fn) => {
     const b = document.createElement("button");
@@ -270,6 +322,10 @@ export function toolbox($, scene, call, act, guard) {
     if (context !== key) {
       cancel();
       context = key;
+      turn = 0;
+      $("#runSize").value = 4;
+      $("#manualLink").checked = false;
+      refresh();
       cards = signature = catalog = "";
       demand.replaceChildren();
       category = "Cut";

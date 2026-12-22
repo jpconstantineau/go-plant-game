@@ -287,7 +287,11 @@ function paint(v) {
         " · raw " +
         s.Stored +
         "/" +
-        (s.Extended ? 96 : 48) +
+        ((s.Extended ? 96 : 48) +
+          12 *
+            (s.Layout || []).filter(
+              (a) => a.Kind === "Parts rack" && a.State === "Live",
+            ).length) +
         " · " +
         s.Bay +
         " reserved",

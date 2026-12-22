@@ -33,8 +33,9 @@ func (w *World) reserveKit(j *Job, p Product, t int) int {
 	}
 	// Three components per production minute. The base lead already
 	// includes one isolated kit's build time plus its transport.
-	work := (len(j.Recipe.Parts) + 2) / 3
-	j.Purchase = &KitOrder{Job: j.ID, Parts: len(j.Recipe.Parts), Road: max(1, p.Lead-work-2), Stage: "Production", Supplier: name, Placed: t, Start: start, Finish: start + work, Promise: t + p.Lead, ETA: start + p.Lead, Expected: t + p.Lead + delay}
+	parts := len(j.Recipe.Parts) * j.units()
+	work := (parts + 2) / 3
+	j.Purchase = &KitOrder{Job: j.ID, Parts: parts, Road: max(1, p.Lead-work-2), Stage: "Production", Supplier: name, Placed: t, Start: start, Finish: start + work, Promise: t + p.Lead, ETA: start + p.Lead, Expected: t + p.Lead + delay}
 	return j.Purchase.ETA
 }
 

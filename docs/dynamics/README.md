@@ -4,7 +4,7 @@
 
 ## Factory and industrial district
 
-[Build and connect a bay](industrial.md#placing-a-line) · [Equipment recognition guide](toolbox.html) · [Reading machine states](../workshop.md#reading-the-floor-without-captions)
+[Compare three storage layouts](batches.html) · [Draw a floor](../workshop.md#draw-an-aisle-network) · [Build and connect a bay](industrial.md#placing-a-line) · [Batch transfers and rack capacity](industrial.md#batch-transfers-and-rack-capacity) · [Atlas Works](../../PLAYTESTS.md#atlas-works) · [Equipment recognition guide](toolbox.html) · [Reading machine states](../workshop.md#reading-the-floor-without-captions)
 
 To refresh the guide in PowerShell, run `npm run build`, set `$env:BUILDER="1"`, run `npm run playtest`, then `Remove-Item Env:BUILDER` and `node docs/dynamics/toolbox.mjs`. The generator uses the actual WebView2 thumbnail captures and the route tables. Open the resulting HTML locally.
 

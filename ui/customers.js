@@ -27,6 +27,10 @@ export function stage(w, job) {
     tool,
   ];
   if (job.Loaded) return port("Staged for pickup", "Shipping");
+  if (job.StoredAt && !job.RetrievedAt)
+    return port("Stored · " + job.GoodsBin, job.GoodsBin);
+  if (job.Count < 0 && job.PartsBin)
+    return port("Verifying · " + job.PartsBin, job.PartsBin);
   if (job.Ready)
     return port(
       "Awaiting transfer",

@@ -34,7 +34,8 @@ func (w *World) inspections(t int) {
 		}
 	}
 	inspect := w.atPost(inspector, w.Site.asset("Receiving").Port)
-	count := w.atPost(inventory, w.Site.asset("Raw").Port)
+	bin := w.countAt()
+	count := w.atPost(inventory, w.Site.asset(bin).Port)
 	load := w.atPost(shipping, w.Site.asset("Shipping").Port) && f.ReturnAt <= t
 	for i := range m.Jobs {
 		j := &m.Jobs[i]
@@ -93,7 +94,7 @@ func (w *World) inspections(t int) {
 				j.Checked = 0
 			}
 		}
-		if count && j.Count < 0 {
+		if count && j.Count < 0 && j.partsStore() == bin {
 			count = false
 			w.People[inventory].Duty = "Verify stock · " + j.Recipe.Name
 			if w.serviceMinute(inventory) {

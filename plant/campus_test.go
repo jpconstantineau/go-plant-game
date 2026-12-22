@@ -140,7 +140,7 @@ func TestSkillAndReturns(t *testing.T) {
 	s := market(t, "Factory")
 	command(t, s, "Speed", 0)
 	var w plant.World
-	for i := 1; i <= 8; i++ {
+	for i := 1; i <= 20; i++ {
 		w = command(t, s, "Advance", i*7200)
 	}
 	first, best, returned, redelivered := 0, 999, 0, 0
@@ -152,7 +152,8 @@ func TestSkillAndReturns(t *testing.T) {
 		if first == 0 {
 			first = op.End - op.Start
 		}
-		best = min(best, op.End-op.Start-op.Rework)
+		// Fewer, larger vendor pallets can push the ninth inspection into day two.
+		best = min(best, (op.End-op.Start-op.Rework)/max(1, j.Batch))
 	}
 	for _, l := range w.Market.Lots {
 		if l.Place == "Rejected at supplier" {

@@ -3,12 +3,14 @@ import { measure } from "./qualification.mjs";
 import { createServer } from "node:http";
 import { chromium } from "playwright";
 import { spawn, execFileSync } from "node:child_process";
-import { writeFileSync, mkdtempSync, mkdirSync } from "node:fs";
+import { copyFileSync, writeFileSync, mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import assert from "node:assert/strict";
 const dir = mkdtempSync(join(tmpdir(), "plant-play-"));
 mkdirSync("test-results", { recursive: true });
+if (process.env.SHOWCASE)
+  copyFileSync(process.env.SHOWCASE, join(dir, basename(process.env.SHOWCASE)));
 const port = 10000 + Math.floor(Math.random() * 40000);
 const proc = spawn("bin/Playtest.exe", [], {
   env: {
@@ -56,9 +58,43 @@ try {
     await click("form .primary");
     await p.waitForSelector("#title");
     assert.equal(await p.innerText("#title"), name);
+    if (site === "Shell")
+      assert.doesNotMatch(await p.innerText("output"), /TypeError/);
   }
   await p.waitForSelector("#name");
-  if (process.env.BUILDER) {
+  if (process.env.SHOWCASE) {
+    await p
+      .locator("#list")
+      .getByText("Atlas Works · 120 halls", { exact: true })
+      .click();
+    await p.waitForSelector("#allLines");
+    assert.match(await p.innerText("#clock"), /Paused/);
+    await delay(350);
+    await shot("atlas-floor");
+    await click("#allLines");
+    assert((await p.locator("#lineCards button.running").count()) >= 65);
+    console.log(await p.innerText("#boardTitle"));
+    await delay(400);
+    await shot("atlas-board");
+    await p.locator("#lineCards button.running").first().click();
+    await p.waitForSelector("#lineBoard", { state: "hidden" });
+    await delay(300);
+    await shot("atlas-batch");
+    await click("#home");
+    await p.selectOption("#hallPicker", "0");
+    await p.waitForFunction(
+      () => document.querySelector("#hallTitle").innerText === "Hall 1 of 120",
+    );
+    await delay(350);
+    await shot("atlas-hub");
+    await click("#speed10");
+    await delay(2300);
+    await click("#speed0");
+    assert.deepEqual(errors, []);
+    await click("#leave");
+    await p.waitForSelector("#library");
+    console.log("PASS Atlas Works load, inspect, run, close");
+  } else if (process.env.BUILDER) {
     await builder({ p, create, click, delay, shot });
     assert.deepEqual(errors, []);
   } else if (process.env.QUALIFY) {

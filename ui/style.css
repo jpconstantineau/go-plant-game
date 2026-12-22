@@ -561,3 +561,27 @@ nav {
  #shop #palette img{height:42px}
  #shop #palette button{min-height:82px}
 }
+#shop #addBay{margin-bottom:4px}
+#planKit{display:grid;grid-template-columns:1fr 1.2fr 54px;gap:4px;align-items:center;margin-bottom:12px}
+#planKit button,#planKit input,#allLines{padding:5px;margin:0;min-height:31px;font-size:12px}
+#planKit button{background:#30474d}
+#planKit #runSize{width:100%;box-sizing:border-box}
+#planKit .linkMode{grid-column:span 2;display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;color:#d4e1e4}
+#addGoods{grid-column:span 2}
+#runMetres{font-size:12px;color:#85e0ce;text-align:center}
+#shop #allLines{width:100%;background:#165951;color:#b7ffdf;margin:4px 0}
+#flowPanel h3{margin:12px 0 6px}
+#batchFlow button{display:block;width:100%;text-align:left;white-space:pre-line;font-size:12px;padding:7px 8px;margin:4px 0;border-left:3px solid #56d7ff;background:#223940}
+#batchFlow button[data-step="out"]{border-color:#ffae46}
+#batchFlow button[data-step="run"]{border-color:#79eeb1}
+#batchFlow button[data-step="move"]{border-color:#dab3ff}
+#batchFlow{max-height:235px;overflow:auto;scrollbar-width:thin;color:#bbd2d5;font-size:12px}
+#lineBoard{position:absolute;inset:84px 2vw 28px;z-index:10;border-radius:14px;padding:18px;background:#102126fa;box-shadow:0 10px 34px #0b1219aa}
+#lineBoard h2{margin:5px 0 15px;font-size:20px}
+#closeBoard{float:right}
+#lineCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(174px,1fr));gap:8px;align-content:start;max-height:calc(100% - 68px);overflow:auto;scrollbar-width:thin}
+#lineCards button{display:flex;align-items:center;gap:6px;white-space:pre-line;font-size:12px;text-align:left;line-height:1.45;padding:7px;margin:0;background:#263a41;border-top:2px solid #6ce4a7}
+#lineCards img{width:58px}
+#lineCards button:hover{background:#36515c}
+#lineCards button.setup{border-color:#ffb241}
+#lineCards button strong{color:#a4eed9;display:block}

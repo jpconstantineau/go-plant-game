@@ -6,9 +6,17 @@ Windows 11 manufacturing simulation in Go, Wails v3, SQLite and Three.js. Work i
 
 Choose **Factory** to build from two leased benches. Choose **Industrial district** for a 120-hall start. The game has 26 production families with 78 variants plus starter seal kits. Buying equipment changes the work NPCs can accept. Select a machine to see compatible families and outstanding station needs. A product engineer develops the third variant. Follow an operator to see time spent practicing each job.
 
-Try a radiator line in **Factory**. Switch to **Plan**, choose **Place a bay** and point at the leftmost pad. The preview includes the route and price. Click to buy or press Esc to cancel. In **Customer demand**, inspect **Compact radiator** and click **Tank crimper** and **Leak test** in turn to put each on a free pad. Return to **Center** and watch the installer, operators and cart. Buying another copy lets the crew split work when the other resources are available.
+### Tour a running plant
 
-The toolbox pictures use the same models as the floor. Captions start off. Look for a turning green beacon during a cycle, an output crate at a blocked machine and a red cross during a service stop. **Labels** switches captions on. In **Departments and expansion**, open another hall. The hall selector changes the 3D view. All halls keep running until you pause.
+Load **Atlas Works · 120 halls** in the plant library. It opens paused at 13:05. Choose **Live production** to inspect the [district board](evidence/atlas-board.png), click any card to visit its machine and press 1× or 10× to watch it run. Hall 11 runs several tent variants. Hall 1 shows [two custom bays and both kinds of warehouse rack](evidence/atlas-hub.png). On another PC, `go run ./cmd/showcase` creates a new SQLite plant in the game's save directory. It uses normal purchases, staffing and gameplay to reach a busy checkpoint. Each run creates a separate save.
+
+### Design a floor
+
+Try a radiator line in **Factory**. Switch to **Plan**, choose **Place a bay** and point at the first pad. Use the number beside **Aisle** to set length in 2 m squares. Press **R** with a tool selected to rotate it. **Manual bay links** lets you choose the connection by placing your own aisle runs. The preview includes the route and price. Click to buy or press Esc to cancel. In **Customer demand**, inspect **Compact radiator** and click **Tank crimper** and **Leak test** in turn to put each on a free pad. Return to **Center** and watch the installer, operators and cart. Buying another copy lets the crew split work when the other resources are available.
+
+The toolbox pictures use the same models as the floor. Captions start off. Look for a turning green beacon during a cycle, an orange tray holding completed work and a red cross during a service stop. **Labels** switches captions on. In **Departments and expansion**, open another hall. The hall selector changes the 3D view. All halls keep running until you pause.
+
+**Parts rack** adds 12 parts spaces. **Goods rack** adds eight finished goods slots. Follow the **Batch flow** buttons to see [incoming parts](evidence/batch-in.png), the current operation and [finished WIP awaiting pickup](evidence/batch-out.png). A finished goods rack creates an extra handling trip. Try putting one far from shipping.
 
 [See the toolbox](evidence/toolbox-catalog.png) · [Place a line](evidence/toolbox-plan.png) · [Watch the floor](evidence/toolbox-floor.png) · [Find the stopped bench](evidence/toolbox-maintenance.png) · [Browse the 51 equipment models](docs/dynamics/toolbox.html)
 

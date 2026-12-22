@@ -74,14 +74,17 @@ func supportTool(tool string) bool {
 }
 
 func (w *World) buildWorkshop(a Action) error {
+	if a.Turn < 0 || a.Turn > 3 {
+		return errors.New("invalid orientation")
+	}
 	s := w.Site
 	if s.Expanding {
 		return errors.New("east hall under construction")
 	}
 	draft := s.clone()
 	switch a.Tool {
-	case "Production bay":
-		if err := draft.addBay(Point{a.X, a.Z}); err != nil {
+	case "Production bay", "Aisle":
+		if err := draft.addRun(a); err != nil {
 			return err
 		}
 	case "East hall":
@@ -95,6 +98,9 @@ func (w *World) buildWorkshop(a Action) error {
 				cost = offer.Cost
 			}
 		}
+		if rack(a.Tool) {
+			cost = 40000
+		}
 		if cost == 0 {
 			return errors.New("unknown machine")
 		}
@@ -103,44 +109,14 @@ func (w *World) buildWorkshop(a Action) error {
 				return errors.New("machine already on site")
 			}
 		}
-		width := 1
-		if slices.Contains(equipment[:], a.Tool) {
-			width = 2
-		}
-		for _, cell := range s.Layout {
-			if cell.Kind != "Aisle" || (cell.State != "Live" && !cell.Bay) || cell.Z <= 3 || cell.X+width > s.width() {
-				continue
-			}
-			point := Point{cell.X, cell.Z - 1}
-			if (a.X != 0 || a.Z != 0) && point != (Point{a.X, a.Z}) {
-				continue
-			}
-			if len(s.path("Services", gate, cell.Point, !cell.Bay)) == 0 || len(s.path("Aisle", gate, cell.Point, !cell.Bay)) == 0 {
-				continue
-			}
-			vacant := true
-			for _, b := range s.Layout {
-				for i := 0; i < width; i++ {
-					if b.contains(Point{point.X + i, point.Z}) {
-						vacant = false
-					}
-				}
-			}
-			if !vacant {
-				continue
-			}
-			draft.Layout = append(draft.Layout, Asset{Kind: a.Tool, Point: point, State: "Draft", Port: cell.Point, Width: width, Depth: 1, Cost: cost})
-			draft.Quote += cost
-			break
-		}
-		if draft.Quote == s.Quote {
-			return errors.New("choose a free bay along the powered aisle or extend the hall")
+		if err := draft.fit(a, cost); err != nil {
+			return err
 		}
 	}
 	if draft.Quote+100000 > w.Cash {
 		return errors.New("purchase would use the crew’s $1,000 operating reserve")
 	}
-	if a.Tool != "Production bay" && a.Tool != "East hall" && !supportTool(a.Tool) {
+	if a.Tool != "Aisle" && a.Tool != "Production bay" && a.Tool != "East hall" && !supportTool(a.Tool) {
 		p := w.Portfolio
 		if p.Serial == nil {
 			p.Serial = map[string]int{}

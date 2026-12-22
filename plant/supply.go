@@ -35,7 +35,7 @@ func (m *Market) WIP() int {
 	n := 0
 	for _, j := range m.Jobs {
 		if !j.Cancelled && j.Released && j.Ready == 0 {
-			n++
+			n += j.units()
 		}
 	}
 	return n
@@ -82,7 +82,7 @@ func (w *World) release(t int) {
 		if j.Cancelled || j.Released || !j.Paid {
 			continue
 		}
-		if m.WIP() >= m.Limit {
+		if m.WIP()+j.units() > m.Limit {
 			m.Backlog = "WIP allowance exhausted"
 			return
 		}

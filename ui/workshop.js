@@ -1,3 +1,4 @@
+import { monitor } from "./batches.js";
 import { stage } from "./customers.js";
 const money = (cents) => "$" + (cents / 100).toLocaleString("en-US");
 const unit = (a) => a.Unit || a.Kind;
@@ -43,6 +44,7 @@ export function workshopUI($, act, guard, scene, call) {
     last,
     point,
     layout;
+  const watch = monitor($, scene, act, guard);
   const box = toolbox($, scene, call, act, guard);
   const mark = (active) => (active ? box.arm(tools.value) : box.cancel());
   tools.onchange = (event) => {
@@ -161,7 +163,7 @@ export function workshopUI($, act, guard, scene, call) {
       sum("OnDuty").toLocaleString("en-US") +
       " on duty · " +
       sum("Running") +
-      " processing · " +
+      " active incl. setup · " +
       sum("Shipped") +
       " shipped · " +
       sum("Late") +
@@ -213,6 +215,7 @@ export function workshopUI($, act, guard, scene, call) {
       m = w.Market,
       s = w.Site,
       active = w.Mode === "Workshop";
+    watch(v, active && !showLine);
     $("#shop").hidden = !active || showLine;
     $("#life").hidden = !active;
     $("#rule").hidden = active;

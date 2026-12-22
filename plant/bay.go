@@ -32,38 +32,64 @@ func (s *Session) PreviewBuild(a Action) (BuildPreview, error) {
 	return BuildPreview{Assets: h.Site.Layout[before:], Cost: h.Site.Quote - quote}, nil
 }
 
-// A bay has four work pads and a parallel service aisle. Route the spur
-// around equipment and reserved pads, starting construction at the live end.
-func (s *Site) addBay(origin Point) error {
-	if origin.Z < 3 || origin.Z >= 39 || origin.X < 0 || origin.X > s.width()-4 {
-		return errors.New("choose four open columns inside the hall, clear of the office")
+func (a Asset) pad() Point { return a.Point.plus(directions[(a.PadFace+2)%4]) }
+
+// Aisle Turn is reserved for one-way routing. A pad's facing is independent.
+// Construct from the nearest existing network edge, even for a backwards drag.
+func (s *Site) addRun(a Action) error {
+	bay := a.Tool == "Production bay"
+	n := a.Length
+	if n == 0 {
+		n = 1
+		if bay {
+			n = 4
+		}
 	}
-	blocked := map[Point]bool{}
-	aisles := map[Point]bool{}
-	for _, a := range s.Layout {
-		switch a.Kind {
+	if n < 1 || n > 60 {
+		return errors.New("choose a length of 1 to 60 squares")
+	}
+	blocked, aisles := map[Point]bool{}, map[Point]bool{}
+	for _, b := range s.Layout {
+		switch b.Kind {
 		case "Aisle":
-			aisles[a.Point] = true
-			if a.Bay {
-				blocked[Point{a.X, a.Z - 1}] = true
+			aisles[b.Point] = true
+			if b.Bay {
+				blocked[b.pad()] = true
 			}
 		case "Services":
 		default:
-			for x := a.X; x < a.X+a.Width; x++ {
-				for z := a.Z; z < a.Z+a.Depth; z++ {
+			for x := b.X; x < b.X+b.Width; x++ {
+				for z := b.Z; z < b.Z+b.Depth; z++ {
 					blocked[Point{x, z}] = true
 				}
 			}
 		}
 	}
-	var ports []Point
-	for x := origin.X; x < origin.X+4; x++ {
-		pad, port := Point{x, origin.Z}, Point{x, origin.Z + 1}
-		if blocked[pad] || blocked[port] || aisles[pad] || aisles[port] {
-			return errors.New("bay needs a clear four by two rectangle")
+	valid := func(p Point) bool { return p.inside() && p.Z >= 3 && p.X < s.width() && !blocked[p] }
+	origin := Point{a.X, a.Z}
+	d := directions[a.Turn]
+	step := d
+	if bay {
+		step = Point{1, 0}
+		if d.X != 0 {
+			step = Point{0, 1}
 		}
-		blocked[pad] = true
-		ports = append(ports, port)
+	}
+	ports := make([]Point, 0, n)
+	for range n {
+		p := origin
+		if bay {
+			if !valid(p) || aisles[p] {
+				return errors.New("pad overlaps reserved or occupied space")
+			}
+			blocked[p] = true
+			p = p.plus(d)
+		}
+		if !valid(p) || aisles[p] {
+			return errors.New("choose clear aisle squares inside the hall")
+		}
+		ports = append(ports, p)
+		origin = origin.plus(step)
 	}
 	queue := slices.Clone(ports)
 	back := map[Point]Point{}
@@ -74,7 +100,6 @@ func (s *Site) addBay(origin Point) error {
 		pos := queue[0]
 		queue = queue[1:]
 		if aisles[pos] {
-			// Build toward the connected pad, then extend in both directions.
 			var path []Point
 			for pos = back[pos]; ; pos = back[pos] {
 				path = append(path, pos)
@@ -82,31 +107,73 @@ func (s *Site) addBay(origin Point) error {
 					break
 				}
 			}
-			for x := pos.X - 1; x >= origin.X; x-- {
-				path = append(path, Point{x, pos.Z})
+			pivot := slices.Index(ports, pos)
+			for i := pivot - 1; i >= 0; i-- {
+				path = append(path, ports[i])
 			}
-			for x := pos.X + 1; x < origin.X+4; x++ {
-				path = append(path, Point{x, pos.Z})
-			}
+			path = append(path, ports[pivot+1:]...)
 			for _, pt := range path {
 				if err := s.place("Aisle", pt, 0); err != nil {
 					return err
 				}
-				s.Layout[len(s.Layout)-1].Bay = slices.Contains(ports, pt)
+				if bay && slices.Contains(ports, pt) {
+					b := &s.Layout[len(s.Layout)-1]
+					b.Bay = true
+					b.PadFace = a.Turn
+				}
 				if err := s.place("Services", pt, 0); err != nil {
 					return err
 				}
 			}
 			return nil
 		}
-		for _, d := range directions {
-			next := pos.plus(d)
-			if _, seen := back[next]; seen || blocked[next] || next.Z < 3 || next.X >= s.width() || !next.inside() {
+		for _, dir := range directions {
+			next := pos.plus(dir)
+			if _, seen := back[next]; seen || !valid(next) || (!bay || a.Manual) && !aisles[next] {
 				continue
 			}
 			back[next] = pos
 			queue = append(queue, next)
 		}
 	}
-	return errors.New("no route for power and material handling")
+	return errors.New("connect this run to an aisle or enable automatic bay links")
+}
+
+func (s *Site) fit(a Action, cost int64) error {
+	width, depth := 1, 1
+	if slices.Contains(equipment[:], a.Tool) {
+		if a.Turn%2 == 0 {
+			width = 2
+		} else {
+			depth = 2
+		}
+	}
+	for _, cell := range s.Layout {
+		if cell.Kind != "Aisle" {
+			continue
+		}
+		point := cell.Point.plus(directions[(a.Turn+2)%4])
+		if (a.X != 0 || a.Z != 0) && point != (Point{a.X, a.Z}) {
+			continue
+		}
+		if !point.inside() || point.Z < 3 || point.X+width > s.width() || point.Z+depth > 40 {
+			continue
+		}
+		unit := Asset{Kind: a.Tool, Point: point, State: "Draft", Port: cell.Point, Width: width, Depth: depth, Turn: a.Turn, Cost: cost}
+		if slices.ContainsFunc(s.Layout, func(b Asset) bool {
+			if b.Bay && unit.contains(b.pad()) && b.PadFace != a.Turn {
+				return true
+			}
+			return b.Kind != "Services" && b.X < point.X+width && point.X < b.X+b.Width && b.Z < point.Z+depth && point.Z < b.Z+b.Depth
+		}) {
+			continue
+		}
+		if len(s.path("Services", gate, cell.Point, false)) == 0 || len(s.path("Aisle", gate, cell.Point, false)) == 0 {
+			continue
+		}
+		s.Layout = append(s.Layout, unit)
+		s.Quote += cost
+		return nil
+	}
+	return errors.New("face a powered aisle and leave the full footprint clear")
 }

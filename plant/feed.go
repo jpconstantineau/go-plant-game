@@ -23,7 +23,7 @@ func (j *Job) source(id int) string {
 			return j.station(i)
 		}
 	}
-	return "Raw"
+	return j.partsStore()
 }
 func (w *World) feed(v *Vehicle, driver int) {
 	m := w.Market
@@ -43,7 +43,7 @@ func (w *World) feed(v *Vehicle, driver int) {
 					continue
 				}
 				from := j.source(id)
-				if driver == 0 && from == "Raw" {
+				if driver == 0 && len(lot.Sources) == 0 {
 					continue
 				}
 				if !w.book(v, id, from, op.Station, "Input · "+op.Station) {
@@ -52,7 +52,7 @@ func (w *World) feed(v *Vehicle, driver int) {
 				v.Feed = FeedMove{From: from, To: op.Station, Vehicle: v.Kind, Driver: driver, Booked: w.Time, Lots: []int{id}}
 				for _, other := range op.Inputs {
 					x := &m.Lots[other-1]
-					if len(v.Feed.Lots) < v.Capacity && availableLot(x.Place) && j.source(other) == from {
+					if (len(v.Feed.Lots)+1)*j.units() <= v.Capacity && availableLot(x.Place) && j.source(other) == from {
 						x.Place = "Reserved"
 						v.Feed.Lots = append(v.Feed.Lots, other)
 					}
@@ -124,7 +124,7 @@ func (w *World) syncOutputs() {
 				continue
 			}
 			place := w.Market.Lots[op.Output-1].Place
-			if availableLot(place) || place == "Reserved" {
+			if availableLot(place) || place == "Reserved" && !(j.StoredAt > 0 && k == len(j.Operations)-1) {
 				if a := w.Site.asset(j.station(k)); a != nil && a.OutputLot == 0 {
 					a.OutputLot = op.Output
 				}
