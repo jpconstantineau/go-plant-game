@@ -21,7 +21,7 @@ func (w *World) positionTechnician() {
 	if len(w.People) < 3 || w.OffShift || w.onBreak(2) {
 		return
 	}
-	person := &w.People[2]
+	person := &w.People[w.maintenanceIndex(w.technicianPost())]
 	if a := w.technicianPost(); a != nil {
 		if a.RepairLeft > 0 && !a.PartIssued {
 			if w.walk(person, w.Site.asset("Receiving").Port) {
@@ -68,11 +68,11 @@ func (w *World) repairTools() {
 		return
 	}
 	if !a.PartIssued {
-		if !w.atPost(2, s.asset("Receiving").Port) {
+		if !w.atPost(w.maintenanceIndex(a), s.asset("Receiving").Port) {
 			return
 		}
 		if s.Spares == 0 {
-			w.People[2].Duty = "Waiting for spare · " + a.key()
+			w.People[w.maintenanceIndex(a)].Duty = "Waiting for spare · " + a.key()
 			s.ServiceWait++
 			return
 		}
@@ -85,7 +85,10 @@ func (w *World) repairTools() {
 		s.SpareDue = (t + 20) * 60
 		w.Market.SpareRuns = append(w.Market.SpareRuns, KitOrder{Supplier: "Service Parts", Stage: "Production", Parts: 1, Placed: t, Start: t, Finish: t + 2, Road: 16, ETA: t + 20, Promise: t + 20})
 	}
-	if !w.atPost(2, a.Port) {
+	if !w.atPost(w.maintenanceIndex(a), a.Port) {
+		return
+	}
+	if !w.serviceMinute(w.maintenanceIndex(a)) {
 		return
 	}
 	a.RepairLeft--

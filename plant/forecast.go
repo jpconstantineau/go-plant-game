@@ -97,7 +97,7 @@ func (w *World) process(t int) {
 		power, waste := w.Site.Supply[0], w.Site.Supply[3]
 		var flow serviceFlow
 		if w.Mode == "Workshop" {
-			if t%1440 == 480 {
+			if t%1440 == w.shiftEnd() {
 				w.finishShift(t)
 			}
 			flow = w.beginServices()
@@ -122,6 +122,9 @@ func (w *World) process(t int) {
 				}
 				if w.Mode == "Workshop" {
 					op.Hold = w.workshopHold(tool)
+					if w.Factory != nil && op.Hold == "" && op.Operator != 0 {
+						op.Operator = w.operatorAt(tool)
+					}
 					if op.Hold == "" {
 						op.Hold = flow.supply(w.Site, tool)
 						if op.Hold != "" {
@@ -139,6 +142,10 @@ func (w *World) process(t int) {
 				} else {
 					if op.SetupLeft > 0 {
 						op.SetupLeft--
+					} else if w.Factory != nil && op.Operator > 0 {
+						if skill := w.People[op.Operator-1].experience(j.Recipe.Steps[k].Tool); skill != nil {
+							skill.Minutes++
+						}
 					}
 					if w.Mode == "Workshop" && op.End == t && op.Operator > 0 && op.Rework == 0 {
 						w.inspectWork(op)
@@ -172,7 +179,7 @@ func (w *World) process(t int) {
 		w.carryingCost(t)
 	}
 	w.release(t)
-	for i := range m.Jobs {
+	for _, i := range w.queue() {
 		j := &m.Jobs[i]
 		if j.Order > 0 && j.Ready > 0 && j.Loaded == 0 && m.CartFree <= t {
 			travel := 4

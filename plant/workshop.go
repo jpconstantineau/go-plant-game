@@ -27,12 +27,18 @@ func (w *World) openWorkshop() {
 
 func (w *World) salesCatalog() []Product {
 	all := Library("").Catalog()
+	if w.Factory != nil {
+		all = factoryProducts()
+	}
 	if w.Mode != "Workshop" {
 		return all
 	}
 	kit := Product{Recipe: Recipe{Code: "kit", Name: "Seal kit", Family: "Bench work", Revision: 1, Cost: 1400, Price: 4300, Parts: []string{"Seal", "Sleeve"}, Steps: []Step{
 		task("Assembly", "Fitted seal", 4, "Seal", "Sleeve"), task("Test", "Passed", 2, "Fitted seal"),
 	}}, Slots: 1, Lead: 4}
+	if w.Factory != nil {
+		kit.Recipe.Price = 21500
+	}
 	return append(all, kit)
 }
 
@@ -44,10 +50,10 @@ type MachineOffer struct {
 	Cost                                int64
 }
 
-func machinesForSale() []MachineOffer {
+func (w *World) machinesForSale() []MachineOffer {
 	seen := map[string]bool{}
 	var result []MachineOffer
-	for _, p := range Library("").Catalog() {
+	for _, p := range w.salesCatalog() {
 		for _, op := range p.Recipe.Steps {
 			if seen[op.Tool] {
 				continue
@@ -80,7 +86,7 @@ func (w *World) buildWorkshop(a Action) error {
 		}
 	default:
 		var cost int64
-		for _, offer := range machinesForSale() {
+		for _, offer := range w.machinesForSale() {
 			if a.Tool == offer.Tool {
 				cost = offer.Cost
 			}
@@ -157,8 +163,8 @@ func (w *World) buildWorkshop(a Action) error {
 func (w *World) discover() {
 	p := w.Portfolio
 	var products []string
-	for _, product := range Library("").Catalog() {
-		if len(w.missingTools(product.Recipe)) == 0 {
+	for _, product := range w.salesCatalog() {
+		if product.Recipe.Code != "kit" && !w.developing(product.Recipe.Code) && len(w.missingTools(product.Recipe)) == 0 {
 			products = append(products, product.Recipe.Code)
 		}
 	}

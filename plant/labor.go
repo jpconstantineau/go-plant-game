@@ -6,10 +6,19 @@ func (w *World) onBreak(index int) bool {
 		start += 1800
 	}
 	t := w.Time % 86400
+	if w.Factory != nil && t >= 28800 {
+		t -= 28800
+	}
 	return t >= start && t < start+w.BreakMinutes*60
 }
 func (w *World) payroll() {
 	var total int64
+	if f := w.Factory; f != nil {
+		total = f.RetiredPay
+		for _, p := range f.Other {
+			total += p.Wages
+		}
+	}
 	for i := range w.People {
 		p := &w.People[i]
 		rate := int64(1800)
@@ -108,7 +117,7 @@ func (w *World) releaseOvertime(t int) {
 	for i := range w.People {
 		w.People[i].Finishing = false
 	}
-	if t%1440 >= 510 {
+	if t%1440 >= w.shiftEnd()+30 {
 		return
 	}
 	for _, j := range w.Market.Jobs {

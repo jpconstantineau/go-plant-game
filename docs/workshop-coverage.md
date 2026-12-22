@@ -2,7 +2,13 @@
 
 [Workshop](workshop.md) · [Dynamics](dynamics/README.md) · [Production catalog](../plant/catalog.go) · [Route checks](../plant/workshop_test.go) · [Staff and freight tests](../plant/realism_test.go) · [Receiving door in the Windows playthrough](../evidence/truck-at-gate.png)
 
-## Counting the floor
+## Factory and industrial district
+
+The new modes use [78 product variants in 26 families plus a seal kit](dynamics/routes.md). Each of 48 production station types has a staffed route or supported bench automation. The purchase menu adds a dispatch rack, maintenance bay and transfer belt. There are 46 operator qualification groups because Assembly shares a credential with Saw and Wiring shares one with Calibration. The ten original staff posts include mechanical service. Eight additional roles cover product engineering, expediting, incoming inspection, warehouse counting, shipping, tool setting, electrical service and final release. Operator jobs are identified by station type and serial. Relief is a temporary assignment.
+
+See [the evidence and make-or-buy choices](research/factory-routes.md), [the added loops](dynamics/industrial.md) and [public session playthroughs](../plant/campus_test.go). The following counts and gap list describe the original Workshop only.
+
+## Counting the classic floor
 
 | What is counted | Count | Scope |
 |---|---:|---|
@@ -43,7 +49,7 @@ Every current catalog recipe has a purchasable or leased station for each step a
 - **Operator qualifications** include Bench and saw, Electrical, Grinder, Test, Lathe, Gear cutter, Shear, Bender, Coater, Panel saw, Edge bander, Drill, Press, Electrical test, Packer, Balancer, Mill, Roller, Truing and Rail punch. Bench and saw covers Assembly and Saw. Electrical covers Wiring and Calibration. Electrical test is separate. Automation can release an operator for training or reassignment.
 - **An individual** cannot staff simultaneous posts. Workstations can need two people. At the end of a shift an in-progress calibration needs the same operator and technician through completion or suspension. Overtime pays 150% for at most 30 minutes. It cannot start a fresh order, move a pallet after hours or revive a broken station.
 
-## What is still missing
+## What the classic workshop omits
 
 No station or job is missing **against the current in-game recipes**. These are deliberately compressed routes. A real plant would depend on product specifications, materials, purchased subassemblies and required quality checks.
 
@@ -56,4 +62,4 @@ No station or job is missing **against the current in-game recipes**. These are 
 | Sales, procurement, planning and management are scheduler-driven. Opening relief has no general shift-cover dispatcher. | Individual office backlogs, absence coverage, additional shifts and handoffs. The player would see orders waiting for decisions by staff. |
 | Directional pedestrian segments, a timed crossing and a two-lane aisle | Vehicle turning envelopes, pedestrian group spacing at work pads, route closures and more complicated intersections. External roads use travel times rather than a street network. |
 
-These are future mechanics. They are outside the tested coverage claim.
+The new factory models these interactions at the resolution described in [campus dynamics](dynamics/industrial.md). The original workshop remains available for comparison.

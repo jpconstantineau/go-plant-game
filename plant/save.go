@@ -17,15 +17,18 @@ import (
 )
 
 type Person struct {
-	Finishing                bool   `json:",omitempty"`
-	Overtime                 int    `json:",omitempty"`
-	TrafficWait              int    `json:",omitempty"`
-	SecondTrade, Learning    string `json:",omitempty"`
-	Study, StudyAt, MentorID int    `json:",omitempty"`
-	Teaching                 bool   `json:",omitempty"`
-	Trade                    string `json:",omitempty"`
-	Walking                  bool   `json:",omitempty"`
-	WalkTo                   Point  `json:",omitzero"`
+	Effort, AbsentUntil      int         `json:",omitempty"`
+	Specialist               bool        `json:",omitempty"`
+	Skills                   [4]Practice `json:",omitzero"`
+	Finishing                bool        `json:",omitempty"`
+	Overtime                 int         `json:",omitempty"`
+	TrafficWait              int         `json:",omitempty"`
+	SecondTrade, Learning    string      `json:",omitempty"`
+	Study, StudyAt, MentorID int         `json:",omitempty"`
+	Teaching                 bool        `json:",omitempty"`
+	Trade                    string      `json:",omitempty"`
+	Walking                  bool        `json:",omitempty"`
+	WalkTo                   Point       `json:",omitzero"`
 	Fatigue, NextWalk        int
 	Wages                    int64
 	ID                       int
@@ -34,7 +37,10 @@ type Person struct {
 	History                  uint64 `json:",string"`
 }
 type World struct {
-	WorkshopSpeed                              int `json:",omitempty"`
+	Factory                                    *Industry `json:",omitempty"`
+	Halls                                      []*World  `json:",omitempty"`
+	Focus                                      int       `json:",omitempty"`
+	WorkshopSpeed                              int       `json:",omitempty"`
 	AisleClosed                                bool
 	Attempt                                    *Attempt
 	Observation                                Observation
@@ -51,6 +57,7 @@ type World struct {
 	OffShift                                   bool
 }
 type View struct {
+	Campus    []HallSummary
 	Inquiries []Inquiry
 	Machines  []MachineOffer
 	Outlook   []Offer
@@ -134,11 +141,21 @@ func (s *Session) Create(name, mode string) (View, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	name = strings.TrimSpace(name)
+	industrial, campus := mode == "Factory" || mode == "Campus", mode == "Campus"
+	if industrial {
+		mode = "Workshop"
+	}
 	var portfolio *Portfolio
 	if mode == "Workshop" {
 		portfolio = &Portfolio{Vehicle: 2, Staging: 2, Technicians: 1, RepeatPolicy: 2, Estimate: Estimate{Cash: 1209400, Tools: []string{"Assembly", "Test"}}, Selected: []string{"kit"}}
 	}
 	stress := mode == "Works"
+	if industrial {
+		portfolio.Cash = 3500000
+		if campus {
+			portfolio.Cash = 500000000
+		}
+	}
 	if stress {
 		codes := []string{}
 		for _, p := range s.Catalog() {
@@ -180,6 +197,9 @@ func (s *Session) Create(name, mode string) (View, error) {
 		s.view.World.Site = newSite(portfolio.Cash)
 		s.view.World.Site.equip("Shell")
 		if mode == "Workshop" {
+			if industrial {
+				s.view.World.Factory = &Industry{}
+			}
 			s.view.World.openWorkshop()
 			s.view.Speed = 60
 			s.view.World.WorkshopSpeed = 60
@@ -199,8 +219,15 @@ func (s *Session) Create(name, mode string) (View, error) {
 		s.view.World.commission()
 	}
 	s.lastSave = 0
-	s.view.World.Events.Schedule(Event{At: 28800, Phase: Availability})
+	s.view.World.Events.Schedule(Event{At: s.view.World.shiftEnd() * 60, Phase: Availability})
 	s.view.World.schedule()
+	if campus {
+		if err := s.view.World.campusStart(); err != nil {
+			s.db = nil
+			db.Close()
+			return View{}, err
+		}
+	}
 	if stress {
 		w := &s.view.World
 		w.Mode = "Works"

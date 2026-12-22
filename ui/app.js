@@ -136,10 +136,16 @@ function paint(v) {
     message("Paused · " + v.SaveError + " · Retry save or save a copy");
   const w = v.World,
     p = w.People[selected] || w.People[0];
-  if ($("#follow").options.length !== w.People.length) {
+  if (
+    $("#follow").options.length !== w.People.length ||
+    (w.Factory &&
+      w.People.some((p, i) => $("#follow").options[i]?.text !== p.Name))
+  ) {
     $("#follow").replaceChildren(
       ...w.People.map((p, i) => new Option(p.Name, i)),
     );
+    if (selected >= w.People.length) selected = 0;
+    $("#follow").value = String(selected);
     $("#follow").hidden = w.People.length < 2;
   }
   $("#person").textContent = p.Name;
@@ -148,7 +154,20 @@ function paint(v) {
     " · " +
     p.Duty +
     (p.Trade ? " · Qualified for " + p.Trade : "") +
-    " · 08–16 h" +
+    (w.Factory && w.Time % 86400 >= 28800 ? " · 16–00 h" : " · 08–16 h") +
+    (p.Skills || [])
+      .filter((s) => s.Job)
+      .map(
+        (s) =>
+          " · " +
+          s.Job +
+          " " +
+          s.Minutes +
+          " min (" +
+          Math.round(100 / (1 + Math.max(0, 60 - s.Minutes) / 120)) +
+          "% pace)",
+      )
+      .join("") +
     (p.Overtime ? " · " + Math.floor(p.Overtime / 60) + " min overtime" : "") +
     (p.TrafficWait ? " · " + p.TrafficWait + " s waiting to walk" : "") +
     (w.PendingBreak ? " · Planned break " + w.PendingBreak + " min" : "");

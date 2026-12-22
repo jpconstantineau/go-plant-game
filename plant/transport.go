@@ -142,10 +142,38 @@ func (w *World) drive(v *Vehicle) {
 			return
 		}
 	}
+	if f := w.Factory; f != nil && v.Kind != "Transfer belt" && (v.Stage == "Approach" || v.Stage == "Travel") {
+		// Swing into a recessed load bay. The forklift's tail sweeps the adjacent port.
+		x := v.At.X
+		lo, hi := x, x
+		if v.Kind == "Forklift" {
+			lo = max(0, x-1)
+			hi = min(75, x+1)
+		}
+		for k := lo; k <= hi; k++ {
+			if f.ElbowUntil[k] > w.Time || f.PadUntil[k] > w.Time {
+				v.Wait++
+				v.Due = w.Time + 1
+				v.Reason = "Bay occupied"
+				return
+			}
+		}
+		for k := lo; k <= hi; k++ {
+			f.ElbowUntil[k] = w.Time + 6
+		}
+		f.Turns++
+	}
 	switch v.Stage {
 	case "Approach":
 		v.Stage = "Load"
 		v.Due = w.Time + 10
+		if w.Factory != nil && v.Kind != "Transfer belt" {
+			driver := 6
+			if v.Kind == "Forklift" {
+				driver = 7
+			}
+			v.Due = w.Time + 6 + w.People[driver].handlingSeconds(10)
+		}
 	case "Load":
 		path := w.Site.path("Aisle", v.At, v.End, true)
 		if w.Portfolio != nil && v.Destination == "Carrier staging" {
@@ -184,6 +212,13 @@ func (w *World) drive(v *Vehicle) {
 	case "Travel":
 		v.Stage = "Unload"
 		v.Due = w.Time + 10
+		if w.Factory != nil && v.Kind != "Transfer belt" {
+			driver := 6
+			if v.Kind == "Forklift" {
+				driver = 7
+			}
+			v.Due = w.Time + 6 + w.People[driver].handlingSeconds(10)
+		}
 	case "Unload":
 		if v.Destination == "Belt" {
 			if w.Site.Belt.Slots[0] != 0 {
@@ -211,6 +246,7 @@ func (w *World) drive(v *Vehicle) {
 			}
 		}
 		lot.Place = v.Destination
+		w.verifyStore(v, lot)
 		lot.Arrive = w.Time
 		if lot.Place == "Finished" {
 			w.Line.ReadyTimes = append(w.Line.ReadyTimes, w.Time/60)

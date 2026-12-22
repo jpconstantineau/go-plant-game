@@ -77,7 +77,7 @@ func (w *World) release(t int) {
 		count++
 	}
 	m.Backlog = ""
-	for i := range m.Jobs {
+	for _, i := range w.queue() {
 		j := &m.Jobs[i]
 		if j.Cancelled || j.Released || !j.Paid {
 			continue

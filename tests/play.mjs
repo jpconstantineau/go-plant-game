@@ -121,6 +121,55 @@ try {
         .count(),
       0,
     );
+    await create("Forge", "Factory");
+    await click("#speed0");
+    await p.selectOption("#shopTool", "Tank crimper");
+    assert.match(await p.innerText("#shopFit"), /Radiators.*Leak test/);
+    await click("#buyMachine");
+    await p.selectOption("#shopTool", "Leak test");
+    await click("#buyMachine");
+    await click("#campus summary");
+    await click("#copyHall");
+    await p.waitForFunction(
+      () => document.querySelector("#hallPicker").options.length === 2,
+    );
+    await p.selectOption("#hallPicker", "1");
+    await p.waitForFunction(
+      () => document.querySelector("#hallTitle").textContent === "Hall 2 of 2",
+    );
+    assert.match(await p.innerText("#shopAssets"), /Tank crimper/);
+    await click("#leave");
+    await p.waitForSelector("#library");
+    await create("District", "Campus");
+    await p.waitForFunction(
+      () => document.querySelector("#hallPicker").options.length === 120,
+    );
+    await p.waitForFunction(
+      () =>
+        /3,0\d+ on duty/.test(
+          document.querySelector("#campusTotals").textContent,
+        ),
+      undefined,
+      { timeout: 32000 },
+    );
+    await p.selectOption("#hallPicker", "19");
+    await p.waitForFunction(
+      () =>
+        document.querySelector("#hallTitle").textContent === "Hall 20 of 120",
+    );
+    await p.waitForFunction(
+      () =>
+        / [1-9]\d* shipped/.test(
+          document.querySelector("#campusTotals").textContent,
+        ),
+      undefined,
+      { timeout: 180000 },
+    );
+    await click("#speed0");
+    console.log("Campus", await p.innerText("#campusTotals"));
+    await shot("campus");
+    await click("#leave");
+    await p.waitForSelector("#library");
     await create("Foundry", "Workshop");
     await p.waitForSelector("#salesSignal");
     assert.match(await p.innerText("#salesSignal"), /Brookside Water/);

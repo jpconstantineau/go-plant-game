@@ -205,6 +205,9 @@ func (w *World) manage() {
 		}
 	}
 	hour := w.Time % 86400
+	if w.Factory != nil && hour >= 28800 {
+		hour -= 28800
+	}
 	if hour >= 28800 || hour >= 14400 && hour < 14400+w.BreakMinutes*60 {
 		site.Staffing = "Manager off duty"
 		return
@@ -281,6 +284,9 @@ func (w *World) install() {
 				duration := 3
 				if a.zone() {
 					duration = 25
+					if w.Factory != nil {
+						duration = worker.handlingSeconds(duration)
+					}
 				}
 				s.Finish = w.Time + len(s.Walk)*2 + duration
 			}
@@ -313,6 +319,9 @@ func (w *World) install() {
 				return
 			}
 			if w.Time < s.Finish {
+				if w.Factory != nil {
+					worker.handlingPractice()
+				}
 				a.State = "Installing"
 				if w.Time+2 >= s.Finish {
 					a.State = "Testing"

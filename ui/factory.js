@@ -519,12 +519,14 @@ export function factory(host, pick) {
           return { ...p, X: p.X - 0.36, Z: p.Z + laneZ(vehicle) };
         if (p.Walking)
           return { ...p, Z: p.Z + (p.WalkTo.X * 2 + 1 > p.X ? -0.88 : 0.88) };
+        if (p.Role === "Product engineer" || p.Role === "Expediter")
+          return { ...p, X: p.Role === "Expediter" ? 4 : 2, Z: 4.2 };
         const desk = officeStaff.indexOf(i);
         if (desk >= 0) return { ...p, X: 2 + desk * 1.45, Z: 2.6 };
         return {
           ...p,
-          X: p.X + (i === 2 || p.MentorID ? 0.46 : -0.35),
-          Z: p.Z + (i === 8 ? 0.91 : -0.91),
+          X: p.X + (i === 2 || p.Specialist || p.MentorID ? 0.46 : -0.35),
+          Z: p.Z + (i === 8 || (p.Specialist && i < 15) ? 0.91 : -0.91),
         };
       });
     people = list;

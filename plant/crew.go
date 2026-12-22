@@ -131,7 +131,7 @@ func (w *World) workshopHold(tool string) string {
 	if !a.automatic() && w.operatorAt(tool) == 0 {
 		return "Awaiting operator"
 	}
-	if needsTech(a.Kind) && (w.technicianPost() != a || !w.atPost(2, a.Port)) {
+	if needsTech(a.Kind) && (w.technicianPost() != a || !w.atPost(w.maintenanceIndex(a), a.Port)) {
 		return "Awaiting technician"
 	}
 	return ""

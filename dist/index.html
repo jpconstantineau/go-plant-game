@@ -22,6 +22,8 @@
         />
         <label for="site">Starting site</label
         ><select id="site">
+          <option value="Factory">Factory · Build a production campus</option>
+          <option value="Campus">Industrial district · 120 working halls</option>
           <option value="Workshop">Open workshop · Build and observe</option>
           <optgroup label="Rescue challenges">
             <option value="Busy">The busy plant</option>
@@ -85,6 +87,19 @@
         ><button id="save">Save</button><button id="export">Save copy</button>
       </header>
       <article hidden id="shop">
+        <section id="campus" hidden>
+          <small>PRODUCTION CAMPUS</small>
+          <h2 id="hallTitle"></h2>
+          <p id="campusTotals"></p>
+          <select id="hallPicker" aria-label="Inspect production hall"></select>
+          <details>
+            <summary>Departments and expansion</summary>
+            <p id="departmentStatus"></p>
+            <p>Transfer $12,000 from Hall 1 to open a leased hall. A copy pays for its machines from this budget.</p>
+            <button id="leaseHall">Empty hall</button>
+            <button id="copyHall">Copy machines</button>
+          </details>
+        </section>
         <small>WORKSHOP · CONSTRUCTION</small>
         <h2>Machine shop</h2>
         <select id="shopTool" aria-label="Equipment for sale"></select>

@@ -35,7 +35,8 @@ export function workshopUI($, act, guard, scene) {
   const tools = $("#shopTool"),
     buy = $("#buyMachine"),
     pick = $("#placeMachine");
-  let requests = [],
+  let industrial = false,
+    requests = [],
     offers = [],
     lastReport = "",
     placing = false,
@@ -68,7 +69,14 @@ export function workshopUI($, act, guard, scene) {
     const groups = new Map();
     for (const r of fit) {
       if (!groups.has(r.Family)) groups.set(r.Family, []);
-      groups.get(r.Family).push(r.Product);
+      const missing = (r.Missing || []).filter((t) => t !== tools.value);
+      groups
+        .get(r.Family)
+        .push(
+          r.Product +
+            (r.Developing ? " (engineering)" : "") +
+            (industrial && missing.length ? " → " + missing.join(" + ") : ""),
+        );
     }
     const rows = [...groups].map(
       ([name, products]) => name + " · " + products.join(", "),
@@ -84,7 +92,9 @@ export function workshopUI($, act, guard, scene) {
         ? "Booked #" + q.Order
         : q.Missing?.length
           ? "Needs " + q.Missing.join(" + ")
-          : "Ready for sales review";
+          : q.Developing
+            ? "Awaiting engineering"
+            : "Ready for sales review";
     const ranked = [...requests].sort(
       (a, b) => (a.Missing?.length || 0) - (b.Missing?.length || 0),
     );
@@ -143,7 +153,71 @@ export function workshopUI($, act, guard, scene) {
     )();
     return true;
   }
+  $("#hallPicker").onchange = guard(() =>
+    act("ViewHall", Number($("#hallPicker").value)),
+  );
+  $("#leaseHall").onclick = guard(() => act("Lease", 0));
+  $("#copyHall").onclick = guard(() => act("Replicate", 0));
+  function campus(v) {
+    const w = v.World,
+      f = w.Factory,
+      h = v.Campus;
+    $("#campus").hidden = !f;
+    if (!f) return;
+    const sum = (k) => h.reduce((n, row) => n + row[k], 0);
+    $("#hallTitle").textContent =
+      "Hall " + ((w.Focus || 0) + 1) + " of " + h.length;
+    $("#campusTotals").textContent =
+      sum("OnDuty").toLocaleString("en-US") +
+      " on duty · " +
+      sum("Running") +
+      " processing · " +
+      sum("Shipped") +
+      " shipped · " +
+      sum("Late") +
+      " late";
+    const pick = $("#hallPicker");
+    if (pick.options.length !== h.length)
+      pick.replaceChildren(...h.map((a) => new Option("", a.Number)));
+    for (const a of h) {
+      const label =
+        "H" +
+        (a.Number + 1) +
+        " · " +
+        (a.Processing?.length ? a.Processing : a.Products).join(" / ") +
+        " · " +
+        a.Running +
+        " active · " +
+        a.Shipped +
+        " shipped";
+      if (pick.options[a.Number].text !== label)
+        pick.options[a.Number].text = label;
+    }
+    pick.value = String(w.Focus || 0);
+    $("#departmentStatus").textContent = [
+      f.Design
+        ? "Designing " + f.Design + " · " + f.Engineering + "/120 min"
+        : "Designs released · " + (f.Developed?.length || 0),
+      "Office review · " + f.Office + "/9 min",
+      f.Promoted ? "Expedite job " + f.Promoted : "Due dates under review",
+      f.Inspected +
+        " kits checked · " +
+        f.Rejected +
+        " returned · " +
+        f.Recounts +
+        " recounts",
+      f.Manifests + " packed · " + f.Detours + " bypass trips",
+      f.Handoffs +
+        " handoffs · " +
+        f.Absences +
+        " absences · " +
+        f.Turnover +
+        " replacements",
+      "Hall 1 budget · " + money(h[0].Cash),
+    ].join("\n");
+  }
   function paint(v, showLine) {
+    campus(v);
     const w = v.World,
       p = w.Portfolio,
       m = w.Market,
@@ -164,15 +238,19 @@ export function workshopUI($, act, guard, scene) {
       "#tools",
     ])
       $(selector).hidden = true;
-    if (last !== w.ID) {
-      last = w.ID;
+    const context = w.Factory ? w.ID + "/" + (w.Focus || 0) : w.ID;
+    if (last !== context) {
+      last = context;
+      mark(false);
+      point = null;
       layout = "";
     }
+    industrial = !!w.Factory;
     requests = v.Inquiries || [];
     offers = v.Machines;
     showFit();
     showSales(w);
-    const ops = w.People.slice(10);
+    const ops = w.People.slice(10).filter((p) => !p.Specialist);
     const hands = ops.filter((p) => automatic(p.Role)).length;
     const spare = ops.filter((p) => p.Role === "Workshop relief").length;
     $("#crewUse").textContent =
@@ -335,7 +413,14 @@ export function workshopUI($, act, guard, scene) {
     $("#shopCause").textContent = w.OffShift
       ? "The morning crew returns at 08:00. Nights run faster at 60×."
       : stall
-        ? "Lee · " + w.People[2].Duty + " · " + stall.RepairLeft + " min left"
+        ? (w.People.find(
+            (p) =>
+              p.Duty.endsWith(" · " + unit(stall)) ||
+              p.Duty === "Repair " + unit(stall),
+          )?.Name || "Service") +
+          " · " +
+          stall.RepairLeft +
+          " min left"
         : worn
           ? unit(worn) + " is showing wear."
           : s.Status || s.Staffing;
@@ -363,6 +448,7 @@ export function workshopUI($, act, guard, scene) {
     $("#shopOrders").textContent =
       (order
         ? (order.Buyer ? order.Buyer + "\n" : "") +
+          (order.Priority ? "Priority · " : "") +
           order.Customer +
           " · " +
           order.Received +

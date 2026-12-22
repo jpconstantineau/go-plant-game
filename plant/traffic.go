@@ -5,6 +5,12 @@ package plant
 // Six seconds buys lateral clearance only, never permission to drive
 // through a parked vehicle. Recheck the next cell after changing lanes.
 func (w *World) clearLane(v *Vehicle, next Point) bool {
+	if f := w.Factory; f != nil && (f.ElbowUntil[next.X] > w.Time || next.X == 7 && w.Time%3600 < 45) {
+		v.Wait++
+		v.Due = w.Time + 1
+		v.Reason = "Turn clearance or crossing closure"
+		return false
+	}
 	if v.Yielded {
 		v.Yielded = false
 		v.Lane = 1 - v.Lane
@@ -71,6 +77,14 @@ func (w *World) startWalk(p *Person, next Point, seconds int) bool {
 	c := &w.Site.Crossing
 	if crossing && (c.Free[0] > w.Time || c.Free[1] > w.Time) {
 		free = false
+	}
+	if f := w.Factory; f != nil && free {
+		if f.PadUntil[next.X] > w.Time || f.ElbowUntil[next.X] > w.Time {
+			f.PadWait++
+			free = false
+		} else {
+			f.PadUntil[next.X] = w.Time + seconds + 1
+		}
 	}
 	if !free {
 		p.Duty = "Waiting for aisle"

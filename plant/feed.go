@@ -27,7 +27,7 @@ func (j *Job) source(id int) string {
 }
 func (w *World) feed(v *Vehicle, driver int) {
 	m := w.Market
-	for ji := range m.Jobs {
+	for _, ji := range w.queue() {
 		j := &m.Jobs[ji]
 		if !j.Released || j.Ready > 0 || j.Cancelled {
 			continue

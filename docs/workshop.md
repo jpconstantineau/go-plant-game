@@ -1,6 +1,8 @@
 # The workshop that runs itself
 
-**Default sandbox · 21 December 2026**
+**Classic workshop · 21 December 2026**
+
+The current [Factory sandbox and Industrial district](dynamics/industrial.md) extend this design with two shifts, staffed departments and [expanded production routes](dynamics/routes.md). This page preserves the original rules for existing Workshop saves and controlled comparisons.
 
 Build the conditions for a factory. Let the people in it decide what work they can do. The question that drives play is “What happens if I change this part of my floor?”
 

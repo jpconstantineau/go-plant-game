@@ -42,6 +42,7 @@ type Operation struct {
 	Inputs                    []int
 }
 type Job struct {
+	ReleaseCheck, Manifest, Count, Checked      int       `json:",omitempty"`
 	Purchase                                    *KitOrder `json:",omitempty"`
 	FastSetup                                   bool
 	Slots                                       int
@@ -54,6 +55,7 @@ type Job struct {
 	Operations                                  []Operation
 }
 type Contract struct {
+	Priority                   bool   `json:",omitempty"`
 	AlternativeFor             string `json:",omitempty"`
 	Buyer                      string `json:",omitempty"`
 	SetupPaid                  bool
@@ -321,7 +323,7 @@ func (w *World) work(t int) {
 	if w.Mode == "Workshop" {
 		staging = w.staging()
 	}
-	for ji := range m.Jobs {
+	for _, ji := range w.queue() {
 		j := &m.Jobs[ji]
 		if !j.Released || j.Cancelled {
 			continue
@@ -331,7 +333,7 @@ func (w *World) work(t int) {
 			if step.Tool == "Grinder" && t < m.Project.Ready {
 				continue
 			}
-			if op.End > 0 || flow == nil && watts < 30 || t%1440 >= 480 || t%1440 >= 240 && t%1440 < 240+w.BreakMinutes || t%1440+step.Minutes > 480 {
+			if op.End > 0 || flow == nil && watts < 30 || t%1440 >= w.shiftEnd() || t%1440 >= 240 && t%1440 < 240+w.BreakMinutes || t%1440+step.Minutes > w.shiftEnd() {
 				continue
 			}
 			station := step.Tool
@@ -390,7 +392,11 @@ func (w *World) work(t int) {
 				op.Station = station
 			}
 			op.Start = t
-			minutes := step.Minutes
+			w.consumeDie(station)
+			minutes := w.cycle(op, step)
+			if step.Tool == "Cure oven" {
+				minutes = step.Minutes
+			}
 			if w.Mode == "Workshop" {
 				if a := w.Site.asset(station); a.automatic() {
 					minutes = (minutes + 1) / 2
@@ -414,7 +420,7 @@ func (w *World) work(t int) {
 			}
 		}
 	}
-	if w.Mode == "Workshop" && len(w.People) >= 10 && !w.OffShift {
+	if w.Factory == nil && w.Mode == "Workshop" && len(w.People) >= 10 && !w.OffShift {
 		w.People[3].Duty = "Review material costs"
 		w.People[4].Duty = "Survey demand"
 		w.People[5].Duty = "Watch shipping space"
@@ -429,7 +435,7 @@ func (w *World) work(t int) {
 	}
 	for i := range w.People {
 		p := &w.People[i]
-		if p.Role == "Stock auditor" || (w.Mode == "Holiday" && i == 7) || w.Portfolio != nil && i < 10 {
+		if p.Specialist || p.Role == "Stock auditor" || (w.Mode == "Holiday" && i == 7) || w.Portfolio != nil && i < 10 {
 			continue
 		}
 		if w.Mode == "Workshop" && (p.Walking || p.Teaching || p.MentorID > 0) {
@@ -463,10 +469,14 @@ func (w *World) ship(t int) {
 		}
 	}
 	shared := w.Mode == "Workshop"
-	if shared && (t%60 != 0 || t%1440 < 60 || t%1440 > 480) || !shared && !slices.Contains(m.Pickups, t) {
+	if w.Factory != nil && hasPartLoad(m.Jobs) {
+		return
+	}
+	if shared && (t%60 != 0 || t%1440 < 60 || t%1440 > w.shiftEnd()) || !shared && !slices.Contains(m.Pickups, t) {
 		return
 	}
 	remaining := 4
+	destination, eta := 0, 0
 	for oi := range m.Orders {
 		o := &m.Orders[oi]
 		capacity := 12
@@ -481,6 +491,9 @@ func (w *World) ship(t int) {
 		}
 		var ready []int
 		for i, j := range m.Jobs {
+			if w.Factory != nil && (j.Manifest <= 0 || w.Factory.Trailer != oi+1) {
+				continue
+			}
 			if j.Order == oi+1 && j.Loaded > 0 && j.Loaded <= t && j.Depart == 0 {
 				ready = append(ready, i)
 			}
@@ -500,6 +513,15 @@ func (w *World) ship(t int) {
 			credit += j.Recipe.Price
 			j.Depart = t
 			j.Arrival = t + 10
+			if f := w.Factory; f != nil {
+				if destination == 0 {
+					destination = oi + 1
+					eta = w.roadTrip(t, 10+oi%4)
+					f.ReturnAt = w.roadTrip(eta+2, 10+oi%4)
+					f.Trailer = 0
+				}
+				j.Arrival = eta
+			}
 			if w.Mode == "Order42" && t >= 40 {
 				j.Arrival += 10
 			}
@@ -507,7 +529,7 @@ func (w *World) ship(t int) {
 		}
 		if credit > 0 {
 			w.bookCash("Dispatch "+o.Customer, credit)
-			if (w.Mode == "Portfolio" || w.Mode == "Workshop") && t+10 <= o.Due {
+			if (w.Mode == "Portfolio" || w.Mode == "Workshop") && max(eta, t+10) <= o.Due {
 				w.paySetup(oi)
 			}
 		}

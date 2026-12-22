@@ -431,6 +431,17 @@ func (w *World) collect(minute int) {
 
 // Validate reconciles portable checkpoints before they can replace live state.
 func (w World) Validate() error {
+	if w.Focus < 0 || w.Focus > len(w.Halls) || len(w.Halls) > 127 {
+		return fmt.Errorf("invalid hall")
+	}
+	for _, h := range w.Halls {
+		if h == nil || h.Time != w.Time || h.Factory == nil || len(h.Halls) > 0 {
+			return fmt.Errorf("invalid campus clock")
+		}
+		if err := h.Validate(); err != nil {
+			return err
+		}
+	}
 	if w.Time < 0 || len(w.People) == 0 || len(w.People) > 500 {
 		return fmt.Errorf("invalid plant")
 	}

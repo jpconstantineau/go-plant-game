@@ -256,3 +256,23 @@ Tested Windows package hashes (SHA-256)
 
 - Executable `806E701AA9EFAA6E198DFF6635AB2FCCDBB7A7B7BB570B048AD85FCFC831A344`
 - ZIP `0659E2F81662D5911AD2879EEE61687591A5938E9116355D9F33A8BE14277196`
+
+## Production campus
+
+**22 December 2026 · Windows desktop · #98–103**
+
+[Captured Windows session](evidence/campus.png) · [Dynamics](docs/dynamics/industrial.md) · [Route diagrams](docs/dynamics/routes.md) · [Product research](docs/research/factory-routes.md) · [Session tests](plant/campus_test.go)
+
+| Run | Result |
+|---|---|
+| Factory catalog and route coverage | Fresh leased benches per family. Buy only the equipment indicated for the first variant and leave staff to discover work. All 26 families shipped their two opening variants and the developed design within 40 simulated hours per family. The starter kit also shipped separately. |
+| Industrial district | 120 halls, paused session advanced in two one-hour windows. At minute 60, 94 halls ran 44 distinct product codes. At minute 120, 3,034 people were on duty, 50 halls ran 18 codes and 99 units had departed. Reopening the SQLite save preserved hall 118, its people and the entire campus summary. |
+| Desktop | Build and copy radiator equipment, switch halls and open Industrial district. Inspect hall 20. At 10:00:06 the Windows UI reported 3,034 people on duty, 60 active operations, 99 units shipped and zero late orders still open. An operation count can exceed the number of busy halls. |
+| Two shifts with an automatic assembly unit, tank crimper and leak test | 11 orders, 15 incoming inspections, one rejection, two recounts, 14 releases, two calibrations and two die regrinds. Expediter changed priorities 18 times. Vehicles used the bypass 23 times, turned 164 times and pedestrians encountered 25 seconds of pad contention. |
+| Seal kit practice | First assembly cycle took six minutes. The best observed cycle took five. Two rejected parts returned to the supplier. Two fresh parts were consumed. |
+| Roster continuity | A separate run reached a fifth handoff, paid out the departing employee's accrued wages and recorded 17 departures on day three. A mixed sewing and radiator shop exercised delayed cover at minute 495. No movement or work accrued during absence. |
+| Replay | Export a two-hall save at 2,950 seconds. Advance the original and reloaded branch to 7,200 seconds. Campus summaries, active market and department state matched. |
+
+These are deterministic regression cases. The large test counts individually simulated workers on duty, including people walking and waiting for inputs. It does not measure 3,034 simultaneous machine operations or render the entire campus in one scene. The existing 500-person graphical benchmark is separate. Use `go test ./plant -run 'TestFactoryCatalog|TestIndustrialDay|TestCampus|TestProductionRoutes|TestSkillAndReturns|TestCrewReplacement|TestAbsenceCoverage' -count=1 -v` to rerun the new checks. Use `npm run playtest` for the desktop path.
+
+The final suite passed Go vet, Go tests, the Windows application playthrough, all five rescue scenarios across the three strategy settings, both save paths and isolated installer replacement and removal with saves retained. Expected failed rescue outcomes and the deliberately disabled WebGL case are assertions in that run. All 42 Mermaid blocks rendered in Edge. The classic interactive SVG checks passed separately. The Windows preview archive SHA256 is `248E1C944BD568F5F1FE6019B7A47D8CCBCD3E90E92F6E0677EEAAE9D78C611F`.

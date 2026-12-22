@@ -5,6 +5,7 @@ import "slices"
 // Each customer has a standing inquiry per product. A request isn't a
 // commitment until sales assigns an order number and prepays the materials.
 type Inquiry struct {
+	Developing                   bool
 	Trust                        int
 	Code, Product, Family, Buyer string
 	Quantity, Order              int
@@ -40,7 +41,7 @@ func (w *World) requests(t int) []Inquiry {
 			continue
 		}
 		score := trust[buyers[r.Family]]
-		q := Inquiry{Trust: score, Materials: r.Parts, Code: r.Code, Product: r.Name, Family: r.Family, Buyer: buyers[r.Family], Quantity: min(1<<runs[r.Code], trustLimit(score)), Order: order, Missing: w.missingTools(r)}
+		q := Inquiry{Developing: w.developing(r.Code), Trust: score, Materials: r.Parts, Code: r.Code, Product: r.Name, Family: r.Family, Buyer: buyers[r.Family], Quantity: min(1<<runs[r.Code], trustLimit(score)), Order: order, Missing: w.missingTools(r)}
 		for _, step := range r.Steps {
 			if !slices.Contains(q.Tools, step.Tool) {
 				q.Tools = append(q.Tools, step.Tool)

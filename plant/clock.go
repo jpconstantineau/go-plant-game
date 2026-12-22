@@ -16,6 +16,17 @@ type Action struct {
 
 func (s *Session) snapshot() View {
 	v := s.view
+	if v.World.Factory != nil {
+		s.view.World.projectHall(&v)
+	}
+	if v.World.Factory != nil {
+		f := *v.World.Factory
+		f.Other = slices.Clone(f.Other)
+		f.Developed = slices.Clone(f.Developed)
+		f.Dies = maps.Clone(f.Dies)
+		f.ToolLife = maps.Clone(f.ToolLife)
+		v.World.Factory = &f
+	}
 	v.Report = v.World.Report()
 	if v.World.Mode == "Workshop" {
 		v.Machines = v.World.machineOffers()
@@ -57,7 +68,7 @@ func (s *Session) Apply(a Action) (View, error) {
 	if s.db == nil || a.ID != w.ID || a.Revision != w.Revision {
 		return View{}, errors.New("outdated action, refresh the plant")
 	}
-	if w.Mode == "Workshop" && !slices.Contains([]string{"Build", "Demolish", "Speed", "Advance"}, a.Kind) {
+	if w.Mode == "Workshop" && !slices.Contains([]string{"Build", "Demolish", "ViewHall", "Lease", "Replicate", "Speed", "Advance"}, a.Kind) {
 		return View{}, errors.New("the workshop crew runs operations")
 	}
 	if c := w.Attempt; c != nil {
@@ -69,18 +80,27 @@ func (s *Session) Apply(a Action) (View, error) {
 		}
 	}
 	switch a.Kind {
+	case "Lease", "Replicate":
+		if err := w.replicate(a.Kind == "Replicate"); err != nil {
+			return View{}, err
+		}
+	case "ViewHall":
+		if w.Factory == nil || a.Value < 0 || a.Value > len(w.Halls) {
+			return View{}, errors.New("unknown hall")
+		}
+		w.Focus = a.Value
 	case "Demolish":
 		if w.Mode != "Workshop" {
 			return View{}, errors.New("requires a workshop")
 		}
-		if err := w.requestRemoval(a.Tool); err != nil {
+		if err := w.hall(w.Focus).requestRemoval(a.Tool); err != nil {
 			return View{}, err
 		}
 	case "Build":
 		if w.Mode != "Workshop" {
 			return View{}, errors.New("requires a workshop")
 		}
-		if err := w.buildWorkshop(a); err != nil {
+		if err := w.hall(w.Focus).buildWorkshop(a); err != nil {
 			return View{}, err
 		}
 	case "Closure":
@@ -321,7 +341,7 @@ func (w *World) step() {
 	w.pauseTransit()
 	for i := range w.People {
 		p := &w.People[i]
-		if p.Duty != "Off shift" && p.Duty != "Break" {
+		if p.AbsentUntil < w.Time && p.Duty != "Off shift" && p.Duty != "Break" {
 			p.Worked++
 			if p.Finishing {
 				p.Overtime++
@@ -341,12 +361,24 @@ func (w *World) step() {
 			if w.OffShift {
 				delay = 57600
 			}
+			if w.Factory != nil {
+				delay = 57600
+				if w.OffShift {
+					delay = 28800
+				}
+			}
 			w.Events.Schedule(Event{At: w.Time + delay, Phase: Availability})
 		}
 	})
+	if w.Factory != nil && (w.Time%86400 == 28800 || w.Time%86400 == 0) {
+		w.swapShift()
+	}
 	w.decide()
 	w.schedule()
 	w.results()
+	if len(w.Halls) > 0 {
+		w.advanceHalls()
+	}
 }
 func (w *World) decide() {
 	if w.Portfolio == nil && w.Market != nil && w.Time%60 == 0 {
@@ -449,6 +481,12 @@ func (w *World) schedule() {
 			} else {
 				duty = []string{"Review supply", "Check deliveries", "Review orders"}[i-5]
 			}
+		}
+		if p.AbsentUntil > w.Time {
+			duty = "Absent · delayed start"
+		} else if p.AbsentUntil != 0 {
+			p.AbsentUntil = 0
+			duty = "Available"
 		}
 		if duty != p.Duty {
 			p.Duty = duty

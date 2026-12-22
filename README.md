@@ -2,6 +2,14 @@
 
 Windows 11 manufacturing simulation in Go, Wails v3, SQLite and Three.js. Work is in progress on the [milestones](https://github.com/jpconstantineau/go-plant-game/milestones).
 
+## Factory and industrial district
+
+Choose **Factory** to build from two leased benches. Choose **Industrial district** for a 120-hall start. The game has 26 production families with 78 variants plus starter seal kits. Buying equipment changes the work NPCs can accept. Select a machine to see compatible families and outstanding station needs. A product engineer develops the third variant. Follow an operator to see time spent practicing each job.
+
+Try **Tank crimper** and **Leak test** for radiators. Watch the cart, release inspector and shipping clerk. In **Departments and expansion**, open a hall or buy another set of the same machine types. The hall selector changes the 3D view. All halls keep running until you pause.
+
+[Campus playthrough](evidence/campus.png) · [Industrial feedback loops](docs/dynamics/industrial.md) · [Every recipe and station diagram](docs/dynamics/routes.md) · [Manufacturing sources](docs/research/factory-routes.md) · [Playtest results](PLAYTESTS.md#production-campus)
+
 ## Open workshop
 
 Found a plant and watch the first order take shape. The crew runs the factory even if you touch nothing. Spend on machines, choose a bay or let the installer find one. Inspect a worker, order or machine. Pause whenever you want to build, remove or look closer. There is no finish line.

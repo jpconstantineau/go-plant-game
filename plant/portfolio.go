@@ -129,6 +129,9 @@ func (w *World) runPortfolio() {
 	m := w.Market
 	var staffed bool
 	if w.Mode == "Workshop" {
+		if w.Factory != nil {
+			w.departments()
+		}
 		staffed = w.staffWorkshop(true)
 	} else {
 		for i, tool := range p.Tools {
@@ -168,9 +171,16 @@ func (w *World) runPortfolio() {
 	ready := s.Reserved == 0 && s.Quote == 0
 	if w.Mode == "Workshop" {
 		ready = t%1440 <= 400
+		if w.Factory != nil {
+			ready = w.office(t)
+			w.inspections(t)
+		}
 	}
 	if t >= p.NextOrder && ready && staffed && !w.OffShift {
 		w.orders(t)
+		if w.Factory != nil {
+			w.Factory.Office = 0
+		}
 		p.Round++
 		p.NextOrder = t + 180
 		if w.Mode == "Workshop" {
@@ -220,7 +230,7 @@ func (w *World) orders(t int) {
 		}
 		product := offer.product
 		r := product.Recipe
-		m.Orders = append(m.Orders, Contract{AlternativeFor: offer.AlternativeFor, Buyer: offer.Buyer, AcceptedAt: t, Customer: r.Name, Qty: offer.Qty, Due: t + 180, Requested: t + 180, Quoted: -1, Current: -1})
+		m.Orders = append(m.Orders, Contract{Priority: w.Factory != nil && len(m.Orders)%3 == 1, AlternativeFor: offer.AlternativeFor, Buyer: offer.Buyer, AcceptedAt: t, Customer: r.Name, Qty: offer.Qty, Due: t + 180, Requested: t + 180, Quoted: -1, Current: -1})
 		for _, i := range offer.stock {
 			m.Jobs[i].Order = len(m.Orders)
 			m.Jobs[i].Slots = product.Slots
@@ -248,7 +258,7 @@ func (w *World) orders(t int) {
 			m.Pickups = append(m.Pickups, t+delay)
 		}
 	}
-	if first < len(m.Orders) {
+	if w.Factory == nil && first < len(m.Orders) {
 		for i, eta := range w.forecasts(t, true) {
 			o := &m.Orders[i]
 			o.Current = eta
@@ -321,7 +331,7 @@ func (w *World) checkStep(st Step, station string, j *Job, t int, busy map[strin
 		p.Wait = "Outbound staging full"
 		return false
 	}
-	return true
+	return w.toolReady(station, st, j)
 }
 func (w *World) chargeStep(st Step, j *Job, op *Operation, t int) {
 	p := w.Portfolio
@@ -364,6 +374,10 @@ func (w *World) chargeStep(st Step, j *Job, op *Operation, t int) {
 func (w *World) outbound(j *Job, t int) int {
 	p := w.Portfolio
 	s := w.Site
+	if w.Factory != nil && !w.releaseCheck(j) {
+		p.Wait = "Final inspection"
+		return 0
+	}
 	if len(s.Fleet) < 2 || s.Fleet[0].Lot != 0 || w.OffShift || w.onBreak(6) || w.Mode == "Workshop" && !w.driverReady(0) {
 		return 0
 	}
@@ -462,6 +476,9 @@ func (w *World) pallets() {
 		driver := &w.People[6+i]
 		if w.Mode == "Workshop" && (!w.walk(driver, v.At) || !w.driverReady(i)) {
 			continue
+		}
+		if w.Factory != nil && v.Lot > 0 && (v.Stage == "Load" || v.Stage == "Unload") && v.Due >= w.Time {
+			driver.handlingPractice()
 		}
 		if v.Lot > 0 && v.Due <= w.Time {
 			w.drive(v)

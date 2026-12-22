@@ -58,7 +58,7 @@ func (w *World) receiving(t int) {
 	}
 	used := map[string]bool{}
 	for _, q := range trips {
-		if q.Return > 0 && q.Return <= t {
+		if q.Stage != "Reject return" && q.Return > 0 && q.Return <= t {
 			q.Stage = "Returned"
 			continue
 		}
@@ -67,6 +67,7 @@ func (w *World) receiving(t int) {
 		}
 	}
 	var first *KitOrder
+	occupied := false
 	for _, q := range trips {
 		if q.Received > 0 || q.Finish > t {
 			continue
@@ -82,7 +83,7 @@ func (w *World) receiving(t int) {
 				used[id] = true
 				q.Loading = t
 				q.Depart = t + 1
-				q.Gate = q.Depart + q.Road
+				q.Gate = w.roadTrip(q.Depart, q.Road)
 				q.Stage = "Loading"
 				break
 			}
@@ -100,15 +101,27 @@ func (w *World) receiving(t int) {
 			continue
 		}
 		if q.Unload != 0 {
+			if w.Factory != nil && (!w.atPost(8, w.Site.asset("Receiving").Port) || !w.serviceMinute(8)) {
+				w.People[8].Duty = "Unload · " + q.Truck
+				occupied = true
+				continue
+			}
 			q.Received = t
 			q.ETA = t
 			q.Return = t + q.Road
 			q.Stage = "Returning"
 			if q.Job == 0 {
+				q.Return = w.roadTrip(t, q.Road)
 				w.Site.Spares++
 				w.Site.SpareDue = 0
 			} else {
-				w.placeFreight(q, "Inbound")
+				if w.Factory != nil {
+					q.Stage = "Inspection"
+					q.Return = 0
+					w.placeFreight(q, "Inspection")
+				} else {
+					w.placeFreight(q, "Inbound")
+				}
 			}
 			continue
 		}
@@ -120,7 +133,7 @@ func (w *World) receiving(t int) {
 	}
 	// The receiver has one berth. Start only if a full staffed minute
 	// remains and the complete pallet will fit.
-	if first == nil || len(w.People) < 9 || w.People[8].Role != "Receiver" || !w.atPost(8, w.Site.asset("Receiving").Port) {
+	if occupied || first == nil || len(w.People) < 9 || w.People[8].Role != "Receiver" || !w.atPost(8, w.Site.asset("Receiving").Port) {
 		return
 	}
 	if w.Site.BayLimit-w.receivingOccupancy(t) < first.Parts {
@@ -137,7 +150,7 @@ func (w *World) placeFreight(q *KitOrder, place string) {
 	}
 	for i := range w.Market.Lots {
 		l := &w.Market.Lots[i]
-		if l.Claim == q.Job && len(l.Sources) == 0 {
+		if l.Place != "Rejected at supplier" && l.Claim == q.Job && len(l.Sources) == 0 {
 			l.Place = place
 			l.Arrive = q.ETA
 		}
@@ -149,7 +162,7 @@ func (w *World) placeFreight(q *KitOrder, place string) {
 func (w *World) receivingOccupancy(t int) int {
 	count := 0
 	for _, l := range w.Market.Lots {
-		if l.Place == "Inbound" && l.Arrive <= t {
+		if (l.Place == "Inbound" || l.Place == "Inspection" || l.Place == "Quarantine") && l.Arrive <= t {
 			count += l.Qty
 		}
 	}

@@ -2,13 +2,17 @@
 
 [Open the interactive SVG diagrams](index.html) · [Standalone plant map](overview.svg) · [Workshop design](../workshop.md) · [Interaction gaps and experiments](experiments.md)
 
+## Factory and industrial district
+
+[Production campus dynamics](industrial.md) adds the two-shift roster, learning, engineering, expediting, quality gates, access traffic, trailers and hall budgets. [Station diagrams](routes.md) trace the 78 variants plus the starter kit directly from game recipes. [Source notes](../research/factory-routes.md) explain why those stations were chosen. The original SVG and measurements below use the classic workshop.
+
 **Where did the queue go?** Two saws feeding a single grinder left grinding work waiting at 142 of 481 minute marks. A second grinder cut that to 28. Both shops dispatched ten units and delivered eight by shift end. Two were in transit. The second shop ended with $1,318.62 less cash. Inspect the output ports and truck schedule before investing in another machine.
 
 ![Workshop material, information and cash flows](overview.svg)
 
 ## Scope and interpretation
 
-This is an executable observation study and a causal model of [the physical workshop simulation](../../plant/). The **workshop** is the autonomous game. [Other experiments](experiments.md) use distinct rules. **Proposals** are explicitly hypothetical. The Go scheduler remains authoritative. The diagrams aggregate its individual people, jobs, lots and events. They cover business and physical rules, excluding graphics, save mechanics and dialogue wording.
+This is an executable observation study and a causal model of [the physical workshop simulation](../../plant/). The **workshop** is the original single-shift autonomous sandbox. [Other experiments](experiments.md) use distinct rules. **Proposals** are explicitly hypothetical. The Go scheduler remains authoritative. The diagrams aggregate its individual people, jobs, lots and events. They cover business and physical rules, excluding graphics, save mechanics and dialogue wording.
 
 Use the [offline explorer](index.html) by opening the file in a browser after checkout. GitHub's file view shows source. Select a feedback loop, inspect any of the 20 catalog recipes or the fallback kit, then compare recorded shifts at the same time. The diagrams require no server.
 

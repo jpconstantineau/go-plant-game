@@ -102,7 +102,7 @@ func (w *World) staffWorkshop(recruit bool) bool {
 		required = append(required, key)
 	}
 	for i := 10; i < len(w.People); i++ {
-		if !slices.Contains(required, w.People[i].Role) {
+		if !w.People[i].Specialist && !slices.Contains(required, w.People[i].Role) {
 			w.People[i].Role = "Workshop relief"
 		}
 	}
@@ -148,7 +148,7 @@ func (w *World) staffWorkshop(recruit bool) bool {
 
 // Distinguish transport and changeover from productive time and queued work.
 func (w *World) machineOffers() []MachineOffer {
-	offers := machinesForSale()
+	offers := w.machinesForSale()
 	byTool := map[string]*MachineOffer{}
 	for i := range offers {
 		byTool[offers[i].Tool] = &offers[i]
