@@ -94,6 +94,7 @@ $("#place").onclick = () =>
     x: 2 * Number($("#x").value),
     z: 2 * Number($("#z").value),
   });
+import { inspectAsset, readout } from "./readout.js";
 function pick(label, person, point) {
   if (view?.World.Mode === "Workshop" && workshop.place(point)) return;
   if (view?.World.Site && itemTool.value !== "Inspect" && point) {
@@ -107,6 +108,7 @@ function pick(label, person, point) {
     return;
   }
   $("#picked").textContent = label;
+  if (view?.World.Mode === "Workshop") inspectAsset(label.split(" · ")[0]);
   if (person !== undefined) {
     selected = person;
     $("#follow").value = String(selected);
@@ -155,6 +157,24 @@ function paint(v) {
     " · " +
     p.Duty +
     (p.Trade ? " · Qualified for " + p.Trade : "") +
+    (w.Factory
+      ? " · " +
+        (p.Post === -3
+          ? "Entrance waiting area"
+          : p.Role.includes("technician")
+            ? "Reduce downtime"
+            : p.Role === "Expediter" || p.Role === "Sales"
+              ? "Protect delivery dates"
+              : p.Role === "Planner"
+                ? "Keep stations supplied"
+                : p.Role === "Manager"
+                  ? "Protect operating profit"
+                  : p.Role === "Tool setter"
+                    ? "Avoid extra changeovers"
+                    : w.Portfolio.Tools?.includes(p.Role)
+                      ? "Keep the station productive"
+                      : "Complete assigned work")
+      : "") +
     (w.Factory && w.Time % 86400 >= 28800 ? " · 16–00 h" : " · 08–16 h") +
     (p.Skills || [])
       .filter((s) => s.Job)
@@ -287,7 +307,7 @@ function paint(v) {
         " · raw " +
         s.Stored +
         "/" +
-        ((s.Extended ? 96 : 48) +
+        ((s.Greenfield ? 6 : s.Extended ? 96 : 48) +
           12 *
             (s.Layout || []).filter(
               (a) => a.Kind === "Parts rack" && a.State === "Live",
@@ -317,7 +337,7 @@ function paint(v) {
       s.Ledger.slice(-4)
         .map((e) => e.Reason + "  $" + e.Cents / 100)
         .join("\n");
-    scene?.layout(s.Layout || []);
+    scene?.layout(s.Layout || [], s.Greenfield);
   }
   $("#staff").hidden = !w.Site;
   if (w.Site) {
@@ -364,6 +384,7 @@ function paint(v) {
       Number(b.textContent) * 60 > w.Time + 7200;
   }
   workshop.paint(v, showLine);
+  readout(w);
   scene?.update(
     w.People,
     selected,

@@ -99,7 +99,7 @@ func (w *World) replicate(copyLayout bool) error {
 	var tools []string
 	if copyLayout {
 		for _, a := range w.hall(w.Focus).Site.Layout {
-			if a.Cost > 0 && a.zone() && a.Kind != "Feeder" && a.Kind != "Annex store" {
+			if a.Cost > 0 && a.zone() && !facility(a.Kind) && !a.ManualBench && a.Kind != "Feeder" && a.Kind != "Annex store" {
 				tools = append(tools, a.Kind)
 			}
 		}

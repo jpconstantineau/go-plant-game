@@ -74,13 +74,16 @@ func (w *World) inspections(t int) {
 					f.Rejected++
 					q.Return = 0
 					q.Stage = "Quarantine"
-					w.placeFreight(q, "Quarantine")
+					if w.Site.Greenfield {
+						q.Stage = "Rejected"
+					}
+					w.placeFreight(q, q.Stage)
 				} else {
 					q.Return = w.roadTrip(t, q.Road)
 					w.placeFreight(q, "Inbound")
 				}
 			}
-		} else if q.Stage == "Quarantine" && inspect && w.atPost(8, w.Site.asset("Receiving").Port) && w.People[8].Duty == "Receiving" {
+		} else if q.Stage == "Quarantine" && inspect && w.atPost(8, w.Site.door()) && w.People[8].Duty == "Receiving" {
 			inspect = false
 			w.People[inspector].Duty = "Return · " + j.Recipe.Name
 			w.People[8].Duty = "Reload rejected kit"

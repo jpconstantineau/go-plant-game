@@ -585,3 +585,30 @@ nav {
 #lineCards button:hover{background:#36515c}
 #lineCards button.setup{border-color:#ffb241}
 #lineCards button strong{color:#a4eed9;display:block}
+
+/* Keep live text inside its own scroll area. Status updates never resize the rail. */
+aside:has(#life:not([hidden])) {height:calc(100vh - 190px);box-sizing:border-box;scrollbar-gutter:stable;overflow-anchor:none;padding:14px;width:294px}
+#life {font-size:13px;font-variant-numeric:tabular-nums}
+#life :is(#shopNews,#shopCause,#shopOrders,#batchFlow,#shopLog,#targetInfo,#trafficDetail,#assetStats,#salesSignal,#inquiries) {box-sizing:border-box;overflow:auto;overflow-anchor:none;scrollbar-width:thin;white-space:pre-line;overflow-wrap:anywhere;line-height:1.38}
+#shopNews{height:2.8em;font-size:18px;margin:9px 0 4px}
+#shopCause{height:4.2em;margin:4px 0 8px}
+#shopOrders{height:7em}
+#life #batchFlow{height:166px}
+#life #shopLog,#life #inquiries{height:140px}
+#life #salesSignal{height:60px}
+#dispatch,#assetCard,#targets{border-left:3px solid #5dcbb0;background:#20363c;padding:8px 10px;margin:9px 0;border-radius:4px}
+#dispatch.congested,#batchFlow button[data-step=spill]{border-color:#ff9245;background:#493125}
+#trafficTitle{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a8f3d7}
+.congested #trafficTitle{color:#ffba75}
+#trafficDetail{height:2.85em}
+#assetCard{border-color:#51c5fd;background:#193744}
+#assetCard h3,#targets h3{margin:0 0 5px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#assetStats{height:12.5em}
+#targetInfo{height:8.4em}
+#closeAsset{margin:0;float:right;padding:0 6px;min-height:20px}
+#siteKit{padding:6px 0;margin-bottom:9px;border-block:1px solid #415a61}
+#siteKit summary{cursor:pointer;font-weight:600;color:#9ce1d4}
+#firstSteps{font-size:12px;line-height:1.4}
+#facilityTools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#shop #facilityTools button{padding:4px 3px;min-height:31px;font-size:12px;margin:0;background:#30474d}
+aside:has(#life:not([hidden])) #duty {height:7.5em;overflow:auto;scrollbar-width:thin;line-height:1.4;font-size:13px}

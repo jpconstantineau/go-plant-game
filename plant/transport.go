@@ -1,5 +1,7 @@
 package plant
 
+import "slices"
+
 type Crossing struct {
 	WalkUntil int `json:",omitempty"`
 	Lanes     int
@@ -16,6 +18,8 @@ func (c *Crossing) Reserve(now, duration int) int {
 }
 
 type Vehicle struct {
+	Previous                         Point    `json:",omitzero"`
+	Moved                            int      `json:",omitempty"`
 	VerticalPickup, VerticalDrop     bool     `json:",omitempty"`
 	SlowPass                         bool     `json:",omitempty"`
 	Lane                             int      `json:",omitempty"`
@@ -82,14 +86,7 @@ func (w *World) drive(v *Vehicle) {
 	v.Reason = ""
 	if len(v.Path) > 0 {
 		next := v.Path[0]
-		live := false
-		for _, a := range w.Site.Layout {
-			if a.Kind == "Aisle" && a.State == "Live" && a.Point == next {
-				live = true
-				break
-			}
-		}
-		if !live {
+		if !w.Site.link(v.At, next) {
 			v.Reason = "Disconnected"
 			v.Wait++
 			return
@@ -146,6 +143,8 @@ func (w *World) drive(v *Vehicle) {
 			}
 			w.recordTravel(TravelLeg{Worker: driver, Vehicle: v.Kind, Lane: v.Lane, From: v.At, To: v.Path[0], Start: w.Time - 1, End: w.Time})
 		}
+		v.Moved = w.Time
+		v.Previous = v.At
 		v.At = v.Path[0]
 		v.Path = v.Path[1:]
 		if len(v.Path) > 0 {
@@ -232,9 +231,19 @@ func (w *World) drive(v *Vehicle) {
 		}
 		if v.Feed.To != "" {
 			v.Feed.Loaded = w.Time
+			j := &w.Market.Jobs[lot.Claim-1]
+			for i := range j.Operations {
+				op := &j.Operations[i]
+				if op.Putaway.Delivered > 0 && op.Lifted == 0 && slices.Contains(v.Feed.Lots, op.Output) {
+					op.Lifted = w.Time
+				}
+			}
 			for _, id := range v.Feed.Lots {
 				w.loadLot(id).Place = v.Kind
 			}
+		}
+		if w.Mode == "Workshop" {
+			w.spillTransfer(v, false)
 		}
 		if w.Mode == "Workshop" && len(lot.Sources) > 0 {
 			w.syncOutputs()
@@ -260,7 +269,9 @@ func (w *World) drive(v *Vehicle) {
 			w.Site.Belt.Slots[0] = lot.ID
 		}
 		if w.Portfolio != nil {
-			if v.Feed.To != "" {
+			if v.Destination == "Buffered" || v.Destination == "Inspection" || v.Destination == "Quarantine" {
+				w.finishPutaway(v)
+			} else if v.Feed.To != "" {
 				w.dropInputs(v)
 			} else if v.Destination == "Warehoused" {
 				w.Market.Jobs[lot.Claim-1].StoredAt = w.Time
@@ -281,6 +292,9 @@ func (w *World) drive(v *Vehicle) {
 		}
 		lot.Place = v.Destination
 		w.verifyStore(v, lot)
+		if w.Mode == "Workshop" {
+			w.spillTransfer(v, true)
+		}
 		lot.Arrive = w.Time
 		if lot.Place == "Finished" {
 			w.Line.ReadyTimes = append(w.Line.ReadyTimes, w.Time/60)

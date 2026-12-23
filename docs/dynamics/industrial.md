@@ -4,6 +4,54 @@
 
 **Builder’s experiment** — Place a Tank crimper and Leak test in a Factory. The crew uses the leased assembly bench to mate bought cores, tanks and seals. Watch the inspector, cart and truck. Add a second crimper and see which resource now sets the pace. A second crimper needs an operator, tooling, incoming stock and a free exit. Engineering competes for payroll and creates new demand without a player prompt.
 
+## Starting with an empty factory
+
+Choose **Empty factory · Build from scratch**. The existing shell has a west entrance and administrative desks. The player buys the production infrastructure. A manager recruits an installer, then hires the production crew when logistics are available. The clock, payroll and construction continue without a prompt. The other factory presets still offer leased infrastructure.
+
+1. Open **Plan**. Set the length to 16 and rotate **Aisle** east. Place the first square at the yellow entrance (0, 4).
+2. Open **Facilities and flow**. Face south. Place **Truck dock** at (0, 3), **Hand assembly** at (6, 3) and the **Test** machine at (10, 3).
+3. Face north. Along row 5 place **Receiving**, **Raw stock**, **Cart**, **WIP rack**, **Forklift**, **Finished stock** and **Shipping** at columns 0, 2, 3, 5, 8, 13 and 15 respectively. Add a partition at (4, 3) facing south to reserve that square. The rack and partition are optional.
+4. Run the clock. A seal kit needs assembly and test. Watch the receiver, inspector, stock clerk, operator and drivers, then follow the order to shipment. Each additional rack and each parallel station has its own address. Click a machine on the floor to inspect that serial. Blue indicates installation. Rack tops indicate low stock in amber, ordinary stock in green, full in orange and an aisle pallet in red.
+
+The receiving door fits the west boundary. One inbound berth, one receiving area, one shipping area, one cart and one forklift serve a hall. The external outbound trailer uses Shipping. A remote receiving desk costs an extra forklift trip from the door. Rejections make the return trip. Raw stock has six component places and finished stock holds two shipping slots in an empty factory. Additional parts and goods racks add 12 and 8 respectively. A WIP rack stores two intermediate pieces. A pallet outside storage can only appear after a staffed unloading operation. Each affected port accepts one overflow batch. The next load waits upstream or moves directly to a reserved inbox if feasible. The pickup removes the obstruction. This is a failure condition, not a recommended storage practice.
+
+### Traffic and incentives
+
+```mermaid
+flowchart TD
+  demand[Customer orders] --> planner[Planner releases work]
+  planner --> active[Active WIP]
+  active -->|More chances to fill idle stations| runs[Cycles and setups]
+  runs -->|Use and wear| repairs[Service demand]
+  repairs -->|Lower usable capacity| backlog[Unfinished orders]
+  runs --> stock[Finite output and rack positions]
+  stock -->|Overflow after unload| spill[Aisle pallet]
+  spill -->|Longer trips| waits[Traffic queue]
+  walks[Walking claims at both junctions] --> waits
+  waits -->|Fewer pickups| stock
+  waits --> backlog
+  backlog --> expedite[Expediter pushes tight jobs]
+  expedite -->|May break a run| runs
+  setup[Reuse fixture to reduce cost] --> runs
+  board[Kanban board] -->|Restrict new releases| planner
+  runs --> shipped[Departure and income]
+  shipped -->|Free capacity| stock
+  shipped --> margin[Operating profit estimate]
+  repairs -->|Cost| margin
+```
+
+Each walking leg claims both ends until arrival. The Go scheduler validates adjacent live cells and rejects footprints intersecting planned or installed equipment, walls or racks. A port has six work or waiting positions, a separate walking strip, two vehicle tracks and space at its edge for one misplaced pallet. At shift change, excess staff wait off the floor by the entrance. The driver occupies the vehicle. Stationary vehicles leave walking clearance. An active pedestrian crossing holds motor traffic. A lane change claims both tracks. An aisle pallet costs eight extra seconds on an affected approach or exit, subject to the existing slow-pass rule. The floor scales people and equipment to these symbolic positions. The simulation does not calculate continuous vehicle dimensions, braking or collision forces. The separate controlled trials retain their own movement assumptions.
+
+The industrial planner releases up to eight units. The scheduler favors ready work, paired batches and reuse of a setup. Maintenance discourages routing to machines near service. Expediting competes with setup reuse until the last 15 minutes, when shipment time takes precedence. Building the $200 board switches to four circulating units and earliest due dates. Existing jobs keep their assignments. This is a simplified plant-wide pull rule. The dispatch display counts changes in recommended priority, not forced preemptions. The profit estimate recognizes materials at shipment and expenses current operating costs. It excludes capital purchases, grants, principal and inter-hall transfers. It does not depreciate machines or allocate labor to inventory. Machine utilization counts productive minutes divided by staffed-calendar observation minutes. Counters on older saves begin with the upgrade.
+
+**Measured result.** [The two-shift comparison](../../plant/pressure_test.go) ran a WIP rack, crimper, leak test, wire stripper, terminal crimper, electrical test and automated assembly and test. Each layout prepared 13 manifests, accumulated 2,728 occupied spill seconds and added 48 seconds of slow travel. The board left $31,302.50 against $31,502.50 without it. Here the extra spending bought no improvement in departures. A full rack initially caused a circular wait. Direct movement to an already reserved inbox restored flow while retaining real loading and travel. On the three storage layouts below, the new walking and crossing checks changed the distant run from 75 to 76 trips. The late trip did not advance a delivery.
+
+### Industrial precedents
+
+- [Delphi Delco, Kokomo](https://www.lean.org/the-lean-post/articles/following-four-steps-to-a-lean-material-handling-system-leads-to-a-leap-in-performance/) documented aisle congestion, separate stores near receiving and shipping and intermediate stock for assembly. [An assembly-line material-flow project](https://news.orgatex.com/en/case-studies/en/von-der-staplerversorgung-zur-sicheren-taktstra%C3%9Fe-materialfluss-mit-fifo-und-milkrun-neu-organisiert) also recorded obstructed aisles. [Oasis Foods](https://www.asafe.com/en-us/resources/case-studies/oasis-foods/) separated people and powered traffic.
+- [Iowa City brush production](https://www.lean.org/the-lean-post/articles/toothbrush-plant-reverses-decay-in-competitiveness/) used material handlers, intermediate trays and replenishment cards. [Lean accounting field study](https://www.lean.org/the-lean-post/articles/creating-the-course-and-tools-for-a-lean-accounting-system/) explains the conflict between unit cost and system performance.
+- [Equipment stability study](https://www.lean.org/the-lean-post/articles/build-your-house-of-production-on-a-stable-foundation/) used maintenance histories and operator signals. [Carolina Precision Manufacturing](https://www.machinemetrics.com/carolina-precision) monitored machine uptime, jobs and setups. Vendor cases establish examples of use. The game’s timings, prices, capacities, scoring weights and service thresholds are design choices.
+
 ## Placing a line
 
 ```mermaid
@@ -33,7 +81,7 @@ flowchart LR
   ship -->|Repeat demand| inquiry
 ```
 
-The factory starts with leased benches and an existing service spine. Each new bay has 1 to 60 contiguous 2 m pads and an adjacent bidirectional aisle. The site boundary limits usable length. The builder chooses the side of the aisle and can connect runs manually. A 90° turn swaps the width and depth of a long machine. Its service port rotates with it. The connection avoids equipment and other reserved pads. It can join a planned spur, so queued work can depend on earlier construction. Each new square costs $20 for the aisle and $30 for services. Hovering spends nothing. Clicking rechecks the plan, including the operating reserve. Automatic linking minimizes new squares. Manual links must already touch a connected run. A short shared route can increase traffic delays.
+The preset Factory starts with leased benches and an existing service spine. Each new bay has 1 to 60 contiguous 2 m pads and an adjacent bidirectional aisle. The site boundary limits usable length. The builder chooses the side of the aisle and can connect runs manually. A 90° turn swaps the width and depth of a long machine. Its service port rotates with it. The connection avoids equipment and other reserved pads. It can join a planned spur, so queued work can depend on earlier construction. Each new square costs $20 for the aisle and $30 for services. Hovering spends nothing. Clicking rechecks the plan, including the operating reserve. Automatic linking minimizes new squares. Manual links must already touch a connected run. A short shared route can increase traffic delays.
 
 In the [public session check](../../plant/bay_test.go), a bay at (8, 8) supports a Tank crimper at (8, 8) and Leak test at (10, 8). Reopening at second 128 preserves the installation. The installer walks to the new row, the crew transfers the work and the first compact radiator ships at minute 120. This is a single layout observation. The controlled workshop comparisons use their original layouts. Only recent movement segments used for display are transient. The saved simulation determines each person's position and job.
 
@@ -84,7 +132,11 @@ flowchart LR
   labor[Qualified crew and services] --> cycle
   cycle -->|All units complete| out[One batch in orange outbox]
   out -->|Holds next start until pickup| cycle
-  out -->|Intermediate WIP| feed
+  out -->|No rack or full rack and reserved inbox| feed
+  out -->|Carrier loads intermediate| hold[WIP rack]
+  hold -->|Separate retrieval| feed
+  hold -->|Overflow pallet| narrow[Narrowed aisle]
+  narrow -->|Extra seconds per passage| carrier
   out -->|Final release| finished[Reserve finished storage]
   finished -->|Put away| rack[Goods rack]
   rack -->|Second pickup| dock[Shipping stage]
@@ -94,7 +146,7 @@ flowchart LR
   carrier -. Busy vehicle delays pickup .-> out
 ```
 
-**Batch sizing.** Each new Factory or district order groups two identical units when both fit the six-component supplier pallet, the two-slot outbound limit and available staging capacity. Larger products, four-component recipes and odd remainders run singly. A four-unit order can become two two-unit jobs. A pair consumes two of the four WIP units, prepays two sets of components and uses two cycles of processing time plus one setup. The supplier makes three components per minute. The carrier picks up the complete lot. A cart or the one-unit overhead shuttle cannot split a pair. The twelve-unit forklift handles it with its own driver. The production record retains every source lot, including separate branch inputs to assembly.
+**Batch sizing.** Each new Factory or district order groups two identical units when both fit the six-component supplier pallet, the two-slot outbound limit and available staging capacity. Larger products, four-component recipes and odd remainders run singly. A four-unit order can become two two-unit jobs. A pair consumes two WIP units, prepays two sets of components and uses two cycles of processing time plus one setup. The supplier makes three components per minute. The carrier picks up the complete lot. A cart or the one-unit overhead shuttle cannot split a pair. The twelve-unit forklift handles it with its own driver. The production record retains every source lot, including separate branch inputs to assembly.
 
 **Station stocks.** Each machine has a single batch inbox, a processing position and a single batch outbox. Dispatch favors a free compatible machine, then allows staging behind a busy one in Factory. The inset blue tray counts actual components delivered. The orange tray counts finished units still on the station. Job reservations are visible before parts arrive. Consuming a batch and producing its output are atomic at cycle completion. There is no partial transfer of the first piece. Setup, resource holds and inspection can lengthen this interval. Money and customer receipts count units, even when a single job contains two.
 
@@ -109,8 +161,8 @@ flowchart LR
 | Storage | Parts pickup through unload | Carrier trips | Blocked station-seconds | Units delivered |
 | --- | ---: | ---: | ---: | ---: |
 | Leased stores | 57–69 s | 70 | 14,389 | 12 |
-| Racks at row 8 | 56–69 s | 75 | 6,917 | 12 |
-| Racks at row 30 | 100–113 s | 75 | 7,180 | 11 |
+| Racks at row 8 | 56–66 s | 75 | 6,918 | 12 |
+| Racks at row 30 | 100–118 s | 76 | 7,223 | 11 |
 
 The pickup interval includes travel, traffic and unloading after the driver has loaded the parts. Total trips include receiving, feeding, finished storage and dispatch. Blocked time sums occupied outboxes during on-shift seconds across machines, including release inspection and loading. Each layout with added storage recorded eleven retrievals. The extra buffer let the line free its outbox before dock space became available. Relocating the racks 44 m farther along the same branch increased the shortest observed parts transfer by 44 seconds. Staffing, traffic, mix and truck cutoffs can change as the run proceeds. These results describe this particular order stream.
 
@@ -176,7 +228,7 @@ flowchart TD
 
 ## Observations
 
-In the standard 120-hall regression, 96 halls had an operation or setup active at minute 60 across 44 products. At minute 120 there were 3,034 staff on duty, 47 active halls, 16 active products and 97 units shipped. The previous build shipped 99. Pre-staging lets the next order take a carrier before the previous output frees its port. That changes traffic and which loads can catch the hourly pickup. The two-hour observation alone does not establish a long-run throughput trend.
+In the standard 120-hall regression, 95 halls had an operation or setup active at minute 60 across 44 products. At minute 120 there were 3,034 staff on duty, 46 active halls, 16 active products and 97 units shipped. The previous traffic rules gave 96 active halls at minute 60 and 47 at minute 120 with the same 97 units shipped. Pre-staging lets the next order take a carrier before the previous output frees its port. That changes traffic and which loads can catch the hourly pickup. The two-hour observation alone does not establish a long-run throughput trend.
 
 [Atlas Works](../../PLAYTESTS.md#atlas-works) adds a custom layout to Hall 1. At minute 305 it had 103 machines processing 48 products, 25 more changing setup and 21 paired batches in process. The board excludes setup from the running count. Select a machine to visit its hall.
 

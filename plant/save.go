@@ -17,6 +17,7 @@ import (
 )
 
 type Person struct {
+	Post                     int         `json:",omitempty"`
 	Effort, AbsentUntil      int         `json:",omitempty"`
 	Specialist               bool        `json:",omitempty"`
 	Skills                   [4]Practice `json:",omitzero"`
@@ -143,7 +144,8 @@ func (s *Session) Create(name, mode string) (View, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	name = strings.TrimSpace(name)
-	industrial, campus := mode == "Factory" || mode == "Campus", mode == "Campus"
+	greenfield := mode == "Greenfield"
+	industrial, campus := greenfield || mode == "Factory" || mode == "Campus", mode == "Campus"
 	if industrial {
 		mode = "Workshop"
 	}
@@ -202,7 +204,19 @@ func (s *Session) Create(name, mode string) (View, error) {
 			if industrial {
 				s.view.World.Factory = &Industry{}
 			}
-			s.view.World.openWorkshop()
+			if greenfield {
+				w := &s.view.World
+				w.Site.Greenfield = true
+				w.Site.Layout = []Asset{}
+				w.Portfolio.Tools = []string{}
+				w.Portfolio.Selected = []string{}
+				w.Site.Target = 1
+				w.Site.Crossing.Lanes = 2
+				w.Market = &Market{Jobs: []Job{}, Orders: []Contract{}, Limit: 4, Repeat: 100, Last: map[string]string{}}
+				w.manage()
+			} else {
+				s.view.World.openWorkshop()
+			}
 			s.view.Speed = 60
 			s.view.World.WorkshopSpeed = 60
 		}
@@ -416,6 +430,10 @@ func (s *Session) load(id string, recoverOlder bool) (View, error) {
 		}
 		if w.Mode == "Workshop" {
 			w.qualifyIncumbents()
+			for i := 0; i <= len(w.Halls); i++ {
+				h := w.hall(i)
+				h.positionPosts()
+			}
 			if f := w.Site.Fleet; len(f) == 2 && f[0].At == f[1].At && f[0].Lane == f[1].Lane {
 				f[1].Lane = 1 - f[0].Lane
 				f[0].Yielded = false

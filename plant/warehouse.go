@@ -3,7 +3,15 @@ package plant
 const partsRack = "Parts rack"
 const goodsRack = "Goods rack"
 
-func rack(kind string) bool { return kind == partsRack || kind == goodsRack }
+func facility(kind string) bool {
+	switch kind {
+	case "Truck dock", "Receiving", "Shipping", "Raw", "Finished", "Wall", "Cart", "Forklift":
+		return true
+	}
+	return false
+}
+func infrastructure(tool string) bool { return tool == "Kanban board" || facility(tool) }
+func rack(kind string) bool           { return kind == partsRack || kind == goodsRack || kind == "WIP rack" }
 
 func (j *Job) partsStore() string {
 	if j.PartsBin != "" {
@@ -53,6 +61,12 @@ func (w *World) storage(kind string, qty int) string {
 		capacity = 8
 	}
 	for _, a := range w.Site.Layout {
+		if a.Kind == "Finished" && w.Site.Greenfield && kind == goodsRack {
+			if a.State == "Live" && w.rackLoad(a.key())+qty <= 2 {
+				return a.key()
+			}
+			continue
+		}
 		if a.Kind == kind && a.State == "Live" && w.rackLoad(a.key())+qty <= capacity {
 			return a.key()
 		}
@@ -68,12 +82,20 @@ func (w *World) storage(kind string, qty int) string {
 func (w *World) routeGoods(v *Vehicle, j *Job, from string, id int) {
 	if j.GoodsBin == "" {
 		bin := w.storage(goodsRack, j.Slots)
+		spill := false
+		if bin == "" && w.Site.Greenfield && w.canSpill(w.Site.asset("Finished")) {
+			bin = "Finished"
+			spill = true
+		}
 		if bin == "" {
 			w.Portfolio.Wait = "Finished racks full"
 			return
 		}
 		if w.book(v, id, from, bin, "Warehoused") {
 			j.GoodsBin = bin
+			if spill {
+				w.Site.asset(bin).SpillLot = id
+			}
 		}
 		return
 	}

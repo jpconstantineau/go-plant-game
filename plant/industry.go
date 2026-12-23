@@ -7,23 +7,25 @@ import (
 )
 
 type Industry struct {
-	ReleaseJob, GaugeUses, Calibrations, Releases      int
-	BranchLocks                                        map[int]*LaneLocks `json:",omitempty"`
-	PadUntil, ElbowUntil                               [76]int
-	ToolLife                                           map[string]int
-	FirstReview                                        int
-	Developed                                          []string
-	Design                                             string
-	Engineering, Review, Promoted, Expedites, Office   int
-	Other                                              []Person
-	RetiredPay                                         int64
-	Absences, Turnover, Handoffs                       int
-	Setter                                             string
-	Dies                                               map[string]int
-	Regrinds, Inspected, Rejected, Recounts, Manifests int
-	Trailer, ReturnAt                                  int
-	Road                                               [2]int
-	Detours, GateWait, Turns, PadWait                  int
+	Conflicts, Campaigns, Rushes, SpillSeconds, NarrowWait int    `json:",omitempty"`
+	Decision                                               string `json:",omitempty"`
+	ReleaseJob, GaugeUses, Calibrations, Releases          int
+	BranchLocks                                            map[int]*LaneLocks `json:",omitempty"`
+	PadUntil, ElbowUntil                                   [76]int
+	ToolLife                                               map[string]int
+	FirstReview                                            int
+	Developed                                              []string
+	Design                                                 string
+	Engineering, Review, Promoted, Expedites, Office       int
+	Other                                                  []Person
+	RetiredPay                                             int64
+	Absences, Turnover, Handoffs                           int
+	Setter                                                 string
+	Dies                                                   map[string]int
+	Regrinds, Inspected, Rejected, Recounts, Manifests     int
+	Trailer, ReturnAt                                      int
+	Road                                                   [2]int
+	Detours, GateWait, Turns, PadWait                      int
 }
 
 const (
@@ -116,6 +118,7 @@ func (w *World) swapShift() {
 		if i >= 10 && !p.Specialist {
 			p.Role = "Workshop relief"
 		}
+		p.Post = 0
 		p.X, p.Z, p.Fatigue, p.NextWalk = 1, 9, 0, w.Time
 		p.Duty = "Available"
 		p.MentorID, p.Teaching, p.Walking, p.Finishing = 0, false, false, false

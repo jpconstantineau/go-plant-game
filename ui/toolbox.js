@@ -25,6 +25,35 @@ export function toolbox($, scene, call, act, guard) {
     ["Parts rack", "#addParts"],
     ["Goods rack", "#addGoods"],
   ]);
+  const facilities = [
+    ["Manual assembly", "Hand assembly", 200],
+    ["WIP rack", "WIP rack", 400],
+    ["Wall", "Partition", 50],
+    ["Kanban board", "Kanban board", 200],
+    ["Truck dock", "Truck dock", 600],
+    ["Receiving", "Receiving", 400],
+    ["Shipping", "Shipping", 400],
+    ["Raw", "Raw stock", 200],
+    ["Finished", "Finished stock", 200],
+    ["Cart", "Cart", 200],
+    ["Forklift", "Forklift", 400],
+  ];
+  for (const [name, label, cost] of facilities) {
+    const b = document.createElement("button");
+    b.id = "build" + name.replaceAll(" ", "");
+    b.dataset.tool = name;
+    b.textContent = label + " · $" + cost;
+    b.title =
+      name === "Truck dock"
+        ? "Place against the west wall, facing a powered aisle"
+        : name === "Kanban board"
+          ? "Limit releases to four units and favor shipment dates"
+          : name === "WIP rack"
+            ? "Two pieces plus one temporary aisle pallet"
+            : label;
+    $("#facilityTools").append(b);
+    extras.set(name, "#" + b.id);
+  }
   let turn = 0,
     pointer;
   const run = () =>

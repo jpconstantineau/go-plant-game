@@ -1,3 +1,4 @@
+import { siteTest, spillTest, inspectFloor } from "./plant-floor.mjs";
 import { builder } from "./builder.mjs";
 import { measure } from "./qualification.mjs";
 import { createServer } from "node:http";
@@ -87,6 +88,7 @@ try {
     );
     await delay(350);
     await shot("atlas-hub");
+    await inspectFloor({ p, click, delay, shot });
     await click("#speed10");
     await delay(2300);
     await click("#speed0");
@@ -94,6 +96,10 @@ try {
     await click("#leave");
     await p.waitForSelector("#library");
     console.log("PASS Atlas Works load, inspect, run, close");
+  } else if (process.env.BARE) {
+    await siteTest({ p, click, create, shot, delay });
+    await spillTest({ p, create, click, delay, shot });
+    assert.deepEqual(errors, []);
   } else if (process.env.BUILDER) {
     await builder({ p, create, click, delay, shot });
     assert.deepEqual(errors, []);

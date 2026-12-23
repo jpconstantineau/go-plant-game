@@ -313,6 +313,21 @@ Go vet and the full Go suite passed. The final Windows run passed the placement 
 
 ## Driver and pedestrian clearance at shared ports (#106)
 
-The Factory save at minute 50 showed the cart driver's boots at floor height, passing through the deck at shipping. The same overlap occurred with the clerk hidden and playback stopped. Both vehicles now carry the seated driver with them during playback. On-foot staff use the clear side of a shared port or an adjacent live aisle when both lanes are occupied. These offsets are visual only. Travel times, assignments, lot ownership and save data are unchanged.
+The Factory save at minute 50 showed the cart driver's boots at floor height, passing through the deck at shipping. The same overlap occurred with the clerk hidden and playback stopped. Both vehicles now carry the seated driver with them during playback. On-foot staff use the clear side of a shared port or an adjacent live aisle when both lanes are occupied. That change was visual only. The simulation now reserves actual posts and walking space as described below.
 
 Run `node tests/clearance.mjs` with Edge installed. It checks rendered body parts against the cart and forklift decks at rest, during movement and after pausing. It also checks the shipping clerk, inventory clerk and test operator. Nine snapshots of an autonomous Factory session from minutes 10 through 120 showed no deck intersections after the fix. See the [shipping dock close-up](evidence/driver-clearance.png).
+
+## Empty factory and floor traffic (#107)
+
+Use the [step-by-step floor plan and dynamics](docs/dynamics/industrial.md#starting-with-an-empty-factory). The default site is an empty shell. The earlier Factory preset and Atlas Works remain available. The installer test chooses the equipped Factory because its first assertion requires an autonomous seal kit.
+
+| Check | Observation |
+| --- | --- |
+| [Public movement test](plant/clearance_test.go) | Before the fix, workers 7 and 8 both had active walks across (1, 4) at second 193. After the fix only one held that crossing. A parked vehicle and a walker can share a tile on distinct tracks. |
+| [New site](plant/greenfield_test.go) | Roads through a bench, wall or rack failed placement. Without a truck door no job was released. The crew then delivered a kit to shipping via staffed assembly, WIP storage, automatic test and finished storage. [Windows view](evidence/greenfield.png) |
+| [Storage pressure](plant/pressure_test.go) | Saving at second 22,200 preserved the overflow lot 32. Two hours later the lot was consumed and replay matched the original people, site and market. [Windows spill](evidence/aisle-spill.png) |
+| [Atlas Works](plant/atlas_traffic_test.go) | A private copy of the 120-hall save ran for four minutes. Across 1,440 hall observations, the test verified 85 completed walking legs and 582 completed vehicle legs, excluding overhead transfers. The sample found no off-route movements or overlapping claims in the same lane. |
+| [Windows playthrough](tests/plant-floor.mjs) | The live board opened on 103 machines processing 48 products and 25 in setup. The test clicked 11 visible machines in Hall 1 and matched each serial and coordinate. Five sections of the right rail retained their positions during live updates. [Inspection view](evidence/atlas-stats.png) |
+| Fresh district | Assigning every standby specialist a gate position initially left the clerk unable to work. Moving standby staff to the entrance waiting area restored 95 concurrently operating halls at one hour and 97 shipments in units at two hours. |
+
+Run `go test ./...` with `ATLAS_SAVE` pointing to a closed Atlas Works SQLite file to include the optional large-save test. Set `BARE=1` for the empty-floor and spill runs of `npm run playtest`. In a separate run set `SHOWCASE` to the same path for the Windows Atlas inspection. Both large-save tests make private copies. The regular Windows suite exercised the five rescues, the industrial district, the classic workshop and its recovery path, and the controlled trials. The focused Windows runs were repeated after correcting gate occupancy. The regression tests check discrete traffic reservations. They do not certify arbitrary continuous mesh clearances.

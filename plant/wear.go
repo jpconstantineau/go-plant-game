@@ -24,7 +24,7 @@ func (w *World) positionTechnician() {
 	person := &w.People[w.maintenanceIndex(w.technicianPost())]
 	if a := w.technicianPost(); a != nil {
 		if a.RepairLeft > 0 && !a.PartIssued {
-			if w.walk(person, w.Site.asset("Receiving").Port) {
+			if w.walk(person, w.Site.door()) {
 				person.Duty = "Collect spare · " + a.key()
 				if w.Site.Spares == 0 {
 					person.Duty = "Waiting for spare · " + a.key()
@@ -68,7 +68,7 @@ func (w *World) repairTools() {
 		return
 	}
 	if !a.PartIssued {
-		if !w.atPost(w.maintenanceIndex(a), s.asset("Receiving").Port) {
+		if !w.atPost(w.maintenanceIndex(a), s.door()) {
 			return
 		}
 		if s.Spares == 0 {

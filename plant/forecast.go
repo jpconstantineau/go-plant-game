@@ -136,6 +136,17 @@ func (w *World) process(t int) {
 					}
 					op.Suspended = op.Hold != ""
 				}
+				if w.Mode == "Workshop" {
+					if a := w.Site.asset(tool); a != nil {
+						if op.Suspended {
+							a.HoldMinutes++
+						} else if op.SetupLeft > 0 {
+							a.ChangeMinutes++
+						} else {
+							a.RunMinutes++
+						}
+					}
+				}
 				if op.Suspended {
 					op.End++
 					w.Portfolio.Wait = tool + " · " + op.Hold
@@ -175,6 +186,24 @@ func (w *World) process(t int) {
 	}
 	m.complete(t)
 	if w.Mode == "Workshop" {
+		if !w.OffShift && !w.onBreak(0) {
+			for i := range w.Site.Layout {
+				a := &w.Site.Layout[i]
+				if a.State == "Live" && a.zone() {
+					a.Monitored++
+				}
+			}
+		}
+		for _, j := range m.Jobs {
+			for _, op := range j.Operations {
+				if op.Output > 0 && op.End == t {
+					if a := w.Site.asset(op.Station); a != nil {
+						a.Completed += j.units()
+					}
+				}
+			}
+		}
+
 		w.syncOutputs()
 		w.carryingCost(t)
 	}

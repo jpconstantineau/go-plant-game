@@ -21,6 +21,9 @@ func (s *Site) Capacity(kind, item string) int {
 	case "Receiving", "Raw":
 		if slices.Contains(inputs[:], item) {
 			if kind == "Raw" {
+				if s.Greenfield {
+					return 6
+				}
 				if s.Extended {
 					return 96
 				}

@@ -585,6 +585,46 @@ export function machine(kind, box, mat, manual = false) {
       for (const s of pair)
         bar(-0.54 * s, 1.24, 0, 0.54 * s, 2.1, 0, 0.15, metal);
       break;
+    case "Wall":
+      b(0, 1.65, 0, 1.99, 3.3, 0.22, metal);
+      b(0, 1.9, 0, 2, 0.18, 0.24, green);
+      break;
+    case "Truck dock":
+      for (const x of [-0.84, 0.84]) b(x, 1.3, 0, 0.17, 2.6, 1.75, gold);
+      b(0, 2.55, 0, 1.82, 0.2, 1.76, iron);
+      for (let i = 0; i < 6; i++)
+        b(0, 0.22, 0.7 - i * 0.28, 1.5, 0.16, 0.21, metal);
+      break;
+    case "Kanban board":
+      for (const x of [-0.75, 0.75]) b(x, 1.1, 0, 0.1, 2.2, 0.18);
+      b(0, 1.5, 0, 1.75, 1.55, 0.16, ice);
+      for (let x = 0; x < 4; x++)
+        for (let i = 0; i < 3; i++)
+          b(
+            -0.6 + x * 0.4,
+            2 - i * 0.44,
+            0.1,
+            0.31,
+            0.32,
+            0.05,
+            [red, gold, green, blue][x],
+          );
+      break;
+    case "Shipping":
+    case "Receiving":
+      b(0, 0.23, 0, 1.82, 0.42, 1.8);
+      for (let i = 0; i < 7; i++)
+        b(-0.75 + i * 0.25, 0.5, 0, 0.18, 0.1, 1.64, metal);
+      for (const x of [-0.91, 0.91])
+        b(x, 0.55, 0, 0.08, 1.1, 1.82, kind === "Shipping" ? gold : green);
+      break;
+    case "Cart":
+    case "Forklift":
+      b(0, 0.12, 0, 1.8, 0.2, 1.8, iron);
+      b(0, 0.84, -0.5, 1.15, 1.5, 0.6, kind === "Cart" ? green : gold);
+      b(0, 1, -0.15, 0.76, 0.44, 0.1, dark);
+      for (const x of [-0.7, 0.7]) b(x, 0.3, 0.1, 0.08, 0.12, 1.4, ice);
+      break;
     case "Dispatch rack":
       for (const s of pair) b(s * 0.76, 1, 0, 0.11, 2, 0.87, iron);
       for (const y of [0.1, 0.93, 1.76]) b(0, y, 0, 1.71, 0.14, 1.3, gold);

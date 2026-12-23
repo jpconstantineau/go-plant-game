@@ -120,6 +120,20 @@ func (w *World) runPortfolio() {
 	if w.Mode == "Workshop" && len(p.Retiring) > 0 && w.Time%60 == 0 {
 		w.discover()
 	}
+	if s.Greenfield {
+		for _, name := range []string{"Truck dock", "Receiving", "Shipping", "Cart", "Forklift", "Raw", "Finished"} {
+			if s.asset(name) == nil {
+				s.Status = "Needs " + name
+				return
+			}
+		}
+		if s.Target == 1 {
+			s.Target = 9
+			s.Status = "Recruiting production crew"
+		} else if s.Status == "Recruiting production crew" && len(w.People) >= 10 {
+			s.Status = "Dock and stores staffed"
+		}
+	}
 	if s.asset("Shipping") == nil || (s.Target < 8 && w.Market == nil) {
 		return
 	}
@@ -172,11 +186,17 @@ func (w *World) runPortfolio() {
 	if w.Mode == "Workshop" {
 		ready = t%1440 <= 400
 		if w.Factory != nil {
+			// A physical card board replaces local push releases with a smaller
+			// circulating pool. Existing work retains its cards until completion.
+			m.Limit = 8
+			if s.asset("Kanban board") != nil {
+				m.Limit = 4
+			}
 			ready = w.office(t)
 			w.inspections(t)
 		}
 	}
-	if t >= p.NextOrder && ready && staffed && !w.OffShift {
+	if len(p.Selected) > 0 && t >= p.NextOrder && ready && staffed && !w.OffShift {
 		w.orders(t)
 		if w.Factory != nil {
 			w.Factory.Office = 0
@@ -396,7 +416,7 @@ func (w *World) outbound(j *Job, t int) int {
 		p.Wait = "Vehicle cannot carry " + j.Recipe.Name
 		return 0
 	}
-	if w.Mode == "Workshop" && s.asset(goodsRack) != nil {
+	if w.Mode == "Workshop" && (s.Greenfield || s.asset(goodsRack) != nil) {
 		idx := len(j.Operations) - 1
 		w.routeGoods(&s.Fleet[carrier], j, j.station(idx), j.Operations[idx].Output)
 		return 0
@@ -477,6 +497,9 @@ func (w *World) pallets() {
 	if len(w.People) < 9 || w.OffShift || w.onBreak(6) {
 		return
 	}
+	if s.Greenfield {
+		w.walk(&w.People[8], s.door())
+	}
 	if w.Mode == "Workshop" {
 		w.transfer()
 	}
@@ -499,6 +522,9 @@ func (w *World) pallets() {
 		if v.Lot > 0 && v.Due <= w.Time {
 			w.drive(v)
 		}
+		if i == 1 && v.Lot == 0 && s.Greenfield {
+			w.dockTrip(v)
+		}
 		if i == 1 && v.Lot == 0 && s.BayLimit > 0 {
 			for k := range m.Lots {
 				lot := &m.Lots[k]
@@ -509,9 +535,17 @@ func (w *World) pallets() {
 				if w.Mode == "Workshop" {
 					bin = w.storage(partsRack, len(m.Jobs[lot.Claim-1].Recipe.Parts)*lot.Qty)
 				}
+				spill := false
+				if bin == "" && s.Greenfield && w.canSpill(s.asset("Raw")) {
+					bin = "Raw"
+					spill = true
+				}
 				if bin != "" && w.book(v, lot.ID, "Receiving", bin, "Store") {
 					if w.Mode == "Workshop" {
 						m.Jobs[lot.Claim-1].PartsBin = bin
+						if spill {
+							s.asset(bin).SpillLot = lot.ID
+						}
 					}
 					n := lot.Qty
 					for j := range m.Lots {

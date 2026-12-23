@@ -31,6 +31,8 @@ func drives() Recipe {
 }
 
 type Operation struct {
+	Putaway                   FeedMove   `json:",omitzero"`
+	Lifted                    int        `json:",omitempty"`
 	Rework                    int        `json:",omitempty"`
 	Hold                      string     `json:",omitempty"`
 	Operator                  int        `json:",omitempty"`
@@ -330,7 +332,7 @@ func (w *World) work(t int) {
 	if w.Mode == "Workshop" {
 		staging = w.staging()
 	}
-	for _, ji := range w.queue() {
+	for _, ji := range w.productionQueue(t) {
 		j := &m.Jobs[ji]
 		if !j.Released || j.Cancelled {
 			continue

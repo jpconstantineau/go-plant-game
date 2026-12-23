@@ -91,6 +91,12 @@ func (s *Site) addRun(a Action) error {
 		ports = append(ports, p)
 		origin = origin.plus(step)
 	}
+	if s.Greenfield && len(aisles) == 0 {
+		if !slices.Contains(ports, gate) {
+			return errors.New("first aisle must cover the west entrance (0,4)")
+		}
+		aisles[Point{-1, 4}] = true
+	}
 	queue := slices.Clone(ports)
 	back := map[Point]Point{}
 	for _, port := range ports {
@@ -129,7 +135,7 @@ func (s *Site) addRun(a Action) error {
 		}
 		for _, dir := range directions {
 			next := pos.plus(dir)
-			if _, seen := back[next]; seen || !valid(next) || (!bay || a.Manual) && !aisles[next] {
+			if _, seen := back[next]; seen || !valid(next) && !aisles[next] || (!bay || a.Manual) && !aisles[next] {
 				continue
 			}
 			back[next] = pos
@@ -160,6 +166,14 @@ func (s *Site) fit(a Action, cost int64) error {
 			continue
 		}
 		unit := Asset{Kind: a.Tool, Point: point, State: "Draft", Port: cell.Point, Width: width, Depth: depth, Turn: a.Turn, Cost: cost}
+		if a.Tool == "Truck dock" && point.X != 0 {
+			continue
+		}
+		if a.Tool == "Cart" || a.Tool == "Forklift" {
+			if slices.ContainsFunc(s.Layout, func(b Asset) bool { return (b.Kind == "Cart" || b.Kind == "Forklift") && b.Port == cell.Point }) {
+				continue
+			}
+		}
 		if slices.ContainsFunc(s.Layout, func(b Asset) bool {
 			if b.Bay && unit.contains(b.pad()) && b.PadFace != a.Turn {
 				return true

@@ -12,6 +12,8 @@
       $("#list").innerText.includes("No saves"),
   );
   $("#name").value = "Offline test";
+  // This test needs the leased benches. The default empty site has no route.
+  $("#site").value = "Factory";
   $("form").requestSubmit();
   await until(
     () => !$("#floor").hidden && $("#title").textContent === "Offline test",

@@ -22,6 +22,7 @@
         />
         <label for="site">Starting site</label
         ><select id="site">
+          <option value="Greenfield">Empty factory · Build from scratch</option>
           <option value="Factory">Factory · Build a production campus</option>
           <option value="Campus">Industrial district · 120 working halls</option>
           <option value="Workshop">Open workshop · Build and observe</option>
@@ -112,7 +113,12 @@
           <button id="addParts" title="Store 12 purchased parts · $400">▥ Parts rack</button>
           <button id="addGoods" title="Store 8 shipping slots · $400">▦ Goods rack</button>
         </div>
-        <label for="demandProduct">Customer demand</label>
+        <details id="siteKit">
+ <summary>Facilities and flow</summary>
+ <p id="firstSteps"></p>
+ <div id="facilityTools"></div>
+ </details>
+ <label for="demandProduct">Customer demand</label>
         <select id="demandProduct"></select>
         <div id="demandInfo"></div>
         <div id="needs"></div>
@@ -263,11 +269,18 @@
       <aside>
         <small id="mode"></small>
         <section id="life" hidden>
-          <h2 id="shopNews"></h2>
+          <section id="assetCard" hidden>
+ <button id="closeAsset" aria-label="Close inspection">×</button>
+ <h3 id="assetName"></h3>
+ <div id="assetStats"></div>
+ </section>
+ <section id="dispatch"><strong id="trafficTitle"></strong><div id="trafficDetail"></div></section>
+ <h2 id="shopNews"></h2>
           <p id="shopCause"></p>
           <div id="shopOrders"></div>
           <button id="shopLocate">Find on floor</button>
-          <section id="flowPanel"><h3>Batch flow</h3><div id="batchFlow"></div></section>
+          <section id="targets"><h3>Production desk</h3><div id="targetInfo"></div></section>
+ <section id="flowPanel"><h3>Batch flow</h3><div id="batchFlow"></div></section>
           <details id="signals"><summary>Machine signals</summary>
           <p>Moving head and green light · running<br>Dark head and white lamp · idle<br>Amber bracket · setup or waiting<br>Blue tray · input parts<br>Orange tray · output awaiting pickup<br>Red crossed bars · service<br>Striped pad · installation</p></details>
           <h3 id="salesDesk">Sales desk</h3>

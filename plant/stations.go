@@ -48,6 +48,9 @@ func (w *World) dispatchStation(tool, product string, busy map[string]string, av
 			continue
 		}
 		score := a.Wear
+		if w.Factory != nil && a.ServiceAt > 0 && 5*a.Wear >= 4*a.ServiceAt {
+			score += 200
+		}
 		// One independent staging slot can prepare the next run while a cycle finishes.
 		if occupied {
 			score += 10000
@@ -63,9 +66,11 @@ func (w *World) dispatchStation(tool, product string, busy map[string]string, av
 	return chosen
 }
 
-func (a Asset) automatic() bool { return (a.Kind == "Assembly" || a.Kind == "Test") && a.Cost > 0 }
+func (a Asset) automatic() bool {
+	return (a.Kind == "Assembly" || a.Kind == "Test") && a.Cost > 0 && !a.ManualBench
+}
 func (w *World) superseded(bench *Asset) bool {
-	if bench.Cost > 0 || bench.Kind != "Assembly" && bench.Kind != "Test" {
+	if bench.automatic() || bench.Kind != "Assembly" && bench.Kind != "Test" {
 		return false
 	}
 	for _, a := range w.Site.Layout {

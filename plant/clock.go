@@ -341,6 +341,9 @@ func (w *World) step() {
 	if w.Mode == "Workshop" && !w.OffShift {
 		for i := range w.Site.Layout {
 			a := &w.Site.Layout[i]
+			if a.SpillQty > 0 && w.Factory != nil {
+				w.Factory.SpillSeconds++
+			}
 			if a.OutputLot != 0 {
 				a.BlockedSeconds++
 			}
@@ -348,6 +351,17 @@ func (w *World) step() {
 	}
 	w.Time++
 	w.pauseTransit()
+	// Complete a promised leg even if the assignment disappears in transit.
+	// The installer advances a separate construction itinerary in install().
+	if w.Mode == "Workshop" && !w.OffShift {
+		for i := range w.People {
+			p := &w.People[i]
+			if i != 1 && p.Walking && p.NextWalk <= w.Time && !w.onBreak(i) {
+				p.X, p.Z = 2*p.WalkTo.X+1, 2*p.WalkTo.Z+1
+				p.Walking = false
+			}
+		}
+	}
 	for i := range w.People {
 		p := &w.People[i]
 		if p.AbsentUntil < w.Time && p.Duty != "Off shift" && p.Duty != "Break" {
@@ -414,6 +428,9 @@ func (w *World) decide() {
 
 // Index order is the stable staff identity order. Coordinates are metres.
 func (w *World) schedule() {
+	if w.Mode == "Workshop" {
+		defer w.positionPosts()
+	}
 	for i := range w.People {
 		p := &w.People[i]
 		t := w.Time % 86400

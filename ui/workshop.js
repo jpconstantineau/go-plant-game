@@ -1,3 +1,4 @@
+import { inspectAsset } from "./readout.js";
 import { monitor } from "./batches.js";
 import { stage } from "./customers.js";
 const money = (cents) => "$" + (cents / 100).toLocaleString("en-US");
@@ -176,7 +177,7 @@ export function workshopUI($, act, guard, scene, call) {
         "H" +
         (a.Number + 1) +
         " · " +
-        (a.Processing?.length ? a.Processing : a.Products).join(" / ") +
+        (a.Processing?.length ? a.Processing : a.Products || []).join(" / ") +
         " · " +
         a.Running +
         " active · " +
@@ -235,11 +236,43 @@ export function workshopUI($, act, guard, scene, call) {
     const context = w.Factory ? w.ID + "/" + (w.Focus || 0) : w.ID;
     if (last !== context) {
       last = context;
+      $("#siteKit").open = !!s.Greenfield;
+      for (const b of $("#facilityTools").children)
+        b.hidden = [
+          "Truck dock",
+          "Receiving",
+          "Shipping",
+          "Raw",
+          "Finished",
+          "Cart",
+          "Forklift",
+        ].includes(b.dataset.tool)
+          ? !s.Greenfield
+          : b.dataset.tool === "Kanban board" && !w.Factory;
       mark(false);
       point = null;
       layout = "";
     }
     industrial = !!w.Factory;
+    const needed = [
+      "Truck dock",
+      "Receiving",
+      "Raw",
+      "Cart",
+      "Forklift",
+      "Finished",
+      "Shipping",
+    ].filter((k) => !s.Layout.some((a) => a.Kind === k));
+    $("#firstSteps").textContent =
+      s.Greenfield && !s.Layout.length
+        ? "Start at the yellow entrance (0, 4). Rotate an aisle east and set 16 squares. Place the dock at (0, 3) facing south."
+        : s.Greenfield && needed.length
+          ? "Still needed · " + needed.join(", ")
+          : "A WIP rack adds a separate trip. A kanban board limits work release.";
+    for (const b of $("#facilityTools").children)
+      b.disabled =
+        !["Wall", "Manual assembly", "WIP rack"].includes(b.dataset.tool) &&
+        s.Layout.some((a) => a.Kind === b.dataset.tool);
     requests = v.Inquiries || [];
     offers = v.Machines;
     showFit();
@@ -302,9 +335,14 @@ export function workshopUI($, act, guard, scene, call) {
       for (const a of assets) {
         const row = document.createElement("div"),
           link = document.createElement("button");
-        link.textContent = (automatic(a.Kind) ? "Auto " : "") + unit(a);
+        link.textContent =
+          (a.ManualBench ? "Hand " : automatic(a.Kind) ? "Auto " : "") +
+          unit(a);
         row.dataset.station = unit(a);
-        link.onclick = () => scene()?.locate(2 * a.X + 1, 2 * a.Z + 1);
+        link.onclick = () => {
+          scene()?.locate(2 * a.X + a.Width, 2 * a.Z + a.Depth);
+          inspectAsset(unit(a));
+        };
         row.append(link);
         if (a.State !== "Live" || draining.includes(unit(a)))
           row.append(
@@ -452,7 +490,9 @@ export function workshopUI($, act, guard, scene, call) {
           " received\n" +
           status +
           (order.Missed ? " · overdue" : "")
-        : "Assembly and test benches are ready.") +
+        : s.Greenfield
+          ? "Waiting for a complete route."
+          : "Assembly and test benches are ready.") +
       "\n" +
       staged +
       "/" +
@@ -509,7 +549,8 @@ export function workshopUI($, act, guard, scene, call) {
       $("#shopCause").textContent +=
         "\n" + p.ReworkMinutes + " min of extra work assigned";
     point = stall?.Port || at;
-    $("#shopLocate").hidden = !point;
+    $("#shopLocate").hidden = false;
+    $("#shopLocate").disabled = !point;
     $("#shopLog").textContent =
       activity
         .map(

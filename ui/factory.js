@@ -84,15 +84,19 @@ export function factory(host, pick) {
       box(walls, x + 1 + i, 4.3, 0.02, 0.96, 1.55, 0.1, 0x6996a4);
     box(walls, x + 3, 1, 0.03, 6, 0.12, 0.12, teal);
   }
+  const westPanels = [];
   let receivingWall;
   for (let z = 0; z < 80; z += 8) {
     const panel = box(walls, 0, 2.5, z + 4, 0.15, 5, 7.9, light);
+    westPanels.push(panel);
     if (z === 8) receivingWall = panel;
   }
   const inbound = new T.Group(),
     truck = new T.Group();
   scene.add(inbound);
-  inbound.add(truck);
+  const apron = new T.Group();
+  inbound.add(apron);
+  apron.add(truck);
   const officeStaff = [0, 3, 4, 5, 9];
   for (const i of officeStaff.keys()) {
     const x = 2 + i * 1.45;
@@ -101,13 +105,13 @@ export function factory(host, pick) {
     box(inbound, x, 1.21, 1.55, 0.68, 0.45, 0.08, black);
     box(inbound, x, 1.21, 1.6, 0.61, 0.38, 0.04, teal);
   }
-  box(inbound, -4, -0.12, 11, 8, 0.22, 4, steel, "Receiving apron");
+  box(apron, -4, -0.12, 11, 8, 0.22, 4, steel, "Receiving apron");
   for (const z of [9.55, 12.45]) {
-    box(inbound, -4, 0.015, z, 8, 0.03, 0.12, yellow);
-    box(inbound, 0, 2, z, 0.24, 4, 0.28, yellow);
+    box(apron, -4, 0.015, z, 8, 0.03, 0.12, yellow);
+    box(apron, 0, 2, z, 0.24, 4, 0.28, yellow);
   }
-  box(inbound, 0, 4, 11, 0.3, 0.3, 3.25, steel, "Receiving");
-  box(inbound, 0, 2.5, 14.25, 0.15, 5, 3.4, light);
+  box(apron, 0, 4, 11, 0.3, 0.3, 3.25, steel, "Receiving");
+  const infill = box(apron, 0, 2.5, 14.25, 0.15, 5, 3.4, light);
   box(truck, -2.85, 1.8, 11, 5.3, 2.45, 2.32, light, "Supplier truck");
   box(truck, -2.85, 1.4, 11, 5.32, 0.35, 2.35, teal);
   box(truck, -6.49, 1.35, 11, 1.86, 1.86, 2.3, teal);
@@ -278,22 +282,40 @@ export function factory(host, pick) {
       preview.scale.set(t.Width * 2, 1.6, t.Depth * 2);
     }
   }
-  function layout(assets) {
-    const key = JSON.stringify(assets, [
-      "Bay",
-      "PadFace",
-      "Unit",
-      "Kind",
-      "X",
-      "Z",
-      "State",
-      "Width",
-      "Depth",
-      "Turn",
-    ]);
+  function layout(assets, greenfield = false) {
+    const door = assets.find((a) => a.Kind === "Truck dock");
+    infill.visible = !greenfield;
+    apron.visible = !greenfield || !!door;
+    apron.position.z = greenfield && door ? door.Z * 2 + 1 - 11 : 0;
+    westPanels.forEach(
+      (p, i) =>
+        (p.visible =
+          mode !== "Workshop" ||
+          (greenfield ? !door || i !== Math.floor(door.Z / 4) : i !== 1)),
+    );
+    const key =
+      String(greenfield) +
+      JSON.stringify(assets, [
+        "ManualBench",
+        "Bay",
+        "PadFace",
+        "Unit",
+        "Kind",
+        "X",
+        "Z",
+        "State",
+        "Width",
+        "Depth",
+        "Turn",
+      ]);
     if (key === lastLayout) return;
     lastLayout = key;
     site.clear();
+    if (
+      greenfield &&
+      !assets.some((a) => a.Kind === "Aisle" && a.X === 0 && a.Z === 4)
+    )
+      box(site, 1, 0.09, 9, 1.86, 0.13, 1.86, yellow, "Entrance");
     tools.reset();
     branches.clear();
     heads.clear();
@@ -340,6 +362,10 @@ export function factory(host, pick) {
           }
         }
         box(site, x, 0.035, z, 2, 0.04, 2, live ? steel : 0x548193, name);
+        if (mode === "Workshop" && live) {
+          box(site, x, 0.066, z + 0.22, 1.96, 0.02, 0.04, 0xe8b850, name);
+          box(site, x + 0.22, 0.066, z, 0.04, 0.02, 1.96, 0xe8b850, name);
+        }
         continue;
       }
       if (a.Kind === "Services") {
@@ -358,18 +384,7 @@ export function factory(host, pick) {
       }
       if (
         mode === "Workshop" &&
-        ![
-          "Raw",
-          "Finished",
-          "WIP",
-          "Hold",
-          "Annex store",
-          "Shipping",
-          "Receiving",
-          "Cart",
-          "Forklift",
-          "Feeder",
-        ].includes(a.Kind)
+        !["Hold", "WIP", "Annex store", "Feeder"].includes(a.Kind)
       ) {
         tools.install(site, a);
         continue;
@@ -510,6 +525,8 @@ export function factory(host, pick) {
     g.add(thighs);
     for (const side of [-1, 1])
       box(thighs, seatX + 0.11, 0.9, side * 0.175, 0.45, 0.2, 0.23, black);
+    const beacon = box(g, seatX, 2.76, 0, 0.43, 0.13, 0.43, 0xff6635);
+    beacon.visible = false;
     const cargo = new T.Group();
     g.add(cargo);
     for (let k = 0; k < 12; k++)
@@ -523,23 +540,36 @@ export function factory(host, pick) {
         0.21,
         0xe8a455,
       );
-    return { g, cargo, thighs };
+    return { g, cargo, thighs, beacon };
   });
-  const laneZ = (v) => (v.Lane ? 0.49 : -0.49);
+  // Diagonally offset lane centres preserve separation on both axes.
+  const laneZ = (v) => (v.Lane ? -0.08 : -0.69);
+  const walkOffset = 0.42;
+  const posts = [
+    [-0.8, 0.8],
+    [-0.4, 0.8],
+    [0, 0.8],
+    [0.8, -0.4],
+    [0.8, 0],
+    [0.8, 0.8],
+  ];
+
   function traffic(fleet, workshop) {
     inbound.visible = !!workshop;
-    receivingWall.visible = !workshop;
+    if (!workshop) receivingWall.visible = true;
     truck.visible =
       !!workshop &&
       (workshop.Jobs.some((j) => j.Purchase?.Stage === "Unloading") ||
         workshop.SpareRuns?.some((q) => q.Stage === "Unloading"));
-    movers.forEach(({ g, cargo }, i) => {
+    movers.forEach(({ g, cargo, beacon }, i) => {
       const v = fleet[i];
       g.visible = !!v;
+      beacon.visible = !!(v?.Lot && v.Reason && v.Reason !== "Crossing");
       if (v) {
-        g.scale.z = workshop ? 0.78 : 1;
+        if (workshop) g.scale.set(0.38, 0.56, 0.49);
+        else g.scale.setScalar(1);
         g.position.set(
-          v.At.X * 2 + 1,
+          v.At.X * 2 + 1 + (workshop ? laneZ(v) : 0),
           0.08,
           v.At.Z * 2 + 1 + (workshop ? laneZ(v) : 0),
         );
@@ -626,41 +656,15 @@ export function factory(host, pick) {
         )
           return { ...p, ride: i - 6 };
         if (!shop) return p;
-        if (p.Walking) {
-          const dx = p.WalkTo.X * 2 + 1 - p.X,
-            dz = p.WalkTo.Z * 2 + 1 - p.Z;
-          return {
-            ...p,
-            X: p.X + Math.sign(dz) * 0.55,
-            Z: p.Z - Math.sign(dx) * 0.55,
-          };
-        }
-        const workstation = shop.Layout.find(
-          (a) => (a.Unit || a.Kind) === p.Role && a.State === "Live",
-        );
-        if (
-          workstation &&
-          p.X === workstation.Port.X * 2 + 1 &&
-          p.Z === workstation.Port.Z * 2 + 1
-        ) {
-          const dx = workstation.X - workstation.Port.X,
-            dz = workstation.Z - workstation.Port.Z;
-          return {
-            ...p,
-            X: p.X + dx * 0.5 + dz * 0.36,
-            Z: p.Z + dz * 0.5 - dx * 0.36,
-            yaw: Math.atan2(dx, dz),
-          };
-        }
+        if (p.Walking)
+          return { ...p, X: p.X + walkOffset, Z: p.Z + walkOffset };
         if (p.Role === "Product engineer" || p.Role === "Expediter")
           return { ...p, X: p.Role === "Expediter" ? 4 : 2, Z: 4.2 };
         const desk = officeStaff.indexOf(i);
         if (desk >= 0) return { ...p, X: 2 + desk * 1.45, Z: 2.6 };
-        return {
-          ...p,
-          X: p.X + (i === 2 || p.Specialist || p.MentorID ? 0.46 : -0.35),
-          Z: p.Z + (i === 8 || (p.Specialist && i < 15) ? 0.68 : -0.55),
-        };
+        if (p.Post === -3) return { ...p, queued: true };
+        const [dx, dz] = posts[(p.Post || 1) - 1] || posts[0];
+        return { ...p, X: p.X + dx, Z: p.Z + dz };
       });
     if (shop && w) {
       const key =
@@ -720,11 +724,12 @@ export function factory(host, pick) {
           poses[i] = { ...p, ride: i - 6, interpolating: true };
         continue;
       }
-      const x = 1 + (leg.From.X + dx * dist) * 2 + dz * 0.55,
-        z = 1 + (leg.From.Z + dz * dist) * 2 - dx * 0.55;
+      const x = 1 + (leg.From.X + dx * dist) * 2 + walkOffset,
+        z = 1 + (leg.From.Z + dz * dist) * 2 + walkOffset;
       poses[i] = {
         ...p,
         ride: undefined,
+        queued: false,
         X: x,
         Z: z,
         interpolating: true,
@@ -756,15 +761,18 @@ export function factory(host, pick) {
       );
       if (moving) {
         const f = Math.max(0, (t - moving.Start) / (moving.End - moving.Start));
-        const x = 1 + 2 * (moving.From.X + f * (moving.To.X - moving.From.X)),
+        const x =
+            1 +
+            2 * (moving.From.X + f * (moving.To.X - moving.From.X)) +
+            laneZ(moving),
           z =
             1 +
             2 * (moving.From.Z + f * (moving.To.Z - moving.From.Z)) +
-            (moving.Lane ? 0.49 : -0.49);
+            laneZ(moving);
         movers[k].g.position.set(x, 0.08, z);
       } else
         movers[k].g.position.set(
-          v.At.X * 2 + 1,
+          v.At.X * 2 + 1 + laneZ(v),
           0.08,
           v.At.Z * 2 + 1 + laneZ(v),
         );
@@ -772,50 +780,6 @@ export function factory(host, pick) {
     drawPeople(poses, idx, shop);
   }
   const rotation = new T.Matrix4();
-  // A shared port is a two-metre aisle square. Keep the pedestrian on
-  // the clear side of that square, using the neighbouring aisle for a
-  // passing pocket only if both lanes are occupied.
-  function clearPort(p, shop) {
-    if (!shop) return p;
-    const free = (x, z) =>
-      !movers.some(
-        ({ g }) =>
-          g.visible &&
-          Math.abs(g.position.x - x) < 1.23 &&
-          Math.abs(g.position.z - z) < 0.92,
-      );
-    if (free(p.X, p.Z)) return p;
-    const col = Math.floor(p.X / 2),
-      row = Math.floor(p.Z / 2);
-    const x = col * 2 + 1,
-      z = row * 2 + 1;
-    const along = p.X < x ? -1 : 1;
-    for (const side of [p.Z < z ? -1 : 1, p.Z < z ? 1 : -1]) {
-      const Z = z + side * 0.52;
-      if (free(p.X, Z)) return { ...p, Z };
-    }
-    for (const [dx, dz] of [
-      [along, 0],
-      [-along, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const X = x + dx * 1.44,
-        Z = z + dz * 1.44;
-      if (
-        free(X, Z) &&
-        shop.Layout.some(
-          (a) =>
-            a.Kind === "Aisle" &&
-            a.State === "Live" &&
-            a.X === col + dx &&
-            a.Z === row + dz,
-        )
-      )
-        return { ...p, X, Z };
-    }
-    return p;
-  }
   function drawPeople(list, idx, shop) {
     // Mount after interpolation. Paused, moving and parked drivers all use
     // the exact same vehicle transform, including its current lane.
@@ -823,13 +787,14 @@ export function factory(host, pick) {
     if (movers.some((m) => m.g.visible))
       list = list.map((p) => {
         const g = movers[p.ride]?.g;
-        if (!g?.visible) return clearPort(p, shop);
+        if (!g?.visible) return p;
         movers[p.ride].thighs.visible = true;
         return {
           ...p,
-          X: g.position.x + seatX,
+          X: g.position.x + seatX * g.scale.x,
+          scale: g.scale,
           Z: g.position.z,
-          deck: g.position.y + deckTop,
+          deck: g.position.y + deckTop * g.scale.y,
           yaw: Math.PI / 2,
         };
       });
@@ -869,11 +834,22 @@ export function factory(host, pick) {
           matrix
             .makeRotationY(p.yaw)
             .multiply(rotation.makeRotationX(pitch))
-            .scale(vec.set(w, length, depth));
-          matrix.setPosition(p.X + forward, p.deck + up, p.Z - x);
+            .scale(
+              vec.set(w * p.scale.z, length * p.scale.y, depth * p.scale.x),
+            );
+          matrix.setPosition(
+            p.X + forward * p.scale.x,
+            p.deck + up * p.scale.y,
+            p.Z - x * p.scale.z,
+          );
           m.setMatrixAt(i, matrix);
           return;
         }
+        if (p.queued) {
+          m.setMatrixAt(i, matrix.makeScale(0, 0, 0));
+          return;
+        }
+        const size = shop ? (p.Post === -2 ? 0.74 : 0.42) : 1;
         const stride = (p.stride || 0) * Math.sign(x),
           yaw = p.yaw || 0;
         const foot = y === 0.085,
@@ -893,11 +869,12 @@ export function factory(host, pick) {
         matrix
           .makeRotationY(yaw)
           .multiply(rotation.makeRotationX(tilt))
-          .scale(vec.set(w, h, d));
+          .scale(vec.set(w * size, h * (size === 1 ? 1 : 0.68), d * size));
         matrix.setPosition(
-          p.X + x * Math.cos(yaw) + z1 * Math.sin(yaw),
-          y + (foot ? 0.07 * Math.max(0, stride) : 0),
-          p.Z + z1 * Math.cos(yaw) - x * Math.sin(yaw),
+          p.X + size * (x * Math.cos(yaw) + z1 * Math.sin(yaw)),
+          (y + (foot ? 0.07 * Math.max(0, stride) : 0)) *
+            (size === 1 ? 1 : 0.68),
+          p.Z + size * (z1 * Math.cos(yaw) - x * Math.sin(yaw)),
         );
         m.setMatrixAt(i, matrix);
       });
@@ -1080,7 +1057,7 @@ export function factory(host, pick) {
         w.Mode === "Workshop" &&
         asset &&
         ["Assembly", "Test"].includes(asset.Kind)
-          ? (asset.Cost ? "Auto " : "Manual ") + k
+          ? (asset.Cost && !asset.ManualBench ? "Auto " : "Manual ") + k
           : k;
       b.short =
         name +

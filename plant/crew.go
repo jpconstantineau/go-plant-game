@@ -16,7 +16,7 @@ func (w *World) atPost(i int, port Point) bool {
 		return false
 	}
 	p := w.People[i]
-	return !p.Walking && p.NextWalk <= w.Time && p.X/2 == port.X && p.Z/2 == port.Z
+	return p.Post != -3 && !p.Walking && p.NextWalk <= w.Time && p.X/2 == port.X && p.Z/2 == port.Z
 }
 func (w *World) operatorAt(key string) int {
 	a := w.Site.asset(key)

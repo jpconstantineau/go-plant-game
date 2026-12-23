@@ -102,7 +102,7 @@ func (w *World) receiving(t int) {
 			continue
 		}
 		if q.Unload != 0 {
-			if w.Factory != nil && (!w.atPost(8, w.Site.asset("Receiving").Port) || !w.serviceMinute(8)) {
+			if w.Factory != nil && (!w.atPost(8, w.Site.door()) || !w.serviceMinute(8)) {
 				w.People[8].Duty = "Unload · " + q.Truck
 				occupied = true
 				continue
@@ -119,7 +119,10 @@ func (w *World) receiving(t int) {
 				if w.Factory != nil {
 					q.Stage = "Inspection"
 					q.Return = 0
-					w.placeFreight(q, "Inspection")
+					if w.Site.Greenfield {
+						q.Stage = "At door"
+					}
+					w.placeFreight(q, q.Stage)
 				} else {
 					w.placeFreight(q, "Inbound")
 				}
@@ -134,8 +137,15 @@ func (w *World) receiving(t int) {
 	}
 	// The receiver has one berth. Start only if a full staffed minute
 	// remains and the complete pallet will fit.
-	if occupied || first == nil || len(w.People) < 9 || w.People[8].Role != "Receiver" || !w.atPost(8, w.Site.asset("Receiving").Port) {
+	if occupied || first == nil || len(w.People) < 9 || w.People[8].Role != "Receiver" || !w.atPost(8, w.Site.door()) {
 		return
+	}
+	if w.Site.Greenfield {
+		for _, q := range trips {
+			if q.Stage == "At door" || q.Stage == "Dock transfer" || q.Stage == "Rejected" || q.Stage == "Quarantine" {
+				return
+			}
+		}
 	}
 	if w.Site.BayLimit-w.receivingOccupancy(t) < first.Parts {
 		return

@@ -10,6 +10,7 @@ type Hire struct {
 	Due  int
 }
 type Site struct {
+	Greenfield                                                                  bool    `json:",omitempty"`
 	Transfer                                                                    Vehicle `json:",omitzero"`
 	BeltPowered                                                                 bool    `json:",omitempty"`
 	ServiceWait                                                                 int     `json:",omitempty"`
@@ -286,6 +287,9 @@ func (w *World) install() {
 				start := Point{worker.X / 2, worker.Z / 2}
 				path := s.path("Aisle", start, a.Port, w.Mode == "Workshop")
 				if w.Mode == "Workshop" && a.Kind == "Aisle" {
+					if s.Greenfield && a.Point == gate && start == gate {
+						path = []Point{gate}
+					}
 					for _, d := range directions {
 						candidate := s.path("Aisle", start, a.Point.plus(d), true)
 						if len(candidate) > 0 && (path == nil || len(candidate) < len(path)) {
@@ -359,7 +363,7 @@ func (w *World) install() {
 				if a.Kind == "Dispatch rack" {
 					w.Portfolio.Staging = 8
 				}
-			} else if w.Mode == "Workshop" && a.zone() && !rack(a.Kind) && a.Kind != "Feeder" && a.Kind != "Annex store" {
+			} else if w.Mode == "Workshop" && a.zone() && !rack(a.Kind) && !infrastructure(a.Kind) && a.Kind != "Feeder" && a.Kind != "Annex store" {
 				w.Portfolio.Tools = append(slices.Clone(w.Portfolio.Tools), a.key())
 				w.discover()
 			}

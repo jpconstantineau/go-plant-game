@@ -20,12 +20,20 @@ type FeedMove struct {
 func (j *Job) source(id int) string {
 	for i, op := range j.Operations {
 		if op.Output == id {
+			if op.Putaway.Delivered > 0 {
+				return op.Putaway.To
+			}
 			return j.station(i)
 		}
 	}
 	return j.partsStore()
 }
 func (w *World) feed(v *Vehicle, driver int) {
+	// A built supermarket inserts two physical trips. The first trip can
+	// release a blocked machine even when the downstream inbox is busy.
+	if w.Site.asset("WIP rack") != nil && driver != 0 && w.putAway(v, driver) {
+		return
+	}
 	m := w.Market
 	for _, ji := range w.queue() {
 		j := &m.Jobs[ji]
@@ -43,7 +51,9 @@ func (w *World) feed(v *Vehicle, driver int) {
 					continue
 				}
 				from := j.source(id)
-				if driver == 0 && len(lot.Sources) == 0 {
+				// Full supermarkets may cross-dock directly into a reserved inbox.
+				// The same capable vehicle must still pick up at the real outbox.
+				if driver == 0 && (len(lot.Sources) == 0 || w.Site.asset("WIP rack") != nil && !strings.HasPrefix(from, "WIP rack")) {
 					continue
 				}
 				if !w.book(v, id, from, op.Station, "Input · "+op.Station) {
@@ -120,7 +130,7 @@ func (w *World) syncOutputs() {
 			continue
 		}
 		for k, op := range j.Operations {
-			if op.Output == 0 {
+			if op.Output == 0 || op.Putaway.Delivered > 0 {
 				continue
 			}
 			place := w.Market.Lots[op.Output-1].Place

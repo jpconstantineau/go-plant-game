@@ -82,6 +82,10 @@ func (w *World) buildWorkshop(a Action) error {
 		return errors.New("east hall under construction")
 	}
 	draft := s.clone()
+	hand := a.Tool == "Manual assembly"
+	if hand {
+		a.Tool = "Assembly"
+	}
 	switch a.Tool {
 	case "Production bay", "Aisle":
 		if err := draft.addRun(a); err != nil {
@@ -101,6 +105,24 @@ func (w *World) buildWorkshop(a Action) error {
 		if rack(a.Tool) {
 			cost = 40000
 		}
+		if hand {
+			cost = 20000
+		}
+		if facility(a.Tool) {
+			if a.Tool != "Wall" && (!s.Greenfield || slices.ContainsFunc(s.Layout, func(b Asset) bool { return b.Kind == a.Tool })) {
+				return errors.New("this hall already provides that facility")
+			}
+			cost = prices[a.Tool] * 100
+			if a.Tool == "Truck dock" {
+				cost = 60000
+			}
+			if a.Tool == "Wall" {
+				cost = 5000
+			}
+		}
+		if a.Tool == "Kanban board" && w.Factory != nil && !slices.ContainsFunc(s.Layout, func(b Asset) bool { return b.Kind == a.Tool }) {
+			cost = 20000
+		}
 		if cost == 0 {
 			return errors.New("unknown machine")
 		}
@@ -112,6 +134,9 @@ func (w *World) buildWorkshop(a Action) error {
 		if err := draft.fit(a, cost); err != nil {
 			return err
 		}
+	}
+	if hand {
+		draft.Layout[len(draft.Layout)-1].ManualBench = true
 	}
 	if draft.Quote+100000 > w.Cash {
 		return errors.New("purchase would use the crew’s $1,000 operating reserve")
@@ -148,7 +173,7 @@ func (w *World) discover() {
 			products = append(products, product.Recipe.Code)
 		}
 	}
-	if len(products) == 0 {
+	if len(products) == 0 && w.canRoute("Assembly") && w.canRoute("Test") {
 		products = []string{"kit"}
 	}
 	if !slices.Equal(p.Selected, products) { // React to a changed floor once.

@@ -1,4 +1,4 @@
-import { batches } from "./batches.js";
+import { batches, capacity } from "./batches.js";
 import * as T from "three";
 import { machine } from "./machines.js";
 
@@ -96,11 +96,19 @@ export function floorTools(renderer, scene, camera, box, mat) {
     [0, -1],
     [1, 0],
   ];
-  const stores = new Map();
-  const isRack = (a) => a.Kind === "Parts rack" || a.Kind === "Goods rack";
+  const stores = new Map(),
+    spills = new Map();
+  const isRack = (a) =>
+    ["Parts rack", "Goods rack", "WIP rack", "Raw", "Finished"].includes(
+      a.Kind,
+    );
   function rack(a) {
     const root = new T.Group(),
-      c = a.Kind === "Parts rack" ? 0x35c7d1 : 0xffac49;
+      c = ["Raw", "Parts rack"].includes(a.Kind)
+        ? 0x35c7d1
+        : a.Kind === "WIP rack"
+          ? 0xab93ff
+          : 0xffac49;
     for (const x of [-0.87, 0.87])
       for (const z of [-0.62, 0.62])
         box(root, x, 1.16, z, 0.1, 2.32, 0.1, 0x1e4051);
@@ -160,7 +168,9 @@ export function floorTools(renderer, scene, camera, box, mat) {
           0,
         ).material = glass;
       if (a.Kind === "Aisle") continue;
-      const root = isRack(a) ? rack(a) : machine(a.Kind, box, mat).root;
+      const root = isRack(a)
+        ? rack(a)
+        : machine(a.Kind, box, mat, a.ManualBench).root;
       root.position.set(x, 0.23, z);
       orientation(root, a);
       box(
@@ -185,6 +195,7 @@ export function floorTools(renderer, scene, camera, box, mat) {
   function reset() {
     installed.clear();
     stores.clear();
+    spills.clear();
     guides.clear();
     guides.visible = !!handler;
   }
@@ -225,7 +236,7 @@ export function floorTools(renderer, scene, camera, box, mat) {
       const root = rack(a);
       root.position.set(a.X * 2 + 1, 0.12, a.Z * 2 + 1);
       orientation(root, a);
-      const goods = a.Kind === "Goods rack",
+      const goods = ["Goods rack", "Finished"].includes(a.Kind),
         n = goods ? 2 : 3;
       const slots = [];
       for (let i = 0; i < 4 * n; i++)
@@ -243,14 +254,40 @@ export function floorTools(renderer, scene, camera, box, mat) {
         );
       root.traverse((p) => (p.name = id));
       if (a.State !== "Live") root.scale.y = 0.45;
-      stores.set(id, slots);
+      const light = box(root, 0, 2.38, 0, 1.85, 0.15, 0.8, 0xffb334, id);
+      stores.set(id, { slots, light });
+      const obstruction = new T.Group();
+      obstruction.position.set(a.Port.X * 2 + 1.8, 0.08, a.Port.Z * 2 + 0.2);
+      box(obstruction, 0, 0.11, 0, 0.37, 0.22, 0.37, 0xf04d21, id);
+      box(obstruction, 0, 0.45, 0, 0.35, 0.52, 0.35, 0xe08944, id);
+      box(obstruction, 0, 0.61, 0, 0.37, 0.08, 0.37, 0xfff3ba, id);
+      obstruction.visible = false;
+      spills.set(id, obstruction);
+      site.add(obstruction);
       site.add(root);
       return;
     }
-    const item = machine(a.Kind, box, mat, !a.Cost);
+    const item = machine(a.Kind, box, mat, !a.Cost || a.ManualBench);
     const { root } = item;
     root.position.set(a.X * 2 + a.Width, 0.14, a.Z * 2 + a.Depth);
     orientation(root, a);
+    if (
+      [
+        "Cart",
+        "Forklift",
+        "Truck dock",
+        "Kanban board",
+        "Wall",
+        "Receiving",
+        "Shipping",
+      ].includes(a.Kind)
+    ) {
+      root.traverse((p) => (p.name = id));
+      if (a.State !== "Live") root.scale.y = 0.4;
+      site.add(root);
+      return;
+    }
+    root.scale.z = 0.78;
     root.traverse((mesh) => {
       if (mesh.isMesh) mesh.name = id;
     });
@@ -335,11 +372,26 @@ export function floorTools(renderer, scene, camera, box, mat) {
     on = !!speed;
     if (!w) return;
     const { bins } = batches(w);
-    for (const [key, slots] of stores)
-      slots.forEach((m, i) => (m.visible = i < (bins.get(key)?.stock || 0)));
     for (const a of w.Site?.Layout || []) {
       const id = a.Unit || a.Kind,
         p = installed.get(id);
+      const store = stores.get(id);
+      if (store) {
+        const cap = capacity(a, w) || 1,
+          stock = bins.get(id)?.stock || 0;
+        const visible = Math.ceil(
+          stock * Math.min(1, store.slots.length / cap),
+        );
+        store.slots.forEach((m, i) => (m.visible = i < visible));
+        store.light.material = a.SpillQty
+          ? lamps.repair
+          : stock >= cap
+            ? lamps.blocked
+            : stock <= cap / 4
+              ? lamps.wait
+              : lamps.run;
+        spills.get(id).visible = !!a.SpillQty;
+      }
       if (!p) continue;
       const op = ops.get(id);
       const supporting =

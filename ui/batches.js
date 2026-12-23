@@ -1,5 +1,16 @@
 // Physical counts, shared by the floor and the live inspection list.
 // A reserved pickup stays visible at its source until loading finishes.
+export function capacity(a, w) {
+  return (
+    {
+      "Parts rack": 12,
+      "Goods rack": 8,
+      "WIP rack": 2,
+      Raw: w.Site.Greenfield ? 6 : w.Site.Extended ? 96 : 48,
+      Finished: w.Site.Greenfield ? 2 : 0,
+    }[a.Kind] || 0
+  );
+}
 export function batches(w) {
   const m = w.Market,
     s = w.Site;
@@ -20,9 +31,12 @@ export function batches(w) {
       const b = bin(op.Station);
       if (op.Output) {
         const lot = m.Lots[op.Output - 1];
-        if (
-          lot.Place.startsWith("Output · ") ||
-          (lot.Place === "Reserved" && !j.StoredAt)
+        if (op.Putaway?.Delivered && !op.Lifted) {
+          bin(op.Putaway.To).stock += lot.Qty;
+        } else if (
+          !op.Putaway?.Delivered &&
+          (lot.Place.startsWith("Output · ") ||
+            (lot.Place === "Reserved" && !j.StoredAt))
         ) {
           b.output += lot.Qty;
           row("out", op.Station, "Outbox · " + op.Station + "\n" + desc);
@@ -66,7 +80,12 @@ export function batches(w) {
     if (!v?.Lot) continue;
     const lot = m.Lots[v.Lot - 1],
       j = m.Jobs[lot.Claim - 1];
-    if (v.Destination === "Store") receiving.add(lot.Claim);
+    if (
+      v.Destination === "Store" ||
+      v.Destination === "Inspection" ||
+      v.Destination === "Quarantine"
+    )
+      receiving.add(lot.Claim);
     if (!["Travel", "Unload"].includes(v.Stage)) continue;
     const dest =
       v.Feed?.To ||
@@ -87,18 +106,37 @@ export function batches(w) {
       bin(m.Jobs[l.Claim - 1].PartsBin || "Raw").stock += l.Qty;
   }
   for (const a of s.Layout) {
-    if (!["Goods rack", "Parts rack"].includes(a.Kind)) continue;
-    const key = a.Unit || a.Kind;
-    row(
-      "stock",
-      key,
-      key +
-        " · " +
-        (a.State === "Live"
-          ? bin(key).stock +
-            (a.Kind === "Parts rack" ? "/12 parts" : "/8 slots")
-          : "Installing"),
-    );
+    const cap = capacity(a, w);
+    if (!cap) continue;
+    const key = a.Unit || a.Kind,
+      b = bin(key);
+    b.stock = Math.max(0, b.stock - (a.SpillQty || 0));
+    const state = a.SpillQty
+      ? "Spill +" + a.SpillQty
+      : b.stock >= cap
+        ? "Full"
+        : b.stock <= cap / 4
+          ? "Low"
+          : "Stock";
+    if (a.State === "Live" || a.Cost)
+      row(
+        a.SpillQty ? "spill" : "stock",
+        key,
+        key +
+          " · " +
+          (a.State === "Live"
+            ? state +
+              " · " +
+              b.stock +
+              "/" +
+              cap +
+              (a.Kind === "Parts rack"
+                ? " parts"
+                : a.Kind === "Goods rack"
+                  ? " slots"
+                  : "")
+            : "Installing"),
+      );
   }
   return { bins, rows };
 }

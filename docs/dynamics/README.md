@@ -4,6 +4,10 @@
 
 ## Factory and industrial district
 
+[Empty factory, aisle spills and local targets](industrial.md#starting-with-an-empty-factory) · [Evidence and limits](industrial.md#industrial-precedents)
+
+The shared crossing check now includes both ends of a walk and conflicting vehicle movements. Replaying the classic single-grinder shift increased passing time from 192 to 198 seconds and total occupied-output time from 18,706 to 18,711 station-seconds. The waiting changed within the shift. Ten units still made the same pickups.
+
 [Compare three storage layouts](batches.html) · [Draw a floor](../workshop.md#draw-an-aisle-network) · [Build and connect a bay](industrial.md#placing-a-line) · [Batch transfers and rack capacity](industrial.md#batch-transfers-and-rack-capacity) · [Atlas Works](../../PLAYTESTS.md#atlas-works) · [Equipment recognition guide](toolbox.html) · [Reading machine states](../workshop.md#reading-the-floor-without-captions)
 
 To refresh the guide in PowerShell, run `npm run build`, set `$env:BUILDER="1"`, run `npm run playtest`, then `Remove-Item Env:BUILDER` and `node docs/dynamics/toolbox.mjs`. The generator uses the actual WebView2 thumbnail captures and the route tables. Open the resulting HTML locally.
@@ -30,18 +34,18 @@ Two saws in each of these ten pump runs. New workshop, original leased benches, 
 
 | Grinders | Rack | Bay | Extra | Booked units | Shipped | Received | Late orders | Faults | Interrupted machine-min | Blocked s | Truck min | Berth min | Passing s | Cash |
 |---:|:---:|:---:|:---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-|1|–|–|–|10|10|8|2|5|201|18706|12|19|192|$8,246.31|
+|1|–|–|–|10|10|8|2|5|201|18711|12|19|198|$8,246.31|
 |2|–|–|–|10|10|8|2|4|190|15964|12|0|156|$6,927.69|
-|1|yes|–|–|10|10|10|1|5|201|12625|24|13|174|$8,596.89|
-|2|yes|–|–|14|11|9|2|7|358|11942|100|0|282|$6,108.40|
+|1|yes|–|–|10|10|10|1|5|201|12626|24|13|174|$8,596.89|
+|2|yes|–|–|14|11|9|2|7|358|11943|100|0|282|$6,108.40|
 |1|–|yes|–|14|11|10|0|8|105|19539|40|19|240|$7,711.14|
 |2|–|yes|–|14|11|10|0|7|141|15385|40|15|228|$6,393.07|
 |1|yes|yes|–|14|14|12|1|8|101|16898|100|0|252|$7,676.03|
-|2|yes|yes|–|14|14|12|1|7|129|6548|100|0|246|$6,358.83|
-|2|yes|yes|auto|14|14|12|1|6|81|5200|100|0|318|$5,603.26|
-|2|yes|yes|belt|14|14|12|1|7|128|5874|100|0|288|$5,654.11|
+|2|yes|yes|–|14|14|12|1|7|129|6549|100|0|246|$6,358.83|
+|2|yes|yes|auto|14|14|12|1|6|81|5201|100|0|318|$5,603.26|
+|2|yes|yes|belt|14|14|12|1|7|128|5875|100|0|288|$5,654.11|
 
-**Interaction test.** With the rack alone, a second grinder increased bookings from 10 to 14 but lowered receipts from 10 to 9. The two-grinder run accumulated 100 minutes waiting for vendor trucks, against 24 with one grinder. Adding the maintenance bay to the two-grinder shop cut interruptions from 358 to 129 machine-minutes. That shop delivered 12 units. The additional belt made 42 trips and reduced blocked time from 6,548 to 5,874 seconds with the same 12 deliveries.
+**Interaction test.** With the rack alone, a second grinder increased bookings from 10 to 14 but lowered receipts from 10 to 9. The two-grinder run accumulated 100 minutes waiting for vendor trucks, against 24 with one grinder. Adding the maintenance bay to the two-grinder shop cut interruptions from 358 to 129 machine-minutes. That shop delivered 12 units. The additional belt made 42 trips and reduced blocked time from 6,549 to 5,875 seconds with the same 12 deliveries.
 
 **Eleventh run.** The packing line uses Mill, Wiring and Calibration. The two upstream operations join at Assembly. At 16:00 the operator and technician were both retained to finish the calibration. Six units had reached customers. In the separate overtime test the attended operation finished before the 30-minute cap and both workers clocked out.
 

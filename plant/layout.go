@@ -15,14 +15,17 @@ func (p Point) plus(q Point) Point { return Point{p.X + q.X, p.Z + q.Z} }
 func (p Point) inside() bool       { return p.X >= 0 && p.Z >= 0 && p.X < 76 && p.Z < 40 }
 
 type Asset struct {
-	PadFace                                            int    `json:",omitempty"`
-	Bay                                                bool   `json:",omitempty"`
-	PartIssued, Preventive                             bool   `json:",omitempty"`
-	Services                                           int    `json:",omitempty"`
-	OutputLot, BlockedSeconds                          int    `json:",omitempty"`
-	Unit                                               string `json:",omitempty"`
-	Wear, ServiceAt, RepairLeft, Failures, DownMinutes int
-	Kind, State                                        string
+	RunMinutes, ChangeMinutes, HoldMinutes, Monitored, Completed int    `json:",omitempty"`
+	SpillLot, SpillQty                                           int    `json:",omitempty"`
+	ManualBench                                                  bool   `json:",omitempty"`
+	PadFace                                                      int    `json:",omitempty"`
+	Bay                                                          bool   `json:",omitempty"`
+	PartIssued, Preventive                                       bool   `json:",omitempty"`
+	Services                                                     int    `json:",omitempty"`
+	OutputLot, BlockedSeconds                                    int    `json:",omitempty"`
+	Unit                                                         string `json:",omitempty"`
+	Wear, ServiceAt, RepairLeft, Failures, DownMinutes           int
+	Kind, State                                                  string
 	Point
 	Port               Point
 	Width, Depth, Turn int
