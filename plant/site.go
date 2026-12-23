@@ -63,6 +63,7 @@ func (s *Site) clone() *Site {
 	c.Transfer.Feed.Lots = slices.Clone(s.Transfer.Feed.Lots)
 	c.Fleet = slices.Clone(s.Fleet)
 	for i := range c.Fleet {
+		c.Fleet[i].Motion = slices.Clone(c.Fleet[i].Motion)
 		c.Fleet[i].Path = slices.Clone(c.Fleet[i].Path)
 		c.Fleet[i].Feed.Lots = slices.Clone(c.Fleet[i].Feed.Lots)
 	}
@@ -376,6 +377,16 @@ func (w *World) install() {
 			}
 			s.Reserved -= a.Cost
 			s.Quote -= a.Cost
+			if a.Widen {
+				for k := range s.Layout {
+					b := &s.Layout[k]
+					if b.Kind == "Aisle" && b.Point == a.Point {
+						b.Narrow = false
+						b.Cost += a.Cost
+					}
+				}
+				s.Layout = slices.Delete(s.Layout, i, i+1)
+			}
 			if s.Belt.Planned && s.Reserved == 35000 {
 				s.Belt.Planned = false
 				s.Belt.Live = true

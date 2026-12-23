@@ -76,7 +76,23 @@
       </form>
       <h3>Saved plants</h3>
       <div id="list"></div>
+      <details id="archive" hidden><summary>Deleted plants</summary><div id="deletedPlants"></div></details>
     </main>
+    <dialog id="mapView" aria-labelledby="mapName">
+      <form method="dialog"><button class="dismiss" aria-label="Close preview">×</button></form>
+      <small id="mapInfo"></small>
+      <h2 id="mapName"></h2>
+      <select id="mapHall" aria-label="Preview hall"></select>
+      <div id="mapCanvas"></div>
+      <div id="mapKey"><b>Equipment</b><b>Storage</b><b>Dock</b><b>Two-way</b><b>Single track</b></div>
+      <p id="mapDetail"></p>
+      <button class="primary" id="openMap">Open plant</button>
+    </dialog>
+    <dialog id="removeView" aria-labelledby="removeName">
+      <small>Saved plants</small><h2 id="removeName"></h2>
+      <p>Move this save to Deleted plants? You can restore it later.</p>
+      <form method="dialog"><button autofocus>Cancel</button><button id="removeSave" type="button">Delete save</button></form>
+    </dialog>
     <section id="floor" hidden>
       <header>
         <button id="leave">← Plants</button
@@ -93,7 +109,11 @@
           <h2 id="hallTitle"></h2>
           <p id="campusTotals"></p>
           <button id="allLines" hidden>Live production</button>
-          <select id="hallPicker" aria-label="Inspect production hall"></select>
+          <div class="hallNav">
+            <button id="prevHall" aria-label="Previous hall" title="Previous hall">‹</button>
+            <select id="hallPicker" aria-label="Inspect production hall"></select>
+            <button id="nextHall" aria-label="Next hall" title="Next hall">›</button>
+          </div>
           <details>
             <summary>Departments and expansion</summary>
             <p id="departmentStatus"></p>
@@ -108,6 +128,11 @@
           <button id="addAisle" title="Place a straight powered run from any connected aisle">▤ Aisle</button>
           <button id="rotateTool" title="Turn 90° · R">↻ South ↓</button>
           <input id="runSize" aria-label="Bay pads or aisle length in squares" type="number" min="1" max="60" step="1" value="4">
+          <select id="aisleWidth" aria-label="Aisle width" title="Single track is shared in both directions. Use two lanes for loaded turns and passing.">
+            <option value="two">Two-way · 2 lanes · $50</option>
+            <option value="single">Single track · $40</option>
+            <option value="widen">Widen to 2 lanes · $10</option>
+          </select>
           <label class="linkMode"><input id="manualLink" type="checkbox"> Manual bay links</label>
           <span id="runMetres">8 m</span>
           <button id="addParts" title="Store 12 purchased parts · $400">▥ Parts rack</button>

@@ -100,7 +100,10 @@ async function checkClearance(T, factory) {
       const head = person
         .reduce((a, b) => (a.max.y > b.max.y ? a : b))
         .getCenter(new T.Vector3());
-      if (!deck.containsPoint(head.setY(deck.max.y)) || head.x > g.position.x)
+      if (
+        !deck.containsPoint(head.setY(deck.max.y)) ||
+        g.worldToLocal(head.clone()).x > 0
+      )
         errors.push(label + " · driver away from controls");
       for (const i of [13, 14, 19])
         if (boxes(i).some((b) => deck.intersectsBox(b)))
@@ -138,6 +141,26 @@ async function checkClearance(T, factory) {
   floor.traffic(fleet, w.Market);
   floor.update(staff, 0, s, w, 0);
   check("beside operator and inventory clerk");
+  w.Time++;
+  const bend = [
+    {
+      Worker: 8,
+      Vehicle: "Forklift",
+      From: fleet[1].At,
+      To: { X: 2, Z: 5 },
+      In: { X: 1, Z: 0 },
+      Start: w.Time,
+      End: w.Time + 5,
+      Brake: true,
+    },
+  ];
+  for (let redraw = 0; redraw < 2; redraw++) {
+    floor.traffic(fleet, w.Market);
+    floor.update(staff, 0, s, w, 0, bend);
+    check("paused at bend");
+    if (Math.abs(vehicles[1].rotation.y + Math.PI / 4) > 0.001)
+      errors.push("lost turn angle on redraw " + redraw);
+  }
   return { errors, vehicles: vehicles.length, body: body.length };
 }
 

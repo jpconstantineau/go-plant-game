@@ -14,11 +14,17 @@ In **Factory**, read **Customer demand** to see the equipment for one inquiry or
 
 Use the equipment pictures or click a requirement to pick up a placement tool. Click an equipped requirement to buy parallel capacity. To add floor space for equipment, use **Place a bay**. Choose a length in grid squares and point at the leftmost or topmost pad. Check the highlighted connection and quote. Click to reserve construction or press Esc to drop the tool. Red indicates a rejected position. Machines can be queued on the planned pads. The installer completes access first. Work and construction wait while paused.
 
+### Visit another hall or preview a save
+
+On **Saved plants**, choose **Map** for a paused floor plan. Switch halls in the preview and hover a tile to see its identity, state and coordinates. **Open plant** resumes the saved view and speed. **Delete** asks before moving the closed SQLite file to **Deleted plants**. Choose **Restore** there to bring it back, even after restarting. This keeps the file on disk. A scenario without a saved floor has no map.
+
+Inside a factory, use the arrows beside the hall selector or choose a hall by number. Click an active machine in **Live production** to jump to its hall. Hall budgets interact but the buildings have independent workforces, fleets and inventories. An aisle joins bays within one hall.
+
 ### Draw an aisle network
 
 The number field sets either pad count or aisle run length, from 1 to 60 within the floor boundary. Each square measures 2 m. Use **R** while a tool is selected or click the compass button. For aisles the arrow is the drawing direction. For machines and racks it points from the anchor square to the service port. For bays the arrow points from the pads to the parallel aisle. A bay facing east or west runs down the screen in Plan. North and south bays run across it. The orientation stays selected for the next purchase. Rotation is a placement choice. Existing equipment retains its original orientation.
 
-Use **Aisle** to add a straight connected segment. Join runs at adjacent squares to make corners. Enable **Manual bay links** to require the new bay aisle to touch an existing or queued route. With that option off, the quote includes a shortest available link. You can also place a machine directly beside an existing powered aisle without buying a separate bay. The crew installs from the connected end. The same network carries traffic and utilities. New runs extend reach while available power stays finite.
+Use **Aisle** to add a straight connected segment. The selector gives per-square prices including power. **Single track** carries traffic in either direction, one vehicle at a time. **Two-way** provides a passing lane and a loaded turning apron. To upgrade, select **Widen to 2 lanes**, set the length, then draw over commissioned single track. Choose length 1 to clear just a bend. Watch for the installer to finish before judging the change. See the [tested U-shaped plan with adjacent receiving and shipping](dynamics/industrial.md#loaded-turns-and-two-way-aisles). Join runs at adjacent squares to make corners. Enable **Manual bay links** to require the new bay aisle to touch an existing or queued route. With that option off, the quote includes a shortest available link. You can also place a machine directly beside an existing powered aisle without buying a separate bay. The crew installs from the connected end. The same network carries traffic and utilities. New runs extend reach while available power stays finite.
 
 Try the following layout on a fresh Factory floor in Plan. Coordinates appear in the preview.
 

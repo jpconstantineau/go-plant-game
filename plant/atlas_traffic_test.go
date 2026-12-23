@@ -88,6 +88,27 @@ func TestAtlasMovement(t *testing.T) {
 				conflicts += w.Factory.Conflicts
 			}
 			claims := map[[4]int]int{}
+			for i, truck := range f {
+				if len(truck.Motion) == 0 {
+					continue
+				}
+				driver := w.People[6+i]
+				first := truck.Motion[0]
+				if driver.Walking || driver.Role != truck.Kind+" driver" || driver.X/2 != truck.At.X || driver.Z/2 != truck.At.Z || first.From != truck.At || first.Start > time || first.End <= time || first.End != truck.Due || truck.Lot == 0 {
+					t.Fatal("unattended or stale movement", hall, time, truck, driver)
+				}
+				for k, m := range truck.Motion {
+					if m.To != truck.Path[k] || !tiles[m.To] || m.End-m.Start < 2 || m.Brake != (k == len(truck.Motion)-1) || m.Loaded != (truck.Stage == "Travel") {
+						t.Fatal("invalid runway", hall, time, m)
+					}
+					for _, p := range w.People {
+						at := plant.Point{X: p.X / 2, Z: p.Z / 2}
+						if p.Walking && (at == m.From || at == m.To || p.WalkTo == m.From || p.WalkTo == m.To) {
+							t.Fatal("pedestrian in reserved path", hall, time, p, m)
+						}
+					}
+				}
+			}
 			for _, l := range v.Travel {
 				if l.End <= time-20 || l.End > time || l.Vehicle == "Transfer belt" {
 					continue
@@ -106,6 +127,14 @@ func TestAtlasMovement(t *testing.T) {
 				for at := l.Start; at < l.End; at++ {
 					for _, cell := range []plant.Point{l.From, l.To} {
 						k := [4]int{at, cell.X, cell.Z, lane}
+						for j := 0; j < 3; j++ {
+							if lane != 0 && j != 0 {
+								continue
+							}
+							if id := claims[[4]int{at, cell.X, cell.Z, j}]; id != 0 && id != l.Worker {
+								t.Fatal("pedestrian and truck conflict", hall, at, cell, id, l)
+							}
+						}
 						if id := claims[k]; id != 0 && id != l.Worker {
 							t.Fatal("same lane or crossing", hall, k, id, l)
 						}

@@ -84,7 +84,12 @@ type Entry struct{ ID, Name string }
 
 func Library(dir string) *Session { return &Session{dir: dir} }
 func (s *Session) List() ([]Entry, error) {
-	files, err := os.ReadDir(s.dir)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return listLibrary(s.dir)
+}
+func listLibrary(dir string) ([]Entry, error) {
+	files, err := os.ReadDir(dir)
 	rows := []Entry{}
 	if os.IsNotExist(err) {
 		return rows, nil
@@ -94,10 +99,10 @@ func (s *Session) List() ([]Entry, error) {
 	}
 	for _, f := range files {
 		id := strings.TrimSuffix(f.Name(), ".sqlite")
-		if f.IsDir() || id == f.Name() || uuid.Validate(id) != nil {
+		if !f.Type().IsRegular() || id == f.Name() || !saveID(id) {
 			continue
 		}
-		db, err := sql.Open("sqlite", filepath.Join(s.dir, f.Name()))
+		db, err := readOnly(filepath.Join(dir, f.Name()))
 		if err != nil {
 			return nil, err
 		}

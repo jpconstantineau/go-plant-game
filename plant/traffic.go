@@ -20,10 +20,12 @@ func (f *Industry) locks(z int) (*[76]int, *[76]int) {
 // A renderer may see several seconds between snapshots. Keep recent
 // adjacent legs so it can follow turns without cutting across work cells.
 type TravelLeg struct {
-	Worker, Start, End int
-	From, To           Point
-	Vehicle            string `json:",omitempty"`
-	Lane               int    `json:",omitempty"`
+	In, Out                            Point `json:",omitzero"`
+	Accelerate, Brake, Reverse, Loaded bool  `json:",omitempty"`
+	Worker, Start, End                 int
+	From, To                           Point
+	Vehicle                            string `json:",omitempty"`
+	Lane                               int    `json:",omitempty"`
 }
 
 func (w *World) recordTravel(leg TravelLeg) {
@@ -42,6 +44,12 @@ func (w *World) recordTravel(leg TravelLeg) {
 // Six seconds buys lateral clearance only, never permission to drive
 // through a parked vehicle. Recheck the next cell after changing lanes.
 func (w *World) clearLane(v *Vehicle, next Point) bool {
+	if reason := w.obstruction(v, v.At, next, v.Path[1:]); reason != "" {
+		v.Wait++
+		v.Reason = reason
+		v.Due = w.Time + 1
+		return false
+	}
 	// A crossing occupied by a person is not clear for a vehicle movement,
 	// even when the vehicle is in the other lane. A stopped vehicle leaves
 	// the segregated pedestrian strip free for a person to pass or board.
@@ -113,7 +121,7 @@ func (w *World) clearLane(v *Vehicle, next Point) bool {
 			continue
 		}
 		v.Reason = "Yield to " + other.Kind
-		if other.Yielded || w.Site.Crossing.Lanes < 2 {
+		if other.Yielded || w.Site.Crossing.Lanes < 2 || w.Site.narrow(v.At) || w.Site.narrow(next) {
 			v.Wait++
 			v.Due = w.Time + 1
 			return false
@@ -124,6 +132,12 @@ func (w *World) clearLane(v *Vehicle, next Point) bool {
 				v.Due = w.Time + 1
 				return false
 			}
+		}
+		if w.stopBefore(w.Time + 6) {
+			v.Wait++
+			v.Due = w.Time + 1
+			v.Reason = "Park for driver change"
+			return false
 		}
 		v.Yielded = true
 		v.Entering = false
@@ -140,6 +154,13 @@ func (w *World) clearLane(v *Vehicle, next Point) bool {
 func (w *World) startWalk(p *Person, next Point, seconds int) bool {
 	start := Point{p.X / 2, p.Z / 2}
 	free := w.Site.link(start, next)
+	for i := range w.Site.Fleet {
+		v := &w.Site.Fleet[i]
+		if v.claims(start) || v.claims(next) {
+			free = false
+			break
+		}
+	}
 	posts := 0
 	for i := range w.People {
 		q := &w.People[i]
@@ -298,6 +319,10 @@ func (w *World) pauseTransit() {
 		for i := range w.Site.Fleet {
 			v := &w.Site.Fleet[i]
 			if v.Lot != 0 && v.Due >= w.Time {
+				for j := range v.Motion {
+					v.Motion[j].Start++
+					v.Motion[j].End++
+				}
 				v.Due++
 			}
 		}

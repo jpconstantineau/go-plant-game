@@ -1,4 +1,5 @@
 import "./style.css";
+import { savedPlants } from "./library.js";
 import { Call, Events } from "/wails/runtime.js";
 const $ = (s) => document.querySelector(s);
 const call = (method, ...args) =>
@@ -471,20 +472,15 @@ async function library() {
   $("#floor").hidden = true;
   $("#library").hidden = false;
   $("#list").replaceChildren();
-  const entries = await call("List");
-  for (const item of entries)
-    button("#list", item.Name, async () => {
-      try {
-        enter(await call("Open", item.ID));
-      } catch (e) {
-        if (!String(e).includes("Recover checkpoint")) throw e;
-        message(e);
-        button("output", "Recover", async () =>
-          enter(await call("Recover", item.ID)),
-        );
-      }
-    });
-  if (!entries.length) $("#list").textContent = "No saves yet";
+  await savedPlants(call, guard, library, async (id) => {
+    try {
+      enter(await call("Open", id));
+    } catch (e) {
+      if (!String(e).includes("Recover checkpoint")) throw e;
+      message(e);
+      button("output", "Recover", async () => enter(await call("Recover", id)));
+    }
+  });
 }
 function enter(v) {
   generation++;

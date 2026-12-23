@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
-export async function siteTest({ p, click, create, shot, delay }) {
-  await create("Empty site", "Greenfield");
+export async function siteTest(
+  { p, click, create, shot, delay },
+  loop = false,
+) {
+  await create(loop ? "Return loop" : "Empty site", "Greenfield");
   await click("#speed0");
   await click("#plan");
   const { width, height } = await p.locator("#scene canvas").boundingBox();
@@ -26,6 +29,62 @@ export async function siteTest({ p, click, create, shot, delay }) {
     );
     await p.mouse.click(u, v);
     await p.waitForSelector("#buildHint", { state: "hidden" });
+  }
+  if (loop) {
+    for (const [x, z, r, n] of [
+      [0, 4, 3, 10],
+      [10, 4, 3, 1],
+      [10, 5, 0, 3],
+      [9, 7, 1, 10],
+    ]) {
+      await p.selectOption(
+        "#aisleWidth",
+        z === 4 && x === 10 ? "single" : "two",
+      );
+      await p.fill("#runSize", String(n));
+      await build("#addAisle", x, z, r);
+    }
+    for (const [name, x, z, r] of [
+      ["Truckdock", 0, 3, 0],
+      ["Receiving", 0, 5, 2],
+      ["Shipping", 0, 6, 0],
+      ["Forklift", 2, 5, 2],
+      ["Cart", 4, 6, 0],
+      ["Raw", 9, 8, 2],
+      ["Manualassembly", 7, 8, 2],
+      ["Finished", 2, 8, 2],
+    ]) {
+      await build("#build" + name, x, z, r);
+    }
+    await p.selectOption("#shopTool", "Test");
+    await build("#placeMachine", 4, 8, 2);
+    const advance = async (time) =>
+      p.evaluate(async (time) => {
+        const { Call } = await import("/wails/runtime.js");
+        const api = "github.com/jpconstantineau/go-plant-game/plant.Session.";
+        const {
+          World: { ID, Revision },
+        } = await Call.ByName(api + "Snapshot");
+        const v = await Call.ByName(api + "Apply", {
+          ID,
+          Revision,
+          Kind: "Advance",
+          Value: time,
+        });
+        return [v.World.Site.Fleet[1].Reason, v.World.Market.Jobs[0]?.Depart];
+      }, time);
+    assert.match((await advance(3400))[0], /widen corner/);
+    await delay(450);
+    await shot("loop-blocked");
+    await p.fill("#runSize", "1");
+    await p.selectOption("#aisleWidth", "widen");
+    await build("#addAisle", 10, 4, 2);
+    assert((await advance(9800))[1]);
+    await delay(500);
+    await shot("loop-shipped");
+    await click("#leave");
+    console.log("PASS U-shaped floor, stopped load, corner upgrade, shipment");
+    return;
   }
   await p.fill("#runSize", "16");
   await build("#addAisle", 0, 4, 3);

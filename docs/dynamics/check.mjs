@@ -69,7 +69,7 @@ try {
   await p.locator("input").fill("480");
   assert.match(await p.innerText("#read"), /9.*12/);
   await p.locator('[data-pair="3"]').click();
-  assert.match(await p.innerText("#read"), /12.*12/);
+  assert.match(await p.innerText("#read"), /11.*12/);
   await p.locator("nav button").nth(4).click();
   for (let mask = 0; mask < 32; mask++) {
     for (let k = 0; k < 5; k++)

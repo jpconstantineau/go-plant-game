@@ -64,10 +64,41 @@ try {
   }
   await p.waitForSelector("#name");
   if (process.env.SHOWCASE) {
-    await p
-      .locator("#list")
-      .getByText("Atlas Works · 120 halls", { exact: true })
-      .click();
+    const saved = p
+      .locator(".saveRow")
+      .filter({ hasText: "Atlas Works · 120 halls" });
+    await saved.getByText("Map", { exact: true }).click();
+    await p.waitForSelector("#mapCanvas rect");
+    assert.equal(await p.locator("#mapHall option").count(), 120);
+    await p.selectOption("#mapHall", "119");
+    assert((await p.locator("#mapCanvas rect").count()) > 10);
+    await shot("atlas-preview");
+    await click("#mapView .dismiss");
+    await saved.getByText("Delete", { exact: true }).click();
+    await click("#removeView button:first-child");
+    assert.equal(await saved.count(), 1);
+    await saved.getByText("Delete", { exact: true }).click();
+    await click("#removeSave");
+    await click("#archive summary");
+    assert.equal(await saved.count(), 0);
+    await click("#deletedPlants button");
+    await saved.getByText("Map", { exact: true }).click();
+    await click("#openMap");
+    await p.waitForSelector("#hallPicker");
+    await p.selectOption("#hallPicker", "0");
+    await click("#nextHall");
+    await p.waitForFunction(
+      () =>
+        document.querySelector("#hallTitle").textContent === "Hall 2 of 120",
+    );
+    await click("#prevHall");
+    await p.waitForFunction(
+      () =>
+        document.querySelector("#hallTitle").textContent === "Hall 1 of 120",
+    );
+    console.log(
+      "PASS Atlas Works map, cancel, delete, restore and both hall directions",
+    );
     await p.waitForSelector("#allLines");
     assert.match(await p.innerText("#clock"), /Paused/);
     await delay(350);
@@ -96,6 +127,9 @@ try {
     await click("#leave");
     await p.waitForSelector("#library");
     console.log("PASS Atlas Works load, inspect, run, close");
+  } else if (process.env.LOOP) {
+    await siteTest({ p, click, create, shot, delay }, true);
+    assert.deepEqual(errors, []);
   } else if (process.env.BARE) {
     await siteTest({ p, click, create, shot, delay });
     await spillTest({ p, create, click, delay, shot });

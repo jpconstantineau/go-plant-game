@@ -61,6 +61,8 @@ export function toolbox($, scene, call, act, guard) {
   const settings = () => ({
     Turn: turn,
     Length: run(),
+    Narrow: $("#aisleWidth").value === "single",
+    Widen: $("#aisleWidth").value === "widen",
     Manual: $("#manualLink").checked,
   });
   function refresh() {
@@ -76,6 +78,7 @@ export function toolbox($, scene, call, act, guard) {
     turn = (turn + 1) % 4;
     refresh();
   };
+  $("#aisleWidth").onchange = refresh;
   $("#manualLink").onchange = refresh;
   $("#runSize").oninput = refresh;
   $("#runSize").onchange = () => {

@@ -1,3 +1,4 @@
+import { pose, laneOffset as laneZ } from "./drive.js";
 import { floorTools } from "./floorTools.js";
 import { workpieces } from "./products.js";
 import * as T from "three";
@@ -297,6 +298,7 @@ export function factory(host, pick) {
       String(greenfield) +
       JSON.stringify(assets, [
         "ManualBench",
+        "Narrow",
         "Bay",
         "PadFace",
         "Unit",
@@ -361,8 +363,22 @@ export function factory(host, pick) {
             }
           }
         }
-        box(site, x, 0.035, z, 2, 0.04, 2, live ? steel : 0x548193, name);
+        box(
+          site,
+          x,
+          0.035,
+          z,
+          2,
+          0.04,
+          2,
+          live ? (a.Narrow ? 0x86512d : steel) : 0x548193,
+          name,
+        );
         if (mode === "Workshop" && live) {
+          if (!a.Narrow) {
+            box(site, x, 0.066, z - 0.31, 0.96, 0.02, 0.045, 0xc5d7dd, name);
+            box(site, x - 0.31, 0.066, z, 0.045, 0.02, 0.96, 0xc5d7dd, name);
+          }
           box(site, x, 0.066, z + 0.22, 1.96, 0.02, 0.04, 0xe8b850, name);
           box(site, x + 0.22, 0.066, z, 0.04, 0.02, 1.96, 0xe8b850, name);
         }
@@ -532,10 +548,10 @@ export function factory(host, pick) {
     for (let k = 0; k < 12; k++)
       box(
         cargo,
-        0.33,
+        i ? 0.84 : 0.33,
         (i ? 0.705 : 0.67) + Math.floor(k / 4) * 0.26,
         ((k % 4) - 1.5) * 0.24,
-        0.61,
+        i ? 0.6 : 0.61,
         0.24,
         0.21,
         0xe8a455,
@@ -543,16 +559,37 @@ export function factory(host, pick) {
     return { g, cargo, thighs, beacon };
   });
   // Diagonally offset lane centres preserve separation on both axes.
-  const laneZ = (v) => (v.Lane ? -0.08 : -0.69);
-  const walkOffset = 0.42;
-  const posts = [
-    [-0.8, 0.8],
-    [-0.4, 0.8],
-    [0, 0.8],
-    [0.8, -0.4],
-    [0.8, 0],
-    [0.8, 0.8],
-  ];
+  const walkOffset = 0.49;
+  // Straight runs have a waiting strip along the edge. At junctions
+  // both axes carry traffic, so use six compact posts in the refuge.
+  function post(p, shop) {
+    const n = (p.Post || 1) - 1;
+    const x = (p.X - 1) / 2,
+      z = (p.Z - 1) / 2;
+    let across = false,
+      down = false;
+    for (const a of shop.Layout || []) {
+      if (a.Kind !== "Aisle" || a.State !== "Live") continue;
+      if (a.Z === z && Math.abs(a.X - x) === 1) across = true;
+      if (a.X === x && Math.abs(a.Z - z) === 1) down = true;
+    }
+    if (across && down)
+      return {
+        ...p,
+        X: p.X + 0.7 + 0.19 * (n % 2),
+        Z: p.Z + 0.69 + 0.12 * Math.floor(n / 2),
+        size: 0.22,
+      };
+    if (down)
+      return {
+        ...p,
+        X: p.X + 0.84,
+        Z: p.Z - 0.55 + 0.29 * n,
+        size: 0.34,
+        yaw: Math.PI / 2,
+      };
+    return { ...p, X: p.X - 0.825 + 0.33 * n, Z: p.Z + 0.84, size: 0.39 };
+  }
 
   function traffic(fleet, workshop) {
     inbound.visible = !!workshop;
@@ -566,7 +603,8 @@ export function factory(host, pick) {
       g.visible = !!v;
       beacon.visible = !!(v?.Lot && v.Reason && v.Reason !== "Crossing");
       if (v) {
-        if (workshop) g.scale.set(0.38, 0.56, 0.49);
+        g.rotation.y = 0;
+        if (workshop) g.scale.set(0.32, 0.56, 0.41);
         else g.scale.setScalar(1);
         g.position.set(
           v.At.X * 2 + 1 + (workshop ? laneZ(v) : 0),
@@ -663,8 +701,7 @@ export function factory(host, pick) {
         const desk = officeStaff.indexOf(i);
         if (desk >= 0) return { ...p, X: 2 + desk * 1.45, Z: 2.6 };
         if (p.Post === -3) return { ...p, queued: true };
-        const [dx, dz] = posts[(p.Post || 1) - 1] || posts[0];
-        return { ...p, X: p.X + dx, Z: p.Z + dz };
+        return post(p, shop);
       });
     if (shop && w) {
       const key =
@@ -674,8 +711,16 @@ export function factory(host, pick) {
       const duration =
         speed && gap > 0 && gap <= 24 ? Math.min(0.24, gap / speed) : 0;
       if (same && !gap) {
-        previous.idx = idx;
-        playback = previous;
+        // traffic() reset the vehicle groups even if the clock is paused.
+        // Preserve the time origin but reapply the same pose and driver.
+        playback = {
+          ...previous,
+          idx,
+          list,
+          shop,
+          legs: legs || [],
+          drawn: null,
+        };
       } else
         playback = {
           key,
@@ -759,23 +804,9 @@ export function factory(host, pick) {
       const moving = legs.find(
         (a) => a.Vehicle === v.Kind && a.End > t && a.Start <= time,
       );
-      if (moving) {
-        const f = Math.max(0, (t - moving.Start) / (moving.End - moving.Start));
-        const x =
-            1 +
-            2 * (moving.From.X + f * (moving.To.X - moving.From.X)) +
-            laneZ(moving),
-          z =
-            1 +
-            2 * (moving.From.Z + f * (moving.To.Z - moving.From.Z)) +
-            laneZ(moving);
-        movers[k].g.position.set(x, 0.08, z);
-      } else
-        movers[k].g.position.set(
-          v.At.X * 2 + 1 + laneZ(v),
-          0.08,
-          v.At.Z * 2 + 1 + laneZ(v),
-        );
+      const { x, z, yaw } = pose(v, moving, t);
+      movers[k].g.position.set(x, 0.08, z);
+      movers[k].g.rotation.y = yaw;
     }
     drawPeople(poses, idx, shop);
   }
@@ -791,11 +822,11 @@ export function factory(host, pick) {
         movers[p.ride].thighs.visible = true;
         return {
           ...p,
-          X: g.position.x + seatX * g.scale.x,
+          X: g.position.x + seatX * g.scale.x * Math.cos(g.rotation.y),
           scale: g.scale,
-          Z: g.position.z,
+          Z: g.position.z - seatX * g.scale.x * Math.sin(g.rotation.y),
           deck: g.position.y + deckTop * g.scale.y,
-          yaw: Math.PI / 2,
+          yaw: Math.PI / 2 + g.rotation.y,
         };
       });
     people = list;
@@ -838,9 +869,13 @@ export function factory(host, pick) {
               vec.set(w * p.scale.z, length * p.scale.y, depth * p.scale.x),
             );
           matrix.setPosition(
-            p.X + forward * p.scale.x,
+            p.X +
+              forward * p.scale.x * Math.sin(p.yaw) +
+              x * p.scale.z * Math.cos(p.yaw),
             p.deck + up * p.scale.y,
-            p.Z - x * p.scale.z,
+            p.Z +
+              forward * p.scale.x * Math.cos(p.yaw) -
+              x * p.scale.z * Math.sin(p.yaw),
           );
           m.setMatrixAt(i, matrix);
           return;
@@ -849,7 +884,7 @@ export function factory(host, pick) {
           m.setMatrixAt(i, matrix.makeScale(0, 0, 0));
           return;
         }
-        const size = shop ? (p.Post === -2 ? 0.74 : 0.42) : 1;
+        const size = shop ? (p.Post === -2 ? 0.74 : p.size || 0.32) : 1;
         const stride = (p.stride || 0) * Math.sign(x),
           yaw = p.yaw || 0;
         const foot = y === 0.085,

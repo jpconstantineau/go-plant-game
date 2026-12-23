@@ -9,6 +9,7 @@ import (
 
 type Action struct {
 	Turn, Length    int
+	Narrow, Widen   bool
 	Manual          bool
 	Tool            string
 	X, Z            int
@@ -35,6 +36,11 @@ func (s *Session) snapshot() View {
 		v.World.Factory = &f
 	}
 	v.Travel = slices.Clone(v.World.travel)
+	if v.World.Site != nil {
+		for _, truck := range v.World.Site.Fleet {
+			v.Travel = append(v.Travel, truck.Motion...)
+		}
+	}
 	v.World.travel = nil
 	v.Report = v.World.Report()
 	if v.World.Mode == "Workshop" {

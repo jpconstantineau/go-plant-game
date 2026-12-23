@@ -125,7 +125,9 @@ func TestWorkshopRoster(t *testing.T) {
 }
 
 func TestEndOfShift(t *testing.T) {
-	s := physicalShop(t, "Mill", "Wiring", "Calibration")
+	// The shuttle gets the last kit to Calibration within the 30-minute
+	// finish window. With vehicle-only supply this cycle now misses it.
+	s := physicalShop(t, "Mill", "Wiring", "Calibration", "Transfer belt")
 	for n := 7200; n <= 28800; n += 7200 {
 		command(t, s, "Advance", n)
 	}

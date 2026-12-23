@@ -48,6 +48,19 @@ func (s *Site) addRun(a Action) error {
 	if n < 1 || n > 60 {
 		return errors.New("choose a length of 1 to 60 squares")
 	}
+	if !bay && a.Widen {
+		pt := Point{a.X, a.Z}
+		for range n {
+			if !s.narrow(pt) || slices.ContainsFunc(s.Layout, func(b Asset) bool { return b.Point == pt && b.Widen }) {
+				return errors.New("widen a run of live single-track squares")
+			}
+			// A temporary striping job keeps the old lane open until commissioning.
+			s.Layout = append(s.Layout, Asset{Kind: "Services", Unit: "Passing lane", Point: pt, Port: pt, Width: 1, Depth: 1, State: "Draft", Widen: true, Cost: 1000})
+			s.Quote += 1000
+			pt = pt.plus(directions[a.Turn])
+		}
+		return nil
+	}
 	blocked, aisles := map[Point]bool{}, map[Point]bool{}
 	for _, b := range s.Layout {
 		switch b.Kind {
@@ -121,6 +134,12 @@ func (s *Site) addRun(a Action) error {
 			for _, pt := range path {
 				if err := s.place("Aisle", pt, 0); err != nil {
 					return err
+				}
+				if !bay && a.Narrow {
+					b := &s.Layout[len(s.Layout)-1]
+					b.Narrow = true
+					b.Cost -= 1000
+					s.Quote -= 1000
 				}
 				if bay && slices.Contains(ports, pt) {
 					b := &s.Layout[len(s.Layout)-1]

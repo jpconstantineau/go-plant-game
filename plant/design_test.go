@@ -269,6 +269,11 @@ func TestWarehouseExperiment(t *testing.T) {
 				}
 			}
 		}
+		// Both relief crews must be able to clear the two adjacent turns
+		// between the stores. A mutual turn lock used to halt row 8 at five.
+		if z == 8 && delivered <= 5 {
+			t.Fatal("warehouse turns stalled", w.Site.Fleet)
+		}
 		if loads == 0 || delivered == 0 || z > 0 && viaRack == 0 {
 			t.Fatal("no material flow", z)
 		}

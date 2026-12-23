@@ -146,6 +146,14 @@ export function workshopUI($, act, guard, scene, call) {
     if (point) scene()?.locate(2 * point.X + 1, 2 * point.Z + 1);
   };
   const place = box.place;
+  for (const [id, step] of [
+    ["#prevHall", -1],
+    ["#nextHall", 1],
+  ]) {
+    $(id).onclick = guard(() =>
+      act("ViewHall", Number($("#hallPicker").value) + step),
+    );
+  }
   $("#hallPicker").onchange = guard(() =>
     act("ViewHall", Number($("#hallPicker").value)),
   );
@@ -187,6 +195,8 @@ export function workshopUI($, act, guard, scene, call) {
         pick.options[a.Number].text = label;
     }
     pick.value = String(w.Focus || 0);
+    $("#prevHall").disabled = pick.selectedIndex <= 0;
+    $("#nextHall").disabled = pick.selectedIndex >= h.length - 1;
     $("#departmentStatus").textContent = [
       f.Design
         ? "Designing " + f.Design + " · " + f.Engineering + "/120 min"

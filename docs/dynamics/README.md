@@ -6,7 +6,7 @@
 
 [Empty factory, aisle spills and local targets](industrial.md#starting-with-an-empty-factory) · [Evidence and limits](industrial.md#industrial-precedents)
 
-The shared crossing check now includes both ends of a walk and conflicting vehicle movements. Replaying the classic single-grinder shift increased passing time from 192 to 198 seconds and total occupied-output time from 18,706 to 18,711 station-seconds. The waiting changed within the shift. Ten units still made the same pickups.
+[Follow a loaded forklift around a U-shaped floor](industrial.md#loaded-turns-and-two-way-aisles). In the classic single-grinder shift, reserving the braking distance ahead reduced passing waits from 198 to 120 seconds. Occupied outputs rose from 18,711 to 19,112 station-seconds. The slower approach and departure still allowed ten units onto the same pickups.
 
 [Compare three storage layouts](batches.html) · [Draw a floor](../workshop.md#draw-an-aisle-network) · [Build and connect a bay](industrial.md#placing-a-line) · [Batch transfers and rack capacity](industrial.md#batch-transfers-and-rack-capacity) · [Atlas Works](../../PLAYTESTS.md#atlas-works) · [Equipment recognition guide](toolbox.html) · [Reading machine states](../workshop.md#reading-the-floor-without-captions)
 
@@ -14,7 +14,7 @@ To refresh the guide in PowerShell, run `npm run build`, set `$env:BUILDER="1"`,
 
 [Production campus dynamics](industrial.md) adds the two-shift roster, learning, engineering, expediting, quality gates, access traffic, trailers and hall budgets. [Station diagrams](routes.md) trace the 78 variants plus the starter kit directly from game recipes. [Source notes](../research/factory-routes.md) explain why those stations were chosen. The original SVG and measurements below use the classic workshop.
 
-**Where did the queue go?** Two saws feeding a single grinder left grinding work waiting at 142 of 481 minute marks. A second grinder cut that to 28. Both shops dispatched ten units and delivered eight by shift end. Two were in transit. The second shop ended with $1,318.62 less cash. Inspect the output ports and truck schedule before investing in another machine.
+**Where did the queue go?** Two saws feeding a single grinder left grinding work waiting at 145 of 481 minute marks. A second grinder cut that to 31. Both shops dispatched ten units and delivered eight by shift end. Two were in transit. The second shop ended with $1,318.68 less cash. Inspect the output ports and truck schedule before investing in another machine.
 
 ![Workshop material, information and cash flows](overview.svg)
 
@@ -34,20 +34,20 @@ Two saws in each of these ten pump runs. New workshop, original leased benches, 
 
 | Grinders | Rack | Bay | Extra | Booked units | Shipped | Received | Late orders | Faults | Interrupted machine-min | Blocked s | Truck min | Berth min | Passing s | Cash |
 |---:|:---:|:---:|:---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-|1|–|–|–|10|10|8|2|5|201|18711|12|19|198|$8,246.31|
-|2|–|–|–|10|10|8|2|4|190|15964|12|0|156|$6,927.69|
-|1|yes|–|–|10|10|10|1|5|201|12626|24|13|174|$8,596.89|
-|2|yes|–|–|14|11|9|2|7|358|11943|100|0|282|$6,108.40|
-|1|–|yes|–|14|11|10|0|8|105|19539|40|19|240|$7,711.14|
-|2|–|yes|–|14|11|10|0|7|141|15385|40|15|228|$6,393.07|
-|1|yes|yes|–|14|14|12|1|8|101|16898|100|0|252|$7,676.03|
-|2|yes|yes|–|14|14|12|1|7|129|6549|100|0|246|$6,358.83|
-|2|yes|yes|auto|14|14|12|1|6|81|5201|100|0|318|$5,603.26|
-|2|yes|yes|belt|14|14|12|1|7|128|5875|100|0|288|$5,654.11|
+|1|–|–|–|10|10|8|2|5|201|19112|12|19|120|$8,246.41|
+|2|–|–|–|10|10|8|2|4|189|16081|12|0|156|$6,927.73|
+|1|yes|–|–|10|10|10|1|5|171|14338|24|0|138|$8,597.25|
+|2|yes|–|–|14|11|9|2|7|359|12308|100|0|252|$6,108.79|
+|1|–|yes|–|14|11|10|0|8|104|19693|40|19|174|$7,711.18|
+|2|–|yes|–|14|11|10|0|7|138|15393|40|15|192|$6,393.14|
+|1|yes|yes|–|14|13|11|1|8|100|17831|100|0|240|$7,534.49|
+|2|yes|yes|–|14|14|12|1|7|128|7156|100|0|264|$6,359.03|
+|2|yes|yes|auto|14|14|12|1|6|82|5973|100|0|204|$5,603.50|
+|2|yes|yes|belt|14|14|12|1|7|130|5916|100|0|234|$5,654.15|
 
-**Interaction test.** With the rack alone, a second grinder increased bookings from 10 to 14 but lowered receipts from 10 to 9. The two-grinder run accumulated 100 minutes waiting for vendor trucks, against 24 with one grinder. Adding the maintenance bay to the two-grinder shop cut interruptions from 358 to 129 machine-minutes. That shop delivered 12 units. The additional belt made 42 trips and reduced blocked time from 6,549 to 5,875 seconds with the same 12 deliveries.
+**Interaction test.** With the rack alone, a second grinder increased bookings from 10 to 14 but lowered receipts from 10 to 9. The two-grinder run accumulated 100 minutes waiting for vendor trucks, against 24 with one grinder. Adding the maintenance bay to the two-grinder shop cut interruptions from 359 to 128 machine-minutes. That shop delivered 12 units. The additional belt made 42 trips and reduced blocked time from 7,156 to 5,916 seconds with the same 12 deliveries.
 
-**Eleventh run.** The packing line uses Mill, Wiring and Calibration. The two upstream operations join at Assembly. At 16:00 the operator and technician were both retained to finish the calibration. Six units had reached customers. In the separate overtime test the attended operation finished before the 30-minute cap and both workers clocked out.
+**Eleventh run.** The packing line uses Mill, Wiring and Calibration. The two upstream operations join at Assembly. At 16:00 calibration fell outside the 30-minute finish window. Six units had reached customers. In the separate overtime test a transfer belt advanced kit delivery enough for both the operator and supervisor to stay, finish the cycle and clock out within the cap.
 
 The same initial random state does not keep later shocks identical. The sequence of wear draws, mix, promises, staffing and pickup opportunities changes as stations start and stop. Multiple broken units can accumulate more than 480 interrupted machine-minutes. Late counts include only orders whose deadlines have passed. Cash includes capital purchases and timing of receipts, so it is a poor stand-in for profit. The samples establish outcomes for these layouts. They do not isolate a unique cause of every missed truck.
 
@@ -128,7 +128,7 @@ flowchart TD
 | Dock | Occupied slots increase on unload and decrease at departure | One cart carries a unit. A job uses one or two staging slots. Check available space and the vehicle allowance of two before booking. Loading rounds up to a whole minute. |
 | Outbound pipeline | Units dispatched less units received | Ten minutes. Receipt of the last required unit determines on-time service. |
 
-Vehicle timing includes approach, two seconds per path step, ten seconds each for loading and unloading, and a 20-second reservation at the timed crossing. The workshop starts with two crossing lanes and two vehicles that compete for internal deliveries. The one-lane circular-wait case belongs to trials. Travel stops for the driver calendar. [Pallets and outbound](../../plant/portfolio.go) · [Physical transfer records](../../plant/feed.go) · [Vehicle events](../../plant/transport.go) · [Workshop layout](../../plant/workshop.go)
+[Vehicle timing](../../plant/driving.go) includes approach, acceleration, cruise, braking, loading, unloading and a 20-second reservation at the timed crossing. A loaded forklift takes three seconds per two-metre step at cruise. A cart or empty forklift takes two. The classic line allows ten seconds each to load and unload. Industrial halls add bay turns and driver proficiency. The workshop starts with two crossing lanes and two vehicles that compete for internal deliveries. The one-lane circular-wait case belongs to trials. Travel stops for the driver calendar. [Pallets and outbound](../../plant/portfolio.go) · [Physical transfer records](../../plant/feed.go) · [Vehicle events](../../plant/transport.go) · [Workshop layout](../../plant/workshop.go)
 
 **Example of a material balance.** A pump starts with one blank, one housing and one seal. The blank becomes a cut piece and then a ground shaft. Assembly consumes the shaft, housing and seal. Test consumes the assembled pump. One final unit carries three purchased ancestors. Count only live lots at each location. Never add historical parents to current inventory. For a job and item, `Δmachine input = internal unloads − operation issues`. This is a balance by item code, not conservation of the number of pieces through assembly.
 

@@ -102,19 +102,26 @@ Orders reserve production independently of transport. A truck holds one pallet o
 
 ```mermaid
 flowchart TD
-  move[Cart or forklift wants next cell] --> safe{Current lane clear}
-  safe -->|parked or moving obstruction| change{Other lane free here}
+  move[Cart or forklift needs a link] --> room{Body and pallet fit bend}
+  room -->|no| detour[Seek alternate route or hold for widening]
+  detour --> move
+  room -->|yes| safe{Lane and swept path clear}
+  safe -->|parked or moving obstruction| change{Two tracks and passing space here}
   change -->|no| wait[Wait and recheck]
   wait --> move
   change -->|yes| both[Claim both lanes here for six seconds]
-  both --> next[Switch lane and allow two seconds for travel]
+  both --> next[Switch lane and recheck after two seconds]
   next --> move
   safe -->|yes| near{Active load alongside}
   near -->|yes| slow[Slow for six seconds once per segment]
   near -->|no| crossing{At shared crossing}
   slow --> crossing
   crossing -->|yes| guard[Wait for pedestrian clearance then reserve lane for 20 seconds]
-  crossing -->|no| enter[Enter free cell]
+  crossing -->|no| enter[Reserve clear links and braking distance]
+  enter --> ramp[Accelerate and carry load through cleared sweep]
+  ramp --> brake[Brake before obstruction or handoff]
+  brake --> move
+  enter -. blocks walking into reservation .-> claim
   guard --> recheck{Still clear}
   recheck -->|no| wait
   recheck -->|yes| enter
@@ -126,7 +133,7 @@ flowchart TD
   guard -. blocks entry .-> claim
 ```
 
-Vehicles in different lanes may pass at the same aisle coordinate. Workers use separate paths and step aside at their post. The overhead carrier bypasses ground traffic. The [traffic and replay tests](../../plant/realism_test.go) sample the first 1,630 seconds from second 170, check lane and walking segment exclusivity, then follow the order through receipt. A separate save restores the forklift partway through the pass.
+[The loaded-turn trial](industrial.md#loaded-turns-and-two-way-aisles) isolates a tight corner. On a straight two-track run vehicles in different lanes may pass at the same aisle coordinate. Workers use separate paths and step aside at their post. The overhead carrier bypasses ground traffic. The [traffic and replay tests](../../plant/realism_test.go) sample the first 1,630 seconds from second 170, check lane and walking segment exclusivity, then follow the order through receipt. A separate save restores the forklift partway through the pass.
 
 ## Finishing a cycle and changing a future request
 

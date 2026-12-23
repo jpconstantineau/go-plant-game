@@ -143,7 +143,7 @@ export function floorTools(renderer, scene, camera, box, mat) {
       return;
     }
     for (const a of assets) {
-      if (a.Kind === "Services") continue;
+      if (a.Kind === "Services" && !a.Widen) continue;
       const x = a.X * 2 + a.Width,
         z = a.Z * 2 + a.Depth;
       box(
@@ -167,7 +167,7 @@ export function floorTools(renderer, scene, camera, box, mat) {
           1.88,
           0,
         ).material = glass;
-      if (a.Kind === "Aisle") continue;
+      if (a.Kind === "Aisle" || a.Widen) continue;
       const root = isRack(a)
         ? rack(a)
         : machine(a.Kind, box, mat, a.ManualBench).root;
@@ -257,10 +257,11 @@ export function floorTools(renderer, scene, camera, box, mat) {
       const light = box(root, 0, 2.38, 0, 1.85, 0.15, 0.8, 0xffb334, id);
       stores.set(id, { slots, light });
       const obstruction = new T.Group();
-      obstruction.position.set(a.Port.X * 2 + 1.8, 0.08, a.Port.Z * 2 + 0.2);
+      obstruction.position.set(a.Port.X * 2 + 1.86, 0.08, a.Port.Z * 2 + 0.105);
       box(obstruction, 0, 0.11, 0, 0.37, 0.22, 0.37, 0xf04d21, id);
       box(obstruction, 0, 0.45, 0, 0.35, 0.52, 0.35, 0xe08944, id);
       box(obstruction, 0, 0.61, 0, 0.37, 0.08, 0.37, 0xfff3ba, id);
+      obstruction.scale.set(0.55, 1, 0.55);
       obstruction.visible = false;
       spills.set(id, obstruction);
       site.add(obstruction);

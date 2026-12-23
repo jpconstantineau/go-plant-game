@@ -18,14 +18,17 @@ func (c *Crossing) Reserve(now, duration int) int {
 }
 
 type Vehicle struct {
-	Previous                         Point    `json:",omitzero"`
-	Moved                            int      `json:",omitempty"`
-	VerticalPickup, VerticalDrop     bool     `json:",omitempty"`
-	SlowPass                         bool     `json:",omitempty"`
-	Lane                             int      `json:",omitempty"`
-	Yielded                          bool     `json:",omitempty"`
-	PassingSeconds                   int      `json:",omitempty"`
-	Feed                             FeedMove `json:",omitzero"`
+	Motion                           []TravelLeg `json:",omitempty"`
+	Heading, Bend                    Point       `json:",omitzero"`
+	Reverse                          bool        `json:",omitempty"`
+	Previous                         Point       `json:",omitzero"`
+	Moved                            int         `json:",omitempty"`
+	VerticalPickup, VerticalDrop     bool        `json:",omitempty"`
+	SlowPass                         bool        `json:",omitempty"`
+	Lane                             int         `json:",omitempty"`
+	Yielded                          bool        `json:",omitempty"`
+	PassingSeconds                   int         `json:",omitempty"`
+	Feed                             FeedMove    `json:",omitzero"`
 	Entering                         bool
 	Kind, Stage, Destination, Reason string
 	At, Origin, End                  Point
@@ -59,6 +62,9 @@ func (w *World) book(v *Vehicle, id int, from, to, destination string) bool {
 	v.Destination = destination
 	v.Stage = "Approach"
 	v.Due = w.Time + 2
+	if w.mobile(v) && len(v.Path) > 0 {
+		v.Due = w.Time + 1
+	}
 	lot.Place = "Reserved"
 	return true
 }
@@ -91,10 +97,11 @@ func (w *World) drive(v *Vehicle) {
 			v.Wait++
 			return
 		}
-		if w.Mode == "Workshop" && v.Kind != "Transfer belt" && !w.clearLane(v, next) {
+		arriving := len(v.Motion) > 0
+		if w.mobile(v) && !arriving && !w.clearLane(v, next) {
 			return
 		}
-		if v.Kind != "Transfer belt" && next == (Point{7, 4}) && !v.Entering {
+		if !arriving && v.Kind != "Transfer belt" && next == (Point{7, 4}) && !v.Entering {
 			if len(v.Path) > 1 && w.Site.Crossing.Lanes == 1 {
 				for _, other := range w.Site.Fleet {
 					if other.Kind == v.Kind || other.At != v.Path[1] || other.Lot == 0 {
@@ -131,23 +138,37 @@ func (w *World) drive(v *Vehicle) {
 			}
 			return
 		}
+		if w.mobile(v) {
+			if !arriving {
+				w.depart(v)
+				return
+			}
+			leg := v.Motion[0]
+			w.recordTravel(leg)
+			v.Heading = delta(v.At, next)
+			v.Bend = leg.Out
+			v.Reverse = leg.Reverse
+			v.Motion = v.Motion[1:]
+		}
 		v.Yielded = false
 		v.SlowPass = false
 		v.Entering = false
-		if w.Mode == "Workshop" {
-			driver := 0
-			if v.Kind == "Cart" {
-				driver = 7
-			} else if v.Kind == "Forklift" {
-				driver = 8
-			}
-			w.recordTravel(TravelLeg{Worker: driver, Vehicle: v.Kind, Lane: v.Lane, From: v.At, To: v.Path[0], Start: w.Time - 1, End: w.Time})
+		if w.Mode == "Workshop" && !w.mobile(v) {
+			w.recordTravel(TravelLeg{Vehicle: v.Kind, Lane: v.Lane, From: v.At, To: v.Path[0], Start: w.Time - 1, End: w.Time})
 		}
 		v.Moved = w.Time
 		v.Previous = v.At
 		v.At = v.Path[0]
 		v.Path = v.Path[1:]
 		if len(v.Path) > 0 {
+			if len(v.Motion) > 0 {
+				v.Due = v.Motion[0].End
+				return
+			}
+			if w.mobile(v) {
+				w.drive(v)
+				return
+			}
 			v.Due = w.Time + 2
 			return
 		}
@@ -170,6 +191,15 @@ func (w *World) drive(v *Vehicle) {
 		}
 		for _, p := range sweep[:n] {
 			pad, elbow := f.locks(p.Z)
+			for i := range w.Site.Fleet {
+				other := &w.Site.Fleet[i]
+				if other != v && other.claims(p) {
+					v.Wait++
+					v.Due = w.Time + 1
+					v.Reason = "Bay approach occupied"
+					return
+				}
+			}
 			if elbow[p.X] > w.Time || pad[p.X] > w.Time {
 				v.Wait++
 				v.Due = w.Time + 1
@@ -195,14 +225,14 @@ func (w *World) drive(v *Vehicle) {
 			v.Due = w.Time + 6 + w.People[driver].handlingSeconds(10)
 		}
 	case "Load":
-		path := w.Site.path("Aisle", v.At, v.End, true)
+		path := w.Site.loadedPath(v, v.At, v.End)
 		if w.Portfolio != nil && v.Destination == "Carrier staging" && w.Market.Jobs[lot.Claim-1].GoodsBin == "" {
 			via := w.Site.asset("Finished")
 			if via == nil {
 				return
 			}
-			first := w.Site.path("Aisle", v.At, via.Port, true)
-			second := w.Site.path("Aisle", via.Port, v.End, true)
+			first := w.Site.loadedPath(v, v.At, via.Port)
+			second := w.Site.loadedPath(v, via.Port, v.End)
 			if len(first) > 0 && len(second) > 0 {
 				path = append(first, second[1:]...)
 			} else {
@@ -250,6 +280,9 @@ func (w *World) drive(v *Vehicle) {
 		}
 		v.Path = path[1:]
 		v.Due = w.Time + 2
+		if w.mobile(v) && len(v.Path) > 0 {
+			v.Due = w.Time + 1
+		}
 	case "Travel":
 		v.Stage = "Unload"
 		v.Due = w.Time + 10
