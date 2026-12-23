@@ -310,3 +310,9 @@ The 3D scene shows the selected hall. The board reports every hall. The standard
 **Qualification.** The Windows benchmark at 1920 × 1080 measured 57.5 fps for the separate 500-worker Works case on an RTX 5060 Ti. The installer passed a cold start, replacement and removal with saves retained. Windows preview archive SHA256 `E16559788DB284AA98D4F7188488D79F3C31074951AB1975361C0ADB4FA5C95E`.
 
 Go vet and the full Go suite passed. The final Windows run passed the placement and batch checks, all five rescue scenarios at three strategy settings, the district, the controlled product and line trials, empty-shell commissioning, save recovery and the deliberately disabled WebGL case. The rescue comparisons include expected losses. All 44 Mermaid diagrams rendered. The interactive storage comparison displayed the measured values in all three layouts. The original workshop SVG checks also passed.
+
+## Driver and pedestrian clearance at shared ports (#106)
+
+The Factory save at minute 50 showed the cart driver's boots at floor height, passing through the deck at shipping. The same overlap occurred with the clerk hidden and playback stopped. Both vehicles now carry the seated driver with them during playback. On-foot staff use the clear side of a shared port or an adjacent live aisle when both lanes are occupied. These offsets are visual only. Travel times, assignments, lot ownership and save data are unchanged.
+
+Run `node tests/clearance.mjs` with Edge installed. It checks rendered body parts against the cart and forklift decks at rest, during movement and after pausing. It also checks the shipping clerk, inventory clerk and test operator. Nine snapshots of an autonomous Factory session from minutes 10 through 120 showed no deck intersections after the fix. See the [shipping dock close-up](evidence/driver-clearance.png).

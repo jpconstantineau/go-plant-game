@@ -482,28 +482,48 @@ export function factory(host, pick) {
       );
     }
   }
+  // Local +X is the load end. The seat stays behind the controls and cargo.
+  const seatX = -0.49,
+    deckTop = 0.55;
   const movers = [0, 1].map((i) => {
     const g = new T.Group();
     scene.add(g);
     box(g, 0, 0.35, 0, 1.5, 0.4, 1, i ? yellow : teal);
+    box(g, seatX, 0.64, 0, 0.35, 0.18, 0.62, steel);
+    box(g, seatX, 0.76, 0, 0.42, 0.08, 0.72, black);
+    box(g, -0.73, 0.98, 0, 0.09, 0.55, 0.72, black);
+    box(g, -0.055, 0.91, 0, 0.07, 0.72, 0.08, steel);
+    box(g, -0.055, 1.26, 0, 0.09, 0.07, 0.8, black);
+    box(g, -0.055, 1.31, 0, 0.1, 0.04, 0.23, light);
     for (const x of [-0.55, 0.55])
       for (const z of [-0.45, 0.45])
         box(g, x, 0.22, z, 0.32, 0.44, 0.22, black);
-    if (i) box(g, 0.72, 0.9, 0, 0.1, 1.65, 0.9, steel);
+    if (i) {
+      for (const side of [-1, 1]) {
+        box(g, 0.71, 1.21, side * 0.4, 0.09, 1.8, 0.09, steel);
+        box(g, 0.4, 0.565, side * 0.26, 0.67, 0.04, 0.08, black);
+      }
+      box(g, 0.71, 2.1, 0, 0.09, 0.11, 0.9, yellow);
+    }
+    const thighs = new T.Group();
+    thighs.visible = false;
+    g.add(thighs);
+    for (const side of [-1, 1])
+      box(thighs, seatX + 0.11, 0.9, side * 0.175, 0.45, 0.2, 0.23, black);
     const cargo = new T.Group();
     g.add(cargo);
     for (let k = 0; k < 12; k++)
       box(
         cargo,
         0.33,
-        0.69 + Math.floor(k / 4) * 0.26,
+        (i ? 0.705 : 0.67) + Math.floor(k / 4) * 0.26,
         ((k % 4) - 1.5) * 0.24,
         0.61,
         0.24,
         0.21,
         0xe8a455,
       );
-    return { g, cargo };
+    return { g, cargo, thighs };
   });
   const laneZ = (v) => (v.Lane ? 0.49 : -0.49);
   function traffic(fleet, workshop) {
@@ -594,23 +614,25 @@ export function factory(host, pick) {
   function update(list, idx, shop, w, speed, legs = []) {
     const previous = playback;
     playback = null;
-    if (shop)
+    if (shop || w?.Site?.Fleet?.length)
       list = list.map((p, i) => {
-        const vehicle = shop.Fleet?.[i - 6];
+        const vehicle = (shop || w.Site).Fleet?.[i - 6];
         if (
           vehicle &&
+          p.Role === vehicle.Kind + " driver" &&
           !p.Walking &&
           p.X === vehicle.At.X * 2 + 1 &&
           p.Z === vehicle.At.Z * 2 + 1
         )
-          return { ...p, X: p.X - 0.36, Z: p.Z + laneZ(vehicle) };
+          return { ...p, ride: i - 6 };
+        if (!shop) return p;
         if (p.Walking) {
           const dx = p.WalkTo.X * 2 + 1 - p.X,
             dz = p.WalkTo.Z * 2 + 1 - p.Z;
           return {
             ...p,
-            X: p.X + Math.sign(dz) * 0.81,
-            Z: p.Z - Math.sign(dx) * 0.81,
+            X: p.X + Math.sign(dz) * 0.55,
+            Z: p.Z - Math.sign(dx) * 0.55,
           };
         }
         const workstation = shop.Layout.find(
@@ -637,7 +659,7 @@ export function factory(host, pick) {
         return {
           ...p,
           X: p.X + (i === 2 || p.Specialist || p.MentorID ? 0.46 : -0.35),
-          Z: p.Z + (i === 8 || (p.Specialist && i < 15) ? 0.91 : -0.91),
+          Z: p.Z + (i === 8 || (p.Specialist && i < 15) ? 0.68 : -0.55),
         };
       });
     if (shop && w) {
@@ -691,21 +713,18 @@ export function factory(host, pick) {
       );
       const dx = leg.To.X - leg.From.X,
         dz = leg.To.Z - leg.From.Z;
-      const lane = leg.Vehicle ? (leg.Lane ? 0.49 : -0.49) : 0.8;
-      let x = 1 + (leg.From.X + dx * dist) * 2,
-        z = 1 + (leg.From.Z + dz * dist) * 2;
-      if (leg.Vehicle) {
-        if (leg.Vehicle === "Transfer belt") continue;
-        z += lane;
-        x -= 0.36;
-      } else {
-        x += dz * lane;
-        z -= dx * lane;
-      }
       if (!p || poses[i]?.interpolating) continue;
       if (t >= leg.End) continue;
+      if (leg.Vehicle) {
+        if (p.Role === leg.Vehicle + " driver")
+          poses[i] = { ...p, ride: i - 6, interpolating: true };
+        continue;
+      }
+      const x = 1 + (leg.From.X + dx * dist) * 2 + dz * 0.55,
+        z = 1 + (leg.From.Z + dz * dist) * 2 - dx * 0.55;
       poses[i] = {
         ...p,
+        ride: undefined,
         X: x,
         Z: z,
         interpolating: true,
@@ -750,14 +769,111 @@ export function factory(host, pick) {
           v.At.Z * 2 + 1 + laneZ(v),
         );
     }
-    drawPeople(poses, idx);
+    drawPeople(poses, idx, shop);
   }
   const rotation = new T.Matrix4();
-  function drawPeople(list, idx) {
+  // A shared port is a two-metre aisle square. Keep the pedestrian on
+  // the clear side of that square, using the neighbouring aisle for a
+  // passing pocket only if both lanes are occupied.
+  function clearPort(p, shop) {
+    if (!shop) return p;
+    const free = (x, z) =>
+      !movers.some(
+        ({ g }) =>
+          g.visible &&
+          Math.abs(g.position.x - x) < 1.23 &&
+          Math.abs(g.position.z - z) < 0.92,
+      );
+    if (free(p.X, p.Z)) return p;
+    const col = Math.floor(p.X / 2),
+      row = Math.floor(p.Z / 2);
+    const x = col * 2 + 1,
+      z = row * 2 + 1;
+    const along = p.X < x ? -1 : 1;
+    for (const side of [p.Z < z ? -1 : 1, p.Z < z ? 1 : -1]) {
+      const Z = z + side * 0.52;
+      if (free(p.X, Z)) return { ...p, Z };
+    }
+    for (const [dx, dz] of [
+      [along, 0],
+      [-along, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const X = x + dx * 1.44,
+        Z = z + dz * 1.44;
+      if (
+        free(X, Z) &&
+        shop.Layout.some(
+          (a) =>
+            a.Kind === "Aisle" &&
+            a.State === "Live" &&
+            a.X === col + dx &&
+            a.Z === row + dz,
+        )
+      )
+        return { ...p, X, Z };
+    }
+    return p;
+  }
+  function drawPeople(list, idx, shop) {
+    // Mount after interpolation. Paused, moving and parked drivers all use
+    // the exact same vehicle transform, including its current lane.
+    for (const m of movers) m.thighs.visible = false;
+    if (movers.some((m) => m.g.visible))
+      list = list.map((p) => {
+        const g = movers[p.ride]?.g;
+        if (!g?.visible) return clearPort(p, shop);
+        movers[p.ride].thighs.visible = true;
+        return {
+          ...p,
+          X: g.position.x + seatX,
+          Z: g.position.z,
+          deck: g.position.y + deckTop,
+          yaw: Math.PI / 2,
+        };
+      });
     people = list;
     for (const { m, x, y, z, w, h, d } of parts) {
       m.count = list.length;
       list.forEach((p, i) => {
+        if (p.deck) {
+          // Bend the legs over the cushion, plant the boots on the footboard
+          // and extend the forearms to the steering bar.
+          let up = y - 0.395,
+            forward = z,
+            length = h,
+            depth = d,
+            pitch = 0;
+          if (y === 0.085) {
+            up = y + 0.001;
+            forward = 0.27;
+            depth = 0.25;
+          }
+          if (y === 0.4) {
+            up = 0.245;
+            forward = 0.24;
+            length = 0.26;
+            depth = 0.18;
+          }
+          if (y === 1.11) {
+            up = 0.815;
+            forward = 0.2;
+            length = 0.51;
+            pitch = -1.16;
+          }
+          if (y === 0.81) {
+            up = 0.72;
+            forward = 0.42;
+          }
+          matrix
+            .makeRotationY(p.yaw)
+            .multiply(rotation.makeRotationX(pitch))
+            .scale(vec.set(w, length, depth));
+          matrix.setPosition(p.X + forward, p.deck + up, p.Z - x);
+          m.setMatrixAt(i, matrix);
+          return;
+        }
         const stride = (p.stride || 0) * Math.sign(x),
           yaw = p.yaw || 0;
         const foot = y === 0.085,
